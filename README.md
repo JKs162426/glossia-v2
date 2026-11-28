@@ -241,6 +241,7 @@ e2e/                   End-to-end tests (Playwright)
 | Learning path content (A1/A2, every language) | `server/src/data/curriculum.js` |
 | Path order, unlocking, lesson ids | `server/src/services/curriculumService.js` |
 | Stars and XP for a finished lesson | `server/src/services/scoringService.js` |
+| XP level on the dashboard (100 XP per level) | `client/src/lib/xpLevel.js` |
 | Streak and the 7-day XP chart | `server/src/services/activityService.js` |
 | Exercise generation & answer checking | `client/src/lib/exercises.js` |
 | Animations | Shared keyframes and the reduce-motion rule in `client/src/index.css`, icon animations in `components/Icon.css`, the rest in each page's CSS. `lib/path.js` decides what the path celebrates. |
