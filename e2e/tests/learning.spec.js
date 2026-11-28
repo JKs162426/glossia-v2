@@ -46,6 +46,7 @@ test("a new learner registers, finishes the first lesson and sees XP and streak 
   await test.step("the dashboard shows the XP, the streak and the next lesson", async () => {
     await page.getByRole("link", { name: "Dashboard" }).click();
     await expect(stat(page, "Total XP")).toHaveText("15");
+    await expect(page.locator(".stat-card", { hasText: "Total XP" })).toContainText("Level 1");
     await expect(stat(page, "Day streak")).toContainText("1");
     // The "+1" next to a streak that just went up must be readable even
     // with animations off. (Playwright counts opacity 0 as "visible".)

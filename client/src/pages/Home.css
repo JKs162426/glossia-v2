@@ -91,6 +91,18 @@
   font-size: 13px;
 }
 
+/* "Level 3" under the total XP. */
+.stat-badge {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* "+1" that floats up next to the streak and fades away. */
 .stat-gain {
   display: inline-block;

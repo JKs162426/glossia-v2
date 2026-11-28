@@ -5,6 +5,7 @@ import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
 import { rememberStreak, streakIncrease } from "../lib/streakMemory";
+import { xpLevel } from "../lib/xpLevel";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import "./Home.css";
@@ -152,7 +153,12 @@ function Home() {
 
   const stats = data && [
     { label: "Day streak", value: data.streak, icon: "flame", gain: streakGain },
-    { label: "Total XP", value: data.totalXp, icon: "bolt" },
+    {
+      label: "Total XP",
+      value: data.totalXp,
+      icon: "bolt",
+      badge: `Level ${xpLevel(data.totalXp)}`,
+    },
     { label: `${language.label} words learned`, value: data.wordsLearned, icon: "book" },
     { label: "Flashcards reviewed", value: data.flashcardsReviewed, icon: "cards" },
   ];
@@ -200,6 +206,7 @@ function Home() {
                   {stat.gain > 0 && <span className="stat-gain">+{stat.gain}</span>}
                 </span>
                 <span className="stat-label">{stat.label}</span>
+                {stat.badge && <span className="stat-badge">{stat.badge}</span>}
               </div>
             ))}
           </div>
