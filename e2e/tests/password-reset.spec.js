@@ -6,7 +6,15 @@ const NEW_PASSWORD = "BrandNew456";
 test("someone who forgot the password gets a link by email and logs in with a new one", async ({
   page,
   account,
+  request,
 }) => {
+  // A session opened before the reset, for example on another device.
+  const oldSession = { headers: { Cookie: account.cookie } };
+
+  await test.step("a session is already open somewhere else", async () => {
+    expect((await request.get("/api/auth/me", oldSession)).status()).toBe(200);
+  });
+
   await test.step("ask for a link from the login page", async () => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(account.email);
@@ -54,5 +62,9 @@ test("someone who forgot the password gets a link by email and logs in with a ne
       data: { email: account.email, password: account.password },
     });
     expect(res.status()).toBe(401);
+  });
+
+  await test.step("the session opened before the reset is closed", async () => {
+    expect((await request.get("/api/auth/me", oldSession)).status()).toBe(401);
   });
 });
