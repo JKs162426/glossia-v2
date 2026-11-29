@@ -1,5 +1,6 @@
 import { body, param, query } from "express-validator";
 import { LANGUAGE_CODES } from "../config/languages.js";
+import { QUALITIES } from "../services/spacedRepetition.js";
 
 const email = () =>
   body("email")
@@ -107,14 +108,29 @@ export const favoriteValidators = [
   languageIn(body("language")),
 ];
 
+// A session is one deck: a topic (categoryId), the "due for review" deck
+// (deck: "review") or, with neither, the favorites. Each card is graded with
+// `quality` (0 Missed, 3 Hard, 5 Got it); the older `correct` (true/false)
+// still works and counts as 5 or 0.
 export const flashcardSessionValidators = [
   languageIn(body("language")),
   body("categoryId").optional({ values: "null" }).isInt({ min: 1 }).toInt(),
+  body("deck")
+    .optional({ values: "null" })
+    .isIn(["review"])
+    .withMessage("Unknown deck")
+    .bail()
+    .custom((_deck, { req }) => !req.body.categoryId)
+    .withMessage("A session is either a topic deck or the review deck"),
   body("results")
     .isArray({ min: 1, max: 200 })
     .withMessage("Results must be a non-empty list"),
   body("results.*.word").isString().trim().notEmpty().isLength({ max: 255 }),
-  body("results.*.correct").isBoolean().toBoolean(),
+  body("results.*.quality").optional().isInt().toInt().isIn(QUALITIES).withMessage("Invalid grade"),
+  body("results.*.correct").optional().isBoolean().toBoolean(),
+  body("results.*")
+    .custom((result) => result.quality !== undefined || result.correct !== undefined)
+    .withMessage("Each card needs a grade"),
 ];
 
 const lessonId = () =>

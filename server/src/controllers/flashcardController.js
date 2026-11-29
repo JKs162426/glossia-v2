@@ -1,41 +1,65 @@
-import {
-  saveFlashcardSession,
-  recordWordResults,
-  addXp,
-} from "../models/progressModel.js";
+import { saveFlashcardSession, addXp } from "../models/progressModel.js";
 import { getCategoryById, getCategoryTerms } from "../models/categoryModel.js";
 import { getFavoriteTerms } from "../models/favoritesModel.js";
+import {
+  countDue,
+  getDueCards,
+  getReviewableTerms,
+  recordReviews,
+} from "../models/reviewModel.js";
 import { withTransaction } from "../config/db.js";
+
+// At most this many cards in one "due for review" session.
+const REVIEW_SESSION_SIZE = 50;
+
+// The cards due today in the learner's calendar, and how many there are in all.
+export const listDue = async (req, res) => {
+  const { language } = req.query;
+  const [total, cards] = await Promise.all([
+    countDue(req.user.id, language, req.today),
+    getDueCards(req.user.id, language, req.today, REVIEW_SESSION_SIZE),
+  ]);
+  res.json({ total, cards });
+};
 
 export const createSession = async (req, res) => {
   const { language, categoryId = null, results } = req.body;
   const userId = req.user.id;
+  const deck = req.body.deck === "review" ? "review" : categoryId ? "category" : "favorites";
 
   if (categoryId && !(await getCategoryById(categoryId))) {
     return res.status(404).json({ message: "Category not found" });
   }
 
   // Each answered card must be in the deck, once: XP is one per card, so
-  // made-up or repeated words would inflate it.
-  const deck = categoryId
-    ? await getCategoryTerms(categoryId, language)
-    : await getFavoriteTerms(userId, language);
+  // made-up or repeated words would inflate it. The review deck can hold any
+  // card the learner has, from any topic or their favorites.
+  const terms =
+    deck === "category"
+      ? await getCategoryTerms(categoryId, language)
+      : deck === "favorites"
+        ? await getFavoriteTerms(userId, language)
+        : await getReviewableTerms(userId, language);
   const words = results.map((r) => r.word);
-  if (new Set(words).size !== words.length || !words.every((word) => deck.has(word))) {
+  if (new Set(words).size !== words.length || !words.every((word) => terms.has(word))) {
     return res.status(400).json({ message: "These cards aren't in this deck" });
   }
 
-  // The learner grades the cards themselves ("Got it" / "Missed"), so the
-  // server can't check `correct`. XP is per card reviewed, known or not, so
-  // marking everything as known isn't worth more.
-  const correct = results.filter((r) => r.correct).length;
-  const xp = results.length;
+  // The learner grades the cards themselves, so the server can't check the
+  // grades. XP is per card reviewed, known or not, so grading everything as
+  // known isn't worth more.
+  const reviews = results.map((r) => ({
+    word: r.word,
+    quality: r.quality ?? (r.correct ? 5 : 0),
+  }));
+  const correct = reviews.filter((r) => r.quality >= 3).length;
+  const xp = reviews.length;
 
   await withTransaction(async (conn) => {
-    await saveFlashcardSession(userId, categoryId, language, correct, results.length, conn);
-    await recordWordResults(userId, language, results, conn);
+    await saveFlashcardSession(userId, { deck, categoryId }, language, correct, reviews.length, conn);
+    await recordReviews(userId, language, reviews, req.today, conn);
     if (xp > 0) await addXp(userId, xp, req.today, conn);
   });
 
-  res.status(201).json({ correct, total: results.length, xp });
+  res.status(201).json({ correct, total: reviews.length, xp });
 };

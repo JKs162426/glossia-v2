@@ -136,9 +136,39 @@
   gap: 12px;
 }
 
-.card-actions .btn-error,
-.card-actions .btn-success {
+.card-actions .grade-btn {
   flex: 1;
+  min-width: 0;
+  padding-inline: 10px;
+}
+
+/* ---- Which cards to practice (topic decks) ---- */
+
+.deck-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.deck-modes .chip {
+  cursor: pointer;
+}
+
+.deck-modes .chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.chip-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.review-note {
+  max-width: 420px;
+  font-size: 14px;
+  color: var(--text-secondary);
 }
 
 .card-actions kbd {

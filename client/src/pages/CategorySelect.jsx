@@ -6,7 +6,7 @@ import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import "./CategorySelect.css";
 
-function DeckCard({ to, icon, name, count }) {
+function DeckCard({ to, icon, name, count, emptyText = "No cards yet" }) {
   const empty = count === 0;
   const content = (
     <>
@@ -14,7 +14,9 @@ function DeckCard({ to, icon, name, count }) {
         <Icon name={icon} size={26} />
       </span>
       <h3>{name}</h3>
-      <span className="deck-count">{empty ? "No cards yet" : `${count} cards`}</span>
+      <span className="deck-count">
+        {empty ? emptyText : `${count} ${count === 1 ? "card" : "cards"}`}
+      </span>
     </>
   );
 
@@ -34,6 +36,7 @@ function CategorySelect() {
   const language = getLanguage(targetLanguage);
   const categories = useApi(`/categories?language=${targetLanguage}`, { cache: true });
   const favorites = useApi(`/favorites?language=${targetLanguage}`);
+  const due = useApi(`/flashcards/due?language=${targetLanguage}`);
 
   return (
     <div className="page">
@@ -55,6 +58,13 @@ function CategorySelect() {
         <>
           <h2 className="section-title">Your decks</h2>
           <div className="deck-grid deck-grid-personal">
+            <DeckCard
+              to="/flashcards/review"
+              icon="repeat"
+              name="Due for review"
+              count={due.data?.total ?? 0}
+              emptyText="Nothing due today"
+            />
             <DeckCard
               to="/flashcards/favorites"
               icon="star"

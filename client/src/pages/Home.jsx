@@ -65,6 +65,30 @@ function WeeklyChart({ week }) {
   );
 }
 
+// Spaced repetition: the flashcards due today in the learner's calendar.
+function ReviewCard({ due }) {
+  return (
+    <div className="card review-card">
+      <span className="icon-tile">
+        <Icon name="repeat" size={22} />
+      </span>
+      <div className="review-card-text">
+        <h3>Review due</h3>
+        <p>
+          {due > 0
+            ? `You have ${due} ${due === 1 ? "word" : "words"} to review today.`
+            : "Nothing to review today. Cards you practice come back here when they're due."}
+        </p>
+      </div>
+      {due > 0 && (
+        <Link to="/flashcards/review" className="btn btn-primary">
+          Review now <Icon name="arrow-right" size={18} />
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function ContinueCard({ nextLesson, levels }) {
   return (
     <div className="card continue-card">
@@ -190,6 +214,8 @@ function Home() {
       {data && (
         <>
           <ContinueCard nextLesson={data.nextLesson} levels={data.levels} />
+
+          <ReviewCard due={data.reviewsDue} />
 
           <div className="stats-grid">
             {stats.map((stat) => (

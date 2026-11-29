@@ -29,7 +29,9 @@ export const saveLessonResult = async (userId, language, lessonId, score, stars,
   return result.affectedRows === 1;
 };
 
-// ---- Word progress (shared by flashcards and lessons) ----
+// ---- Word progress from lessons ----
+// Counts only: lessons don't schedule reviews. Flashcards save theirs with
+// recordReviews (models/reviewModel.js), which also reschedules the card.
 
 export const recordWordResults = async (userId, language, results, db = pool) => {
   if (!results.length) return;
@@ -53,17 +55,18 @@ export const recordWordResults = async (userId, language, results, db = pool) =>
 
 // ---- Flashcard sessions ----
 
+// `deck` is "category" (with categoryId), "favorites" or "review".
 export const saveFlashcardSession = async (
   userId,
-  categoryId,
+  { deck, categoryId = null },
   language,
   correct,
   total,
   db = pool,
 ) => {
   await db.query(
-    "INSERT INTO flashcard_sessions (user_id, category_id, language, correct, total) VALUES (?, ?, ?, ?, ?)",
-    [userId, categoryId, language, correct, total],
+    "INSERT INTO flashcard_sessions (user_id, deck, category_id, language, correct, total) VALUES (?, ?, ?, ?, ?, ?)",
+    [userId, deck, categoryId, language, correct, total],
   );
 };
 
