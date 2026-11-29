@@ -18,13 +18,19 @@ describe("test database", () => {
     expect(rows.map((r) => r.name)).toEqual(migrationFiles.sort());
   });
 
-  it("has the seeded flashcard decks with icon names (migration 003)", async () => {
+  it("has the seeded flashcard decks with icon names (migrations 003 and 007)", async () => {
     const [rows] = await pool.query("SELECT name, icon FROM categories ORDER BY id");
     expect(rows).toEqual([
       { name: "Greetings", icon: "chat" },
       { name: "Food", icon: "utensils" },
       { name: "Animals", icon: "paw" },
       { name: "Clothes", icon: "shirt" },
+      { name: "Family", icon: "people" },
+      { name: "Colors", icon: "palette" },
+      { name: "Numbers", icon: "hash" },
+      { name: "Body", icon: "health" },
+      { name: "House", icon: "home" },
+      { name: "Transport", icon: "plane" },
     ]);
   });
 });
