@@ -230,7 +230,7 @@ function DeckSession({ deck, language, ordered = false }) {
           >
             <div className="flashcard-face flashcard-back">
               <span className="badge">{back.lang.label}</span>
-              <h2>{showTermFirst ? leaving.card.meaning : leaving.card.term}</h2>
+              <h2 lang={back.lang.code}>{showTermFirst ? leaving.card.meaning : leaving.card.term}</h2>
             </div>
           </div>
         )}
@@ -248,12 +248,13 @@ function DeckSession({ deck, language, ordered = false }) {
           <div className="flashcard-inner">
             <div className="flashcard-face flashcard-front">
               <span className="badge">{front.lang.label}</span>
-              <h2>{front.text}</h2>
+              {/* lang: Japanese kanji are drawn with Japanese glyph shapes, not Chinese. */}
+              <h2 lang={front.lang.code}>{front.text}</h2>
               <span className="card-hint">Tap or press Space to reveal</span>
             </div>
             <div className="flashcard-face flashcard-back">
               <span className="badge">{back.lang.label}</span>
-              <h2>{back.text}</h2>
+              <h2 lang={back.lang.code}>{back.text}</h2>
               <span className="card-hint">How well did you know it?</span>
             </div>
           </div>

@@ -120,10 +120,19 @@ describe("curriculum content", () => {
     }
   });
 
-  it("gives Chinese cards their pinyin and other languages no hint", () => {
+  it("gives Chinese cards their pinyin, Japanese their romaji, and other languages no hint", () => {
     const [zh] = getLevelCards("A1", "zh");
+    const [ja] = getLevelCards("A1", "ja");
     const [es] = getLevelCards("A1", "es");
-    expect(zh.hint).toBeTruthy();
+    expect(zh).toMatchObject({ term: "你好", hint: "nǐ hǎo" });
+    expect(ja).toMatchObject({ term: "こんにちは", meaning: "hello", hint: "konnichiwa" });
     expect(es.hint).toBeUndefined();
+  });
+
+  it("has every word of the path in Japanese with its romaji", () => {
+    for (const level of ["A1", "A2"]) {
+      const cards = getLevelCards(level, "ja");
+      expect(cards.every((c) => c.term && c.hint && /^[\x20-\x7e…āīūēō]+$/.test(c.hint)), level).toBe(true);
+    }
   });
 });

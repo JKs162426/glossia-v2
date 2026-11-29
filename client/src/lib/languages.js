@@ -9,6 +9,7 @@ export const LANGUAGES = [
   { code: "pt", label: "Portuguese", mark: "Pt", speech: "pt-BR" },
   { code: "ru", label: "Russian", mark: "Ру", speech: "ru-RU" },
   { code: "zh", label: "Chinese", mark: "中", speech: "zh-CN" },
+  { code: "ja", label: "Japanese", mark: "あ", speech: "ja-JP" },
 ];
 
 export const DEFAULT_LANGUAGE = "es";

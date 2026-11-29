@@ -3,7 +3,7 @@
 [![CI](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml)
 
 A language-learning app: a guided A1–A2 learning path, flashcards with spaced
-repetition and saved favorites, in 8 languages (EN, ES, FR, DE, IT, PT, RU, ZH).
+repetition and saved favorites, in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA).
 Iris, an AI language assistant, is coming soon.
 
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
@@ -227,7 +227,7 @@ server/
   src/routes/ → controllers/ → models/   Request path, layer by layer
   src/services/        Pure logic: curriculum (path order, unlocking),
                        scoring (stars, XP), activity (streak, week)
-  src/data/            Lesson content in all 8 languages
+  src/data/            Lesson content in all 9 languages
   src/db/              Migration runner (npm run migrate)
   db/migrations/       Versioned SQL schema and seed data
   tests/               unit/ and integration/ test suites
@@ -333,9 +333,24 @@ e2e/                   End-to-end tests (Playwright)
 
 ### Adding a lesson
 
-Add an entry to a unit's `lessons` in `curriculum.js` with the word in all 8
-languages. The server checks at startup that no level repeats a word in the
-same language.
+Add an entry to a unit's `lessons` in `curriculum.js` with the word in all 9
+languages (plus its pinyin and romaji). The server checks at startup that no
+level repeats a word in the same language.
+
+### Adding a language
+
+1. Add it to `LANGUAGE_CODES` in `server/src/config/languages.js` and to
+   `LANGUAGES` in `client/src/lib/languages.js` (label, native mark, speech
+   voice).
+2. Add a column to every `w(…)` entry in `curriculum.js`. For a script a
+   beginner can't read yet, add a reading too and name it in `READING`
+   (`curriculumService.js`), like pinyin and romaji.
+3. Add its flashcards in a migration: every deck, with the same cards as the
+   other languages (`009_japanese.sql` is an example). The content tests check
+   the counts and the full sentences.
+4. If it's easy to type on any keyboard, add it to `TYPEABLE` in
+   `exerciseService.js` (and its articles to `ARTICLES`); if not, lessons use
+   choices and matching only.
 
 ## Deployment
 
