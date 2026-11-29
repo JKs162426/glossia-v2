@@ -8,9 +8,6 @@ import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import "./Learn.css";
 
-// Zig-zag offsets for the path nodes (in px, applied as translateX).
-const OFFSETS = [0, 56, 84, 56, 0, -56, -84, -56];
-
 function Stars({ count }) {
   return (
     <span className="node-stars" aria-label={`${count} of 3 stars`}>
@@ -28,17 +25,19 @@ function Stars({ count }) {
   );
 }
 
+// What a node shows inside its shape: a lesson is a rounded square (a check
+// once done, a star when it's next), a checkpoint is a diamond with a star
+// that fills in once it's passed. Anything locked shows a lock.
+const nodeIcon = (node) => {
+  if (node.status === "locked") return { name: "lock", filled: false };
+  if (node.type === "checkpoint") return { name: "star", filled: node.status === "completed" };
+  return node.status === "completed" ? { name: "check", filled: false } : { name: "star", filled: true };
+};
+
 // `celebrate`: "completed" for the node just finished, "unlocked" for the one
 // it opened (shown with its lock coming off), null otherwise.
-function PathNode({ node, offset, celebrate }) {
-  const icon =
-    node.status === "locked"
-      ? "lock"
-      : node.type === "checkpoint"
-        ? "trophy"
-        : node.status === "completed"
-          ? "check"
-          : "star";
+function PathNode({ node, celebrate }) {
+  const icon = nodeIcon(node);
   const label = `${node.title} — ${
     node.status === "locked"
       ? "locked"
@@ -49,25 +48,26 @@ function PathNode({ node, offset, celebrate }) {
 
   const content = (
     <>
-      <span className="node-circle" aria-hidden="true">
-        <Icon name={icon} size={node.status === "locked" ? 24 : 28} filled={icon === "star"} />
-        {celebrate === "unlocked" && <Icon name="lock" size={24} className="unlock-lock" />}
+      <span className="node-shape" aria-hidden="true">
+        {/* Turned back upright inside the checkpoint's diamond. */}
+        <span className="node-glyph">
+          <Icon name={icon.name} size={icon.name === "lock" ? 24 : 28} filled={icon.filled} />
+          {celebrate === "unlocked" && <Icon name="lock" size={24} className="unlock-lock" />}
+        </span>
       </span>
       <span className="node-title">{node.title}</span>
       {/* After the title, so the visible text reads "Hello! Start" like the
-          label "Hello! — start". CSS places the bubble above the circle. */}
+          label "Hello! — start". CSS places the bubble above the shape. */}
       {node.status === "current" && <span className="node-bubble">Start</span>}
       {node.status === "completed" && <Stars count={node.stars} />}
     </>
   );
 
   const className = `path-node ${node.status} ${node.type} ${celebrate ? `just-${celebrate}` : ""}`;
-  const style = { transform: `translateX(${offset}px)` };
 
   return node.status === "locked" ? (
     <div
       className={className}
-      style={style}
       aria-label={label}
       title="Finish the previous lessons first"
       data-node-id={node.id}
@@ -78,7 +78,6 @@ function PathNode({ node, offset, celebrate }) {
     <Link
       to={`/learn/${node.id}`}
       className={className}
-      style={style}
       aria-label={label}
       data-node-id={node.id}
     >
@@ -178,13 +177,8 @@ function Learn() {
                   </div>
                 </div>
                 <div className="unit-path">
-                  {unit.nodes.map((node, i) => (
-                    <PathNode
-                      key={node.id}
-                      node={node}
-                      offset={OFFSETS[(u * unit.nodes.length + i) % OFFSETS.length]}
-                      celebrate={celebrateFor(node.id)}
-                    />
+                  {unit.nodes.map((node) => (
+                    <PathNode key={node.id} node={node} celebrate={celebrateFor(node.id)} />
                   ))}
                 </div>
               </div>
