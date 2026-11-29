@@ -4,11 +4,14 @@ import LanguageSelector from "./LanguageSelector";
 import { Icon } from "./Icon";
 import "./Sidebar.css";
 
+// Iris sits in the middle, the same place on a phone and on a computer, and
+// is drawn to stand out (`featured`): raised and larger in the phone's bottom
+// bar, with a gradient frame and a "Soon" tag in the sidebar.
 const navItems = [
   { path: "/", label: "Dashboard", icon: "home" },
   { path: "/learn", label: "Learn", icon: "path" },
+  { path: "/iris", label: "Iris", icon: "sparkles", featured: true },
   { path: "/flashcards", label: "Flashcards", icon: "cards" },
-  { path: "/iris", label: "Iris", icon: "sparkles" },
   { path: "/favorites", label: "Favorites", icon: "star" },
 ];
 
@@ -72,9 +75,17 @@ function Sidebar() {
               key={item.path}
               to={item.path}
               end={item.path === "/"}
-              className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+              className={({ isActive }) =>
+                `nav-item ${item.featured ? "nav-item-featured" : ""} ${isActive ? "active" : ""}`
+              }
             >
-              <Icon name={item.icon} className="nav-icon" />
+              {item.featured ? (
+                <span className="nav-orb">
+                  <Icon name={item.icon} className="nav-icon" />
+                </span>
+              ) : (
+                <Icon name={item.icon} className="nav-icon" />
+              )}
               <span className="nav-label">{item.label}</span>
             </NavLink>
           ))}

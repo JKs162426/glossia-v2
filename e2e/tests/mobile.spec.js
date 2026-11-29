@@ -29,7 +29,7 @@ async function expectPhoneLayout(page) {
 
   const nav = page.getByRole("navigation", { name: "Main" });
   const links = nav.getByRole("link");
-  await expect(links).toHaveText(["Dashboard", "Learn", "Flashcards", "Iris", "Favorites"]);
+  await expect(links).toHaveText(["Dashboard", "Learn", "Iris", "Flashcards", "Favorites"]);
   const navBox = await nav.boundingBox();
   expect(navBox.y + navBox.height, "the nav sits at the bottom of the screen").toBe(844);
   for (const link of await links.all()) {
@@ -62,6 +62,16 @@ test("the dashboard fits a 390 px phone screen", async ({ page, user }) => {
   const [a, b, c] = [await first.boundingBox(), await second.boundingBox(), await third.boundingBox()];
   expect(b.y).toBe(a.y);
   expect(c.y).toBeGreaterThan(a.y);
+
+  // Iris is in the middle of the bottom bar, larger than the other icons and
+  // raised above the bar.
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const iris = await nav.locator(".nav-orb").boundingBox();
+  const other = await nav.getByRole("link", { name: "Learn" }).locator(".nav-icon").boundingBox();
+  const bar = await nav.boundingBox();
+  expect(iris.width, "Iris is larger").toBeGreaterThan(other.width * 2);
+  expect(iris.y, "Iris rises above the bar").toBeLessThan(bar.y);
+  expect(Math.abs(iris.x + iris.width / 2 - 390 / 2), "Iris is centered").toBeLessThanOrEqual(2);
 
   await expectPhoneLayout(page);
 });

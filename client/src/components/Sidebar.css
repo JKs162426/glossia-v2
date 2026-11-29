@@ -93,6 +93,61 @@
   height: 20px;
 }
 
+/* ---- Iris, the featured item ---- */
+
+/* Sidebar: a gradient frame, the icon in a gradient circle and a "Soon" tag.
+   Same 44px height as the others, so the indicator still lines up. */
+.nav-item-featured {
+  padding: 7px 10px 7px 8px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--bg-secondary), var(--bg-secondary)) padding-box,
+    var(--gradient) border-box;
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+  color: var(--text-primary);
+}
+
+.nav-item-featured:hover,
+.nav-item-featured.active {
+  background:
+    linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+    var(--gradient) border-box;
+}
+
+.nav-item-featured.active {
+  color: var(--accent-cyan);
+}
+
+.nav-orb {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gradient);
+  color: #fff;
+}
+
+.nav-orb .nav-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Decorative: the page itself says Iris is coming soon. */
+.nav-item-featured::after {
+  content: "Soon";
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background-color: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
 .sidebar-footer {
   display: flex;
   flex-direction: column;
@@ -267,5 +322,48 @@
   .nav-icon {
     width: 22px;
     height: 22px;
+  }
+
+  /* Bottom bar: Iris is a larger gradient circle raised above the bar, with
+     a slow glow (stopped by the reduce-motion rule in index.css). It sits
+     above the indicator, which hides under it. */
+  .nav-item-featured,
+  .nav-item-featured:hover,
+  .nav-item-featured.active {
+    z-index: 2;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 6px 4px;
+    color: var(--accent-cyan);
+    font-weight: 600;
+  }
+
+  .nav-item-featured::after {
+    content: none;
+  }
+
+  .nav-item-featured .nav-orb {
+    width: 54px;
+    height: 54px;
+    margin-top: -28px;
+    border: 4px solid var(--bg-secondary);
+    box-shadow:
+      0 0 0 1px rgba(0, 212, 255, 0.35),
+      0 6px 20px rgba(139, 92, 246, 0.5);
+    animation: nav-orb-glow 3s ease-in-out infinite;
+  }
+
+  .nav-item-featured .nav-orb .nav-icon {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@keyframes nav-orb-glow {
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(0, 212, 255, 0.5),
+      0 6px 28px rgba(0, 212, 255, 0.55);
   }
 }

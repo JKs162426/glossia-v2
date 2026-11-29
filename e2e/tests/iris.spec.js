@@ -22,3 +22,18 @@ test("an old link to the translator opens Iris", async ({ page, user }) => {
   await expect(page).toHaveURL(/\/iris$/);
   await expect(page.getByRole("heading", { name: "Meet Iris" })).toBeVisible();
 });
+
+test("on a computer, Iris is in the middle of the sidebar and marked as coming soon", async ({
+  page,
+  user,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+
+  await expect(links).toHaveText(["Dashboard", "Learn", "Iris", "Flashcards", "Favorites"]);
+  const iris = links.nth(2);
+  await expect(iris).toHaveClass(/nav-item-featured/);
+  const soon = await iris.evaluate((el) => getComputedStyle(el, "::after").content);
+  expect(soon).toBe('"Soon"');
+});
