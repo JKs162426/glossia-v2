@@ -9,6 +9,7 @@ import { canSpeak, speak } from "../lib/speech";
 import { errorMessage, shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
+import { StreakFlame } from "../components/StreakFlame";
 import { SpeakerIcon } from "../components/SpeakerIcon";
 import "./Lesson.css";
 
@@ -446,7 +447,7 @@ function LessonRunner({ lesson }) {
                 </strong>
                 {feedback.correct && feedback.combo >= 5 && feedback.combo % 5 === 0 && (
                   <span className="combo">
-                    <Icon name="flame" size={16} className="icon-flicker" />
+                    <StreakFlame size={16} />
                     {feedback.combo} in a row!
                   </span>
                 )}

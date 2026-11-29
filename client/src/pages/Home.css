@@ -103,6 +103,11 @@
   margin-bottom: 8px;
 }
 
+/* A lit streak: the tile takes on the flame's blue. */
+.stat-icon-fire {
+  background-color: rgba(56, 189, 248, 0.12);
+}
+
 .stat-value {
   font-family: var(--font-display);
   font-size: 30px;

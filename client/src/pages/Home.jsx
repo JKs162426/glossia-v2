@@ -8,6 +8,7 @@ import { rememberStreak, streakIncrease } from "../lib/streakMemory";
 import { xpLevel } from "../lib/xpLevel";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
+import { StreakFlame } from "../components/StreakFlame";
 import "./Home.css";
 
 const greeting = () => {
@@ -220,13 +221,15 @@ function Home() {
           <div className="stats-grid">
             {stats.map((stat) => (
               <div key={stat.label} className="card stat-card">
-                <span className="icon-tile stat-icon">
-                  <Icon
-                    name={stat.icon}
-                    size={20}
-                    className={stat.icon === "flame" && stat.value > 0 ? "icon-flicker" : ""}
-                  />
-                </span>
+                {stat.icon === "flame" ? (
+                  <span className={`icon-tile stat-icon ${stat.value > 0 ? "stat-icon-fire" : ""}`}>
+                    <StreakFlame active={stat.value > 0} size={22} />
+                  </span>
+                ) : (
+                  <span className="icon-tile stat-icon">
+                    <Icon name={stat.icon} size={20} />
+                  </span>
+                )}
                 <span className="stat-value">
                   {stat.value}
                   {stat.gain > 0 && <span className="stat-gain">+{stat.gain}</span>}
