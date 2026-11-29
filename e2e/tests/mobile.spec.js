@@ -29,7 +29,7 @@ async function expectPhoneLayout(page) {
 
   const nav = page.getByRole("navigation", { name: "Main" });
   const links = nav.getByRole("link");
-  await expect(links).toHaveText(["Dashboard", "Learn", "Flashcards", "Translator", "Favorites"]);
+  await expect(links).toHaveText(["Dashboard", "Learn", "Flashcards", "Iris", "Favorites"]);
   const navBox = await nav.boundingBox();
   expect(navBox.y + navBox.height, "the nav sits at the bottom of the screen").toBe(844);
   for (const link of await links.all()) {

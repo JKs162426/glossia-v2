@@ -29,10 +29,10 @@ app.use(
       directives: {
         // Styles and fonts only from our own files: no inline <style> or
         // style="" (React's style prop sets CSSOM properties, which CSP
-        // allows). The only outside call is the MyMemory translation API.
+        // allows). The app calls only its own API.
         "style-src": ["'self'"],
         "font-src": ["'self'"],
-        "connect-src": ["'self'", "https://api.mymemory.translated.net"],
+        "connect-src": ["'self'"],
       },
     },
   }),

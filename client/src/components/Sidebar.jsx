@@ -8,7 +8,7 @@ const navItems = [
   { path: "/", label: "Dashboard", icon: "home" },
   { path: "/learn", label: "Learn", icon: "path" },
   { path: "/flashcards", label: "Flashcards", icon: "cards" },
-  { path: "/translator", label: "Translator", icon: "translate" },
+  { path: "/iris", label: "Iris", icon: "sparkles" },
   { path: "/favorites", label: "Favorites", icon: "star" },
 ];
 

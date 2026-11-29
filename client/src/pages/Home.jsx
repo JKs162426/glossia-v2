@@ -272,11 +272,11 @@ function Home() {
               </h3>
               {data.recentFavorites.length === 0 ? (
                 <p className="empty-state">
-                  No favorites yet. Save words from the{" "}
-                  <Link to="/translator" className="inline-link">
-                    translator
-                  </Link>
-                  .
+                  No favorites yet. Soon{" "}
+                  <Link to="/iris" className="inline-link">
+                    Iris
+                  </Link>{" "}
+                  will help you save words here.
                 </p>
               ) : (
                 <div className="favorites-strip">

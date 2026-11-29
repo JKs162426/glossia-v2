@@ -89,21 +89,9 @@ test.describe("logged in", () => {
     await expectNoViolations(page, { except: [["label-content-name-mismatch", ".flashcard"]] });
   });
 
-  test("translator, with a translation and then saved", async ({ page, user }) => {
-    await page.route("https://api.mymemory.translated.net/**", (route) =>
-      route.fulfill({
-        headers: { "Access-Control-Allow-Origin": "*" },
-        json: { responseStatus: 200, responseData: { translatedText: "buenos días" } },
-      }),
-    );
-    await page.goto("/translator");
-    await page.getByLabel("Text to translate").fill("good morning");
-    await page.getByRole("button", { name: /^Translate/ }).click();
-    await expect(page.locator(".result-text")).toHaveText("buenos días");
-    await expectNoViolations(page);
-
-    await page.getByRole("button", { name: "Save to favorites" }).click();
-    await expect(page.getByRole("link", { name: "View favorites" })).toBeVisible();
+  test("Iris, coming soon", async ({ page, user }) => {
+    await page.goto("/iris");
+    await expect(page.getByRole("heading", { name: "Meet Iris" })).toBeVisible();
     await expectNoViolations(page);
   });
 

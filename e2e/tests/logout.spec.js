@@ -8,7 +8,7 @@ const PROTECTED_PAGES = [
   "/learn/a1-u1-l1",
   "/flashcards",
   "/flashcards/favorites",
-  "/translator",
+  "/iris",
   "/favorites",
   "/account",
 ];
