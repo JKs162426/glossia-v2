@@ -13,7 +13,8 @@ the first load can take up to a minute while the server wakes up.
 ## Features
 
 - **Learning path** — A1 and A2 units with lessons that unlock in order
-- **Flashcards** by category, with progress tracking
+- **Flashcards** by category, with spaced repetition (SM-2): each card comes
+  back when it's due, and the dashboard says how many words to review today
 - **Translator** powered by the [MyMemory](https://mymemory.translated.net) API
 - **Favorites** — save words and phrases to review later
 - **Accounts** with email/password or Google sign-in. Logging out ends the
@@ -243,6 +244,7 @@ e2e/                   End-to-end tests (Playwright)
 | Stars and XP for a finished lesson | `server/src/services/scoringService.js` |
 | XP level on the dashboard (100 XP per level) | `client/src/lib/xpLevel.js` |
 | Streak and the 7-day XP chart | `server/src/services/activityService.js` |
+| When a flashcard comes back (SM-2) | `server/src/services/spacedRepetition.js` |
 | Exercise generation & grading | `server/src/services/exerciseService.js` (the client keeps a copy of `checkTyped` for instant feedback: keep in sync) |
 | Animations | Shared keyframes and the reduce-motion rule in `client/src/index.css`, icon animations in `components/Icon.css`, the rest in each page's CSS. `lib/path.js` decides what the path celebrates. |
 | Database migrations | `server/db/migrations/*.sql` (`npm run migrate`) |
@@ -273,9 +275,18 @@ e2e/                   End-to-end tests (Playwright)
      before every "Correct!". Cheating only inflates the cheater's own
      progress, since nothing is shared or ranked between users. Revisit this
      if a leaderboard or anything competitive is added.
-   - **Flashcards are graded by the learner** ("Got it" / "Missed"), so the
-     server can't check them: XP is 1 per card reviewed, known or not, and
+   - **Flashcards are graded by the learner** (Missed / Hard / Got it), so
+     the server can't check them: XP is 1 per card reviewed, known or not, and
      the cards must belong to the deck.
+   - **Spaced repetition (SM-2).** The session (`POST /api/flashcards/sessions`)
+     sends each card's grade (0, 3 or 5), and the server reschedules the card
+     in `flashcard_progress` (`easiness`, `interval_days`, `repetitions`,
+     `next_review_date`, in the learner's calendar). A missed card comes back
+     tomorrow; a known one after 1 day, then 6, then the last interval ×
+     easiness. A card known before it's due keeps its date, so practicing a
+     whole deck can't push cards weeks away. `GET /api/flashcards/due` lists
+     today's cards from every deck and the favorites, most overdue first; that
+     is the "Due for review" deck. Lessons count words but don't schedule them.
 4. Days count in the learner's time zone: the client sends it in the
    `X-Time-Zone` header, XP is stored on that local date, and the streak is
    counted from it (UTC if the header is missing or invalid).
@@ -283,8 +294,9 @@ e2e/                   End-to-end tests (Playwright)
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
 6. Lesson and Translator load in their own files (`React.lazy` in `App.jsx`),
-   fetched in the background soon after the app starts. The decks and their
-   words are kept for the rest of the visit (`useApi(path, { cache: true })`).
+   fetched in the background soon after the app starts. The list of decks is
+   kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
+   cards aren't, because they carry the learner's own review dates.
 
 ### Auth & security
 
