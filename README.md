@@ -77,6 +77,7 @@ register `http://localhost:3000/api/auth/google/callback` as a redirect URI.
 | `TRUST_PROXY_HOPS` | Proxies in front of the app in production — **3 on Render** |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection |
 | `DB_SSL_CA` | CA certificate for TLS to managed MySQL (Aiven) |
+| `DB_SSL` | `true` for TLS to a server with a public certificate (TiDB Cloud), checked against the system's CAs. Not needed with `DB_SSL_CA` |
 | `JWT_SECRET` | Signs session tokens; required, 32+ chars in production |
 | `JWT_EXPIRES_IN` | Session length (default `7d`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional Google sign-in |

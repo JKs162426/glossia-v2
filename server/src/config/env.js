@@ -55,9 +55,18 @@ const smtpPort = Number(process.env.SMTP_PORT) || 587;
 // On Render the app is served from one origin; Render provides its public URL.
 const publicUrl = process.env.RENDER_EXTERNAL_URL;
 
-// Managed MySQL (e.g. Aiven) requires TLS. The CA certificate is passed as an
-// env var; "\n" escapes are accepted so it can be pasted on a single line.
+// Managed MySQL needs TLS. Two ways to turn it on:
+// - DB_SSL_CA: a private CA certificate (Aiven). "\n" escapes are accepted
+//   so it can be pasted on a single line.
+// - DB_SSL=true: a server with a public certificate (TiDB Cloud), checked
+//   against the system's trusted CAs.
+// Either way the certificate is verified; TLS 1.2 is the oldest allowed.
 const sslCa = process.env.DB_SSL_CA?.replace(/\\n/g, "\n");
+const dbSsl = sslCa
+  ? { ca: sslCa, rejectUnauthorized: true, minVersion: "TLSv1.2" }
+  : process.env.DB_SSL === "true"
+    ? { rejectUnauthorized: true, minVersion: "TLSv1.2" }
+    : undefined;
 
 const config = {
   isProd,
@@ -75,7 +84,7 @@ const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    ssl: sslCa ? { ca: sslCa, rejectUnauthorized: true } : undefined,
+    ssl: dbSsl,
   },
   google: {
     clientID: process.env.GOOGLE_CLIENT_ID,
