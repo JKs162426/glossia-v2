@@ -1,15 +1,18 @@
 import pool from "../config/db.js";
+import { COUNT_DUE_SQL } from "./reviewModel.js";
 
-// One query (and one pool connection) for the four dashboard counters.
-export const getCounts = async (userId, language) => {
+// One query (and one pool connection) for the dashboard counters. `today` is
+// the user's local date (req.today), for the cards due for review.
+export const getCounts = async (userId, language, today) => {
   const [[counts]] = await pool.query(
     `SELECT
        (SELECT COUNT(*) FROM favorite_words WHERE user_id = ?) AS favorites,
        (SELECT COUNT(*) FROM flashcard_progress
          WHERE user_id = ? AND language = ? AND correct_count > 0) AS wordsLearned,
        (SELECT COALESCE(SUM(total), 0) FROM flashcard_sessions WHERE user_id = ?) AS flashcardsReviewed,
-       (SELECT COALESCE(SUM(xp), 0) FROM activity_days WHERE user_id = ?) AS totalXp`,
-    [userId, userId, language, userId, userId],
+       (SELECT COALESCE(SUM(xp), 0) FROM activity_days WHERE user_id = ?) AS totalXp,
+       (${COUNT_DUE_SQL}) AS reviewsDue`,
+    [userId, userId, language, userId, userId, userId, language, today],
   );
 
   return {
@@ -17,6 +20,7 @@ export const getCounts = async (userId, language) => {
     wordsLearned: Number(counts.wordsLearned),
     flashcardsReviewed: Number(counts.flashcardsReviewed),
     totalXp: Number(counts.totalXp),
+    reviewsDue: Number(counts.reviewsDue),
   };
 };
 
@@ -43,7 +47,10 @@ export const getRecentFavorites = async (userId, limit = 4) => {
 export const getRecentSessions = async (userId, limit = 4) => {
   const [rows] = await pool.query(
     `SELECT s.id, s.language, s.correct, s.total, s.created_at,
-            COALESCE(c.name, 'Favorites') AS category, COALESCE(c.icon, 'star') AS icon
+            CASE s.deck WHEN 'review' THEN 'Review' WHEN 'favorites' THEN 'Favorites'
+              ELSE c.name END AS category,
+            CASE s.deck WHEN 'review' THEN 'repeat' WHEN 'favorites' THEN 'star'
+              ELSE c.icon END AS icon
      FROM flashcard_sessions s
      LEFT JOIN categories c ON c.id = s.category_id
      WHERE s.user_id = ?

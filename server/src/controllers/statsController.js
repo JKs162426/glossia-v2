@@ -14,7 +14,7 @@ export const getOverview = async (req, res) => {
 
   const [counts, activity, recentFavorites, recentSessions, progress] =
     await Promise.all([
-      getCounts(userId, language),
+      getCounts(userId, language, req.today),
       getActivityDays(userId, req.today),
       getRecentFavorites(userId),
       getRecentSessions(userId),
