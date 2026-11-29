@@ -27,5 +27,7 @@ describe("<LanguageMark>", () => {
     expect(container).toHaveTextContent("Ру");
     rerender(<LanguageMark code="zh" />);
     expect(container).toHaveTextContent("中");
+    rerender(<LanguageMark code="ja" />);
+    expect(container).toHaveTextContent("あ");
   });
 });

@@ -1,5 +1,9 @@
 import { LEVELS } from "../data/curriculum.js";
-import { baseLanguageFor } from "../config/languages.js";
+import { LANGUAGE_CODES, baseLanguageFor } from "../config/languages.js";
+
+// How a word is read, for scripts a beginner can't sound out yet. Lessons
+// show it under the word.
+const READING = { zh: "pinyin", ja: "romaji" };
 
 // Path order: each unit's lessons, then the unit checkpoint ("test").
 // Ids look like "a1-u2-l1" / "a1-u2-test" and are what progress rows store.
@@ -44,7 +48,7 @@ export const getNodeOrder = () => nodes.map((node) => node.id);
 const toCard = (item, language) => ({
   term: item[language],
   meaning: item[baseLanguageFor(language)],
-  hint: language === "zh" ? item.pinyin : undefined,
+  hint: READING[language] ? item[READING[language]] : undefined,
 });
 
 export const getNodeCards = (node, language) =>
@@ -114,7 +118,7 @@ export const findCurrentNode = (completedIds) =>
 const assertUniqueWords = () => {
   for (const level of LEVELS) {
     const items = level.units.flatMap((u) => u.lessons.flatMap((l) => l.items));
-    for (const lang of ["en", "es", "fr", "de", "it", "pt", "ru", "zh"]) {
+    for (const lang of LANGUAGE_CODES) {
       const seen = new Set();
       for (const item of items) {
         if (!item[lang]) throw new Error(`Missing ${lang} for "${item.en}"`);
