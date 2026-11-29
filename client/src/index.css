@@ -35,6 +35,7 @@
   --error: #ef4444;
   --error-soft: rgba(239, 68, 68, 0.12);
   --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.12);
   --gold: #fbbf24;
 
   /* Shape */
@@ -299,6 +300,17 @@ a {
 .btn-error:hover:not(:disabled) {
   background-color: var(--error);
   color: #fff;
+}
+
+.btn-warning {
+  background-color: var(--warning-soft);
+  border: 1px solid var(--warning);
+  color: var(--warning);
+}
+
+.btn-warning:hover:not(:disabled) {
+  background-color: var(--warning);
+  color: #111;
 }
 
 .icon-btn {

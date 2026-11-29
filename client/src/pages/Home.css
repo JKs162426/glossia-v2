@@ -17,6 +17,30 @@
   border-color: rgba(0, 212, 255, 0.25);
 }
 
+/* ---- Review due (spaced repetition) ---- */
+
+.review-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.review-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-card-text h3 {
+  font-size: 16px;
+  margin-bottom: 2px;
+}
+
+.review-card-text p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 .continue-main {
   display: flex;
   flex-direction: column;
@@ -358,6 +382,14 @@
 
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .review-card {
+    flex-wrap: wrap;
+  }
+
+  .review-card .btn {
+    width: 100%;
   }
 
   .dashboard-sections {
