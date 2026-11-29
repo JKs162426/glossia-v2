@@ -7,19 +7,19 @@ DELETE f1 FROM favorite_words f1
 JOIN favorite_words f2
   ON f1.user_id = f2.user_id AND f1.language = f2.language
  AND f1.word = f2.word AND f1.id > f2.id;
-ALTER TABLE favorite_words
-  MODIFY word VARCHAR(255) NOT NULL,
-  MODIFY translation VARCHAR(255) NOT NULL,
-  ADD UNIQUE KEY uq_favorite (user_id, language, word);
+-- One change per ALTER: TiDB refuses to change a column and index it in the
+-- same statement. On MySQL it's the same result.
+ALTER TABLE favorite_words MODIFY word VARCHAR(255) NOT NULL;
+ALTER TABLE favorite_words MODIFY translation VARCHAR(255) NOT NULL;
+ALTER TABLE favorite_words ADD UNIQUE KEY uq_favorite (user_id, language, word);
 
 -- One progress row per user/language/word so results can be upserted.
 DELETE p1 FROM flashcard_progress p1
 JOIN flashcard_progress p2
   ON p1.user_id = p2.user_id AND p1.language = p2.language
  AND p1.word = p2.word AND p1.id > p2.id;
-ALTER TABLE flashcard_progress
-  MODIFY word VARCHAR(255) NOT NULL,
-  ADD UNIQUE KEY uq_word_progress (user_id, language, word);
+ALTER TABLE flashcard_progress MODIFY word VARCHAR(255) NOT NULL;
+ALTER TABLE flashcard_progress ADD UNIQUE KEY uq_word_progress (user_id, language, word);
 
 CREATE TABLE IF NOT EXISTS flashcard_sessions (
   id INT NOT NULL AUTO_INCREMENT,

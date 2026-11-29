@@ -5,8 +5,9 @@ ALTER TABLE flashcard_progress
   ADD COLUMN easiness DECIMAL(4,2) NOT NULL DEFAULT 2.50,
   ADD COLUMN interval_days INT NOT NULL DEFAULT 0,
   ADD COLUMN repetitions INT NOT NULL DEFAULT 0,
-  ADD COLUMN next_review_date DATE NULL,
-  ADD KEY idx_progress_due (user_id, language, next_review_date);
+  ADD COLUMN next_review_date DATE NULL;
+-- Its own ALTER: TiDB can't index a column added in the same statement.
+ALTER TABLE flashcard_progress ADD KEY idx_progress_due (user_id, language, next_review_date);
 
 -- Words already practiced on a flashcard (a deck card or a favorite) are due
 -- the day after their last review, so current learners start with a queue.
