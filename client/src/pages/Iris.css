@@ -1,0 +1,102 @@
+.iris-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 40px 28px;
+  text-align: center;
+  background: var(--gradient-soft), var(--bg-card);
+  border-color: rgba(139, 92, 246, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(0, 212, 255, 0.15),
+    0 0 40px rgba(139, 92, 246, 0.18);
+}
+
+/* The sparkles in a glowing circle that breathes slowly. The global
+   reduce-motion rule in index.css stops it. */
+.iris-orb {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--gradient);
+  box-shadow: 0 0 32px rgba(0, 212, 255, 0.35);
+  animation: iris-glow 3.5s ease-in-out infinite;
+}
+
+@keyframes iris-glow {
+  50% {
+    box-shadow: 0 0 48px rgba(139, 92, 246, 0.55);
+    transform: scale(1.04);
+  }
+}
+
+.iris-badge {
+  margin-top: 4px;
+}
+
+.iris-title {
+  font-size: 34px;
+}
+
+.iris-lead {
+  max-width: 420px;
+  font-size: 17px;
+  color: var(--text-secondary);
+}
+
+.iris-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.iris-preview li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.iris-meanwhile {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.iris-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .iris-card {
+    margin-top: 8px;
+    padding: 32px 20px;
+  }
+
+  .iris-title {
+    font-size: 28px;
+  }
+
+  .iris-actions,
+  .iris-actions .btn {
+    width: 100%;
+  }
+}

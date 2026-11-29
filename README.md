@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml)
 
-A language-learning app: a guided A1–A2 learning path, flashcards, a translator
-and saved favorites, in 8 languages (EN, ES, FR, DE, IT, PT, RU, ZH).
+A language-learning app: a guided A1–A2 learning path, flashcards with spaced
+repetition and saved favorites, in 8 languages (EN, ES, FR, DE, IT, PT, RU, ZH).
+Iris, an AI language assistant, is coming soon.
 
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
@@ -15,8 +16,10 @@ the first load can take up to a minute while the server wakes up.
 - **Learning path** — A1 and A2 units with lessons that unlock in order
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
-- **Translator** powered by the [MyMemory](https://mymemory.translated.net) API
-- **Favorites** — save words and phrases to review later
+- **Iris** — an AI language assistant, coming soon. Its page replaces the
+  translator, which was removed (`/translator` now opens `/iris`)
+- **Favorites** — words and phrases saved earlier, to review and practice.
+  New ones can't be added until Iris arrives (the translator was the only way)
 - **Accounts** with email/password or Google sign-in. Logging out ends the
   session on every device, a forgotten password is reset with a link sent by
   email, and the Account page deletes the account and all its data
@@ -159,9 +162,8 @@ npm run lint
     the next lesson unlocked, and the dashboard shows the XP, streak and words;
   - flashcards with the keyboard (Space, ←, →), the missed words and
     "Practice missed";
-  - the translator → save a favorite → it shows up in Favorites → remove it.
-    The test answers the MyMemory requests itself, so it never calls the
-    real service;
+  - the cards due for review: the dashboard count, the "Due for review" deck
+    and a topic deck starting with its due cards;
   - logging out, every protected page redirecting to the login, and logging
     back in returns to the page that was asked for;
   - deleting the account from the Account page, and logging out on one
@@ -293,8 +295,8 @@ e2e/                   End-to-end tests (Playwright)
 5. The dashboard reads it back in one call: `GET /api/stats/overview`, which
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
-6. Lesson and Translator load in their own files (`React.lazy` in `App.jsx`),
-   fetched in the background soon after the app starts. The list of decks is
+6. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
+   background soon after the app starts. The list of decks is
    kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
    cards aren't, because they carry the learner's own review dates.
 
@@ -314,8 +316,8 @@ e2e/                   End-to-end tests (Playwright)
   Using it bumps `token_version`, so every session ends. Limits: 5 requests
   per IP per 15 min, 3 per address per hour, 10 failed resets per 15 min.
 - Content-Security-Policy (helmet, `server/src/app.js`): scripts, styles and
-  fonts only from the site itself, no `'unsafe-inline'`; the only outside call
-  allowed is the MyMemory API. The fonts ship with the app (Fontsource), so
+  fonts only from the site itself, no `'unsafe-inline'`, and API calls
+  (`connect-src`) only to the site itself. The fonts ship with the app (Fontsource), so
   no request goes to Google. React's `style` prop still works: it sets CSSOM
   properties, which CSP doesn't block. Every e2e test fails on a console
   error, so anything the policy blocks shows up there.

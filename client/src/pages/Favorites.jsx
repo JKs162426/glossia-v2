@@ -53,7 +53,7 @@ function Favorites() {
       <header className="page-header">
         <div>
           <h1>Favorites</h1>
-          <p>Words and phrases you've saved from the translator.</p>
+          <p>Words and phrases you've saved.</p>
         </div>
         {practiceCount > 0 && (
           <Link to="/flashcards/favorites" className="btn btn-primary">
@@ -71,9 +71,9 @@ function Favorites() {
           <span className="icon-tile icon-tile-lg empty-icon">
             <Icon name="star" size={26} />
           </span>
-          <p>No favorites yet. Translate something and save it!</p>
-          <Link to="/translator" className="btn btn-primary favorites-cta">
-            Open translator
+          <p>No favorites yet. Soon Iris will help you save words and phrases here.</p>
+          <Link to="/iris" className="btn btn-primary favorites-cta">
+            Meet Iris
           </Link>
         </div>
       )}
