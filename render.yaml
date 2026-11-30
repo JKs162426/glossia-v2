@@ -22,7 +22,8 @@ services:
         value: "3"
       - key: JWT_SECRET
         generateValue: true
-      # Managed MySQL (e.g. Aiven) — fill these in on the Render dashboard
+      # Managed MySQL: TiDB Cloud in production. Fill these in on the Render
+      # dashboard, which wins over this file.
       - key: DB_HOST
         sync: false
       - key: DB_PORT
@@ -33,6 +34,10 @@ services:
         sync: false
       - key: DB_NAME
         sync: false
+      # TLS: DB_SSL=true for a public certificate (TiDB Cloud), or DB_SSL_CA for
+      # a private CA (e.g. Aiven).
+      - key: DB_SSL
+        value: "true"
       - key: DB_SSL_CA
         sync: false
       # Optional: Google sign-in

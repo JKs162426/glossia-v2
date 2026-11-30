@@ -76,8 +76,8 @@ register `http://localhost:3000/api/auth/google/callback` as a redirect URI.
 | `CLIENT_URL` | Allowed origin for CORS in development |
 | `TRUST_PROXY_HOPS` | Proxies in front of the app in production — **3 on Render** |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection |
-| `DB_SSL_CA` | CA certificate for TLS to managed MySQL (Aiven) |
-| `DB_SSL` | `true` for TLS to a server with a public certificate (TiDB Cloud), checked against the system's CAs. Not needed with `DB_SSL_CA` |
+| `DB_SSL_CA` | A private CA certificate for TLS to managed MySQL (e.g. Aiven), on one line with `\n` escapes. Not used in production |
+| `DB_SSL` | `true` for TLS to a server with a public certificate, checked against the system's CAs. Production uses it for TiDB Cloud |
 | `JWT_SECRET` | Signs session tokens; required, 32+ chars in production |
 | `JWT_EXPIRES_IN` | Session length (default `7d`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional Google sign-in |
@@ -367,7 +367,20 @@ Render waits for every check on the commit, not only the three CI jobs: a
 failed Dependabot run blocks the deploy too, and then it has to be started
 by hand (Manual Deploy → Deploy latest commit).
 
-The database is MySQL on Aiven, reached over TLS (`DB_SSL_CA`).
+The database is **TiDB Cloud Starter** (MySQL-compatible, AWS us-west-2, the
+same region as the Render service), reached over verified TLS with
+`DB_SSL=true`. It moved there from Aiven MySQL on 2026-11-30. TiDB is MySQL
+8.0-compatible, with two things to keep in mind when writing migrations:
+
+- **One change per `ALTER TABLE`** when a column is changed or added and
+  indexed: TiDB refuses to do both in the same statement.
+- **JSON** values keep their data but may come back with the keys in another
+  order, so code must read them by key, never compare them as text.
+
+To move the data again (or to restore a backup), `mysqldump` the source and
+load the file with `mysql2` (`multipleStatements: true`); the Homebrew `mysql`
+client can't log in to TiDB, because it lacks the `mysql_native_password`
+plugin. Then compare the row counts of every table.
 
 ## Author
 
