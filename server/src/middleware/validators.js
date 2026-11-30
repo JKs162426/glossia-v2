@@ -1,5 +1,6 @@
 import { body, param, query } from "express-validator";
 import { LANGUAGE_CODES } from "../config/languages.js";
+import { QUALITIES } from "../services/spacedRepetition.js";
 
 const email = () =>
   body("email")
@@ -107,34 +108,61 @@ export const favoriteValidators = [
   languageIn(body("language")),
 ];
 
+// A session is one deck: a topic (categoryId), the "due for review" deck
+// (deck: "review") or, with neither, the favorites. Each card is graded with
+// `quality` (0 Missed, 3 Hard, 5 Got it); the older `correct` (true/false)
+// still works and counts as 5 or 0.
 export const flashcardSessionValidators = [
   languageIn(body("language")),
   body("categoryId").optional({ values: "null" }).isInt({ min: 1 }).toInt(),
+  body("deck")
+    .optional({ values: "null" })
+    .isIn(["review"])
+    .withMessage("Unknown deck")
+    .bail()
+    .custom((_deck, { req }) => !req.body.categoryId)
+    .withMessage("A session is either a topic deck or the review deck"),
   body("results")
     .isArray({ min: 1, max: 200 })
     .withMessage("Results must be a non-empty list"),
   body("results.*.word").isString().trim().notEmpty().isLength({ max: 255 }),
-  body("results.*.correct").isBoolean().toBoolean(),
+  body("results.*.quality").optional().isInt().toInt().isIn(QUALITIES).withMessage("Invalid grade"),
+  body("results.*.correct").optional().isBoolean().toBoolean(),
+  body("results.*")
+    .custom((result) => result.quality !== undefined || result.correct !== undefined)
+    .withMessage("Each card needs a grade"),
 ];
 
-export const lessonParamValidators = [
+const lessonId = () =>
   param("lessonId")
     .matches(/^a[12]-u\d+-(l\d+|test)$/)
-    .withMessage("Invalid lesson id"),
-  languageIn(query("language")),
+    .withMessage("Invalid lesson id");
+
+export const lessonParamValidators = [lessonId(), languageIn(query("language"))];
+
+export const lessonAttemptValidators = [
+  lessonId(),
+  languageIn(body("language")),
+  body("canSpeak").optional().isBoolean({ strict: true }).withMessage("canSpeak must be true or false"),
 ];
+
+// An answer is what the learner picked or typed, or, for a match, the list
+// of tries: [term on the left, term of the meaning on the right].
+const isText = (value) => typeof value === "string" && value.length <= 255;
+const isAnswer = (value) =>
+  isText(value) ||
+  (Array.isArray(value) &&
+    value.length <= 40 &&
+    value.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(isText)));
 
 export const lessonCompleteValidators = [
-  param("lessonId")
-    .matches(/^a[12]-u\d+-(l\d+|test)$/)
-    .withMessage("Invalid lesson id"),
+  lessonId(),
   languageIn(body("language")),
-  body("correct").isInt({ min: 0, max: 100 }).toInt(),
-  body("total").isInt({ min: 1, max: 100 }).toInt(),
-  body().custom(({ correct, total }) => {
-    if (Number(correct) > Number(total)) {
-      throw new Error("Correct answers can't exceed the total");
-    }
-    return true;
-  }),
+  body("attemptId").isInt({ min: 1 }).withMessage("Invalid attempt").toInt(),
+  body("answers")
+    .isArray({ min: 1, max: 20 })
+    .withMessage("Answers must be a list")
+    .bail()
+    .custom((answers) => answers.every(isAnswer))
+    .withMessage("Invalid answer"),
 ];

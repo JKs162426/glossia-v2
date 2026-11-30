@@ -84,11 +84,12 @@
   font-size: 17px;
 }
 
+/* The steps of a unit, in a straight line. A connector joins each step to
+   the one before it, and fills with the gradient once that one is done. */
 .unit-path {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
 }
 
 /* ---- Nodes ---- */
@@ -103,53 +104,81 @@
   text-align: center;
 }
 
-.node-circle {
+.path-node + .path-node {
+  padding-top: 32px;
+}
+
+.path-node + .path-node::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background-color: var(--border-strong);
+  translate: -50% 0;
+}
+
+.path-node.completed + .path-node::before {
+  background: var(--gradient);
+}
+
+/* Lessons are rounded squares. Movement uses the separate translate and
+   scale properties, so it never undoes the checkpoint's rotation. */
+.node-shape {
   position: relative;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
+  width: 66px;
+  height: 66px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
   background-color: var(--bg-elevated);
   border: 2px solid var(--border-strong);
-  box-shadow: 0 6px 0 var(--bg-secondary);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+    translate 0.15s ease,
+    scale 0.15s ease;
 }
 
-a.path-node:hover .node-circle {
-  transform: translateY(-2px);
+.node-glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
 }
 
-a.path-node:active .node-circle {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 var(--bg-secondary);
+.node-glyph > * {
+  grid-area: 1 / 1;
 }
 
-.path-node.completed .node-circle {
+a.path-node:hover .node-shape {
+  translate: 0 -2px;
+}
+
+a.path-node:active .node-shape {
+  scale: 0.95;
+}
+
+.path-node.completed .node-shape {
   background: var(--gradient);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 6px 0 #4c3a8a;
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
 }
 
-.path-node.current .node-circle {
+.path-node.current .node-shape {
   background-color: var(--bg-card);
   border: 3px solid var(--accent-cyan);
   color: var(--accent-cyan);
   box-shadow:
-    0 6px 0 #00708a,
-    0 0 0 8px rgba(0, 212, 255, 0.12);
-  /* Squashes from the bottom, like a ball landing. */
-  transform-origin: 50% 100%;
-  animation: hop 3.6s ease-in-out 1s infinite;
+    0 0 0 7px rgba(0, 212, 255, 0.12),
+    0 0 26px rgba(0, 212, 255, 0.35);
+  animation: float 3.2s ease-in-out 1s infinite;
 }
 
 /* A ring that ripples out from the current node. */
-.path-node.current .node-circle::after {
+.path-node.current .node-shape::after {
   content: "";
   position: absolute;
   inset: -9px;
@@ -160,22 +189,54 @@ a.path-node:active .node-circle {
 }
 
 /* Hovering or focusing holds it still, so the press effect stays crisp. */
-a.path-node.current:hover .node-circle,
-a.path-node.current:focus-visible .node-circle,
+a.path-node.current:hover .node-shape,
+a.path-node.current:focus-visible .node-shape,
 a.path-node.current:hover .node-bubble,
 a.path-node.current:focus-visible .node-bubble {
   animation: none;
 }
 
-.path-node.checkpoint .node-circle {
-  border-radius: 22px;
+/* A unit closes with its checkpoint: a rounded diamond with a star, in the
+   gold of the stars and the XP. The glyph turns back upright. */
+.path-node.checkpoint .node-shape {
+  width: 54px;
+  height: 54px;
+  margin-block: 6px;
+  border-radius: 15px;
+  rotate: 45deg;
+}
+
+.path-node.checkpoint .node-glyph {
+  rotate: -45deg;
+}
+
+.path-node.checkpoint.completed .node-shape {
+  background: linear-gradient(135deg, #fde68a, var(--gold));
+  color: #4a3500;
+  box-shadow: 0 8px 24px rgba(251, 191, 36, 0.35);
+}
+
+.path-node.checkpoint.current .node-shape {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow:
+    0 0 0 7px rgba(251, 191, 36, 0.12),
+    0 0 24px rgba(251, 191, 36, 0.3);
+}
+
+.path-node.checkpoint.current .node-shape::after {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.path-node.checkpoint:not(.locked) .node-title {
+  color: var(--gold);
 }
 
 .path-node.locked {
   cursor: not-allowed;
 }
 
-.path-node.locked .node-circle {
+.path-node.locked .node-shape {
   opacity: 0.55;
 }
 
@@ -200,9 +261,10 @@ a.path-node.current:focus-visible .node-bubble {
   color: var(--gold);
 }
 
+/* "Start" sits in the room above the shape, where the connector would be. */
 .node-bubble {
   position: absolute;
-  top: -34px;
+  top: -2px;
   padding: 4px 12px;
   border-radius: var(--radius-sm);
   background-color: var(--accent-cyan);
@@ -211,7 +273,7 @@ a.path-node.current:focus-visible .node-bubble {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  animation: bubble-hop 3.6s ease-in-out 1s infinite;
+  animation: float 3.2s ease-in-out 1s infinite;
 }
 
 .node-bubble::after {
@@ -219,20 +281,41 @@ a.path-node.current:focus-visible .node-bubble {
   position: absolute;
   bottom: -5px;
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   border: 5px solid transparent;
   border-bottom: none;
   border-top-color: var(--accent-cyan);
 }
 
+.path-node.checkpoint .node-bubble {
+  background-color: var(--gold);
+}
+
+.path-node.checkpoint .node-bubble::after {
+  border-top-color: var(--gold);
+}
+
 .path-node.current {
-  margin-top: 24px;
+  margin-top: 10px;
+}
+
+.path-node.current::before {
+  display: none;
+}
+
+/* The first step of a unit has no connector, so its bubble goes higher. */
+.path-node.current:first-child {
+  margin-top: 34px;
+}
+
+.path-node.current:first-child .node-bubble {
+  top: -34px;
 }
 
 /* ---- Back from a first completion: the node swells, its stars pop in,
    the next node's lock shakes off and its "Start" bubble drops in ---- */
 
-.path-node.just-completed .node-circle {
+.path-node.just-completed .node-shape {
   animation: bump 0.45s ease;
 }
 
@@ -242,7 +325,6 @@ a.path-node.current:focus-visible .node-bubble {
 }
 
 .unlock-lock {
-  position: absolute;
   color: var(--text-secondary);
   animation: lock-open 0.8s 0.5s ease-in-out both;
 }
@@ -252,32 +334,32 @@ a.path-node.current:focus-visible .node-bubble {
   animation: shackle-up 0.25s 0.8s ease-out both;
 }
 
-.path-node.just-unlocked .node-circle {
+.path-node.just-unlocked .node-shape {
   animation:
     unlock-glow 0.4s 1.1s ease-out backwards,
-    hop 3.6s ease-in-out 3s infinite;
+    float 3.2s ease-in-out 3s infinite;
 }
 
 /* The ripple waits (hidden) until the lock is gone. */
-.path-node.just-unlocked .node-circle::after {
+.path-node.just-unlocked .node-shape::after {
   opacity: 0;
   animation-delay: 1.5s;
 }
 
-.path-node.just-unlocked .node-circle > .icon:not(.unlock-lock) {
+.path-node.just-unlocked .node-glyph > .icon:not(.unlock-lock) {
   animation: pop 0.45s 1.2s ease both;
 }
 
 .path-node.just-unlocked .node-bubble {
   animation:
     bubble-drop 0.35s 1.4s ease-out backwards,
-    bubble-hop 3.6s ease-in-out 3s infinite;
+    float 3.2s ease-in-out 3s infinite;
 }
 
-/* Hovering stops only the hop, never the unlock (the cursor is often
+/* Hovering stops only the float, never the unlock (the cursor is often
    resting right there after "Back to path"). */
-a.path-node.just-unlocked:hover .node-circle,
-a.path-node.just-unlocked:focus-visible .node-circle {
+a.path-node.just-unlocked:hover .node-shape,
+a.path-node.just-unlocked:focus-visible .node-shape {
   animation: unlock-glow 0.4s 1.1s ease-out backwards;
 }
 
@@ -299,47 +381,21 @@ a.path-node.just-unlocked:focus-visible .node-bubble {
   animation: twinkle 0.9s 1.2s ease-in-out 2 both;
 }
 
-@keyframes hop {
-  0%,
-  70%,
-  96%,
-  100% {
-    transform: none;
-  }
-  76% {
-    transform: scale(1.06, 0.92);
-  }
-  84% {
-    transform: translateY(-12px) scale(0.96, 1.05);
-  }
-  92% {
-    transform: scale(1.04, 0.96);
-  }
-}
-
-/* Same timing as `hop`, so the bubble rides on the node. */
-@keyframes bubble-hop {
-  0%,
-  70%,
-  92%,
-  100% {
-    transform: none;
-  }
-  76% {
-    transform: translateY(4px);
-  }
-  84% {
-    transform: translateY(-12px);
+/* The next step floats gently; the bubble floats with it. Uses the
+   translate property, so the checkpoint's diamond keeps its rotation. */
+@keyframes float {
+  50% {
+    translate: 0 -5px;
   }
 }
 
 @keyframes ripple {
   from {
-    transform: scale(0.92);
+    scale: 0.92;
     opacity: 0.9;
   }
   to {
-    transform: scale(1.3);
+    scale: 1.3;
     opacity: 0;
   }
 }
@@ -378,7 +434,7 @@ a.path-node.just-unlocked:focus-visible .node-bubble {
   from {
     background-color: var(--bg-elevated);
     border-color: var(--border-strong);
-    box-shadow: 0 6px 0 var(--bg-secondary);
+    box-shadow: none;
   }
 }
 

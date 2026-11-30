@@ -17,6 +17,30 @@
   border-color: rgba(0, 212, 255, 0.25);
 }
 
+/* ---- Review due (spaced repetition) ---- */
+
+.review-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.review-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-card-text h3 {
+  font-size: 16px;
+  margin-bottom: 2px;
+}
+
+.review-card-text p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 .continue-main {
   display: flex;
   flex-direction: column;
@@ -79,6 +103,11 @@
   margin-bottom: 8px;
 }
 
+/* A lit streak: the tile takes on the flame's blue. */
+.stat-icon-fire {
+  background-color: rgba(56, 189, 248, 0.12);
+}
+
 .stat-value {
   font-family: var(--font-display);
   font-size: 30px;
@@ -89,6 +118,18 @@
 .stat-label {
   color: var(--text-secondary);
   font-size: 13px;
+}
+
+/* "Level 3" under the total XP. */
+.stat-badge {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* "+1" that floats up next to the streak and fades away. */
@@ -346,6 +387,14 @@
 
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .review-card {
+    flex-wrap: wrap;
+  }
+
+  .review-card .btn {
+    width: 100%;
   }
 
   .dashboard-sections {

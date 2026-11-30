@@ -32,9 +32,11 @@ test("practices a deck with the keyboard, then only the missed cards", async ({ 
     await expect(page.getByRole("heading", { name: "Session complete!" })).toBeVisible();
     await expect(page.getByText(`${total - 2} / ${total}`)).toBeVisible();
     for (const word of missed) {
-      await expect(page.locator(".missed").getByText(word, { exact: true })).toBeVisible();
+      // The term only: a cognate (German "Hand" → "Hand") has the same meaning.
+      await expect(page.locator(".missed strong").getByText(word, { exact: true })).toBeVisible();
     }
-    await expect(page.getByText(`+${total - 2} XP`)).toBeVisible();
+    // 1 XP per card reviewed, the missed ones too (the learner grades them).
+    await expect(page.getByText(`+${total} XP`)).toBeVisible();
   });
 
   await test.step('"Practice missed" replays only those two cards', async () => {

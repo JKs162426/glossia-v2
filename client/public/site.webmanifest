@@ -1,7 +1,7 @@
 {
   "name": "Glossia — Learn languages step by step",
   "short_name": "Glossia",
-  "description": "A guided A1–A2 path, flashcards and a translator for 8 languages.",
+  "description": "A guided A1–A2 path and flashcards with spaced repetition for 9 languages.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

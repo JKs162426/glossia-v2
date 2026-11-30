@@ -5,8 +5,10 @@ import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
 import { rememberStreak, streakIncrease } from "../lib/streakMemory";
+import { xpLevel } from "../lib/xpLevel";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
+import { StreakFlame } from "../components/StreakFlame";
 import "./Home.css";
 
 const greeting = () => {
@@ -60,6 +62,30 @@ function WeeklyChart({ week }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// Spaced repetition: the flashcards due today in the learner's calendar.
+function ReviewCard({ due }) {
+  return (
+    <div className="card review-card">
+      <span className="icon-tile">
+        <Icon name="repeat" size={22} />
+      </span>
+      <div className="review-card-text">
+        <h3>Review due</h3>
+        <p>
+          {due > 0
+            ? `You have ${due} ${due === 1 ? "word" : "words"} to review today.`
+            : "Nothing to review today. Cards you practice come back here when they're due."}
+        </p>
+      </div>
+      {due > 0 && (
+        <Link to="/flashcards/review" className="btn btn-primary">
+          Review now <Icon name="arrow-right" size={18} />
+        </Link>
+      )}
     </div>
   );
 }
@@ -152,7 +178,12 @@ function Home() {
 
   const stats = data && [
     { label: "Day streak", value: data.streak, icon: "flame", gain: streakGain },
-    { label: "Total XP", value: data.totalXp, icon: "bolt" },
+    {
+      label: "Total XP",
+      value: data.totalXp,
+      icon: "bolt",
+      badge: `Level ${xpLevel(data.totalXp)}`,
+    },
     { label: `${language.label} words learned`, value: data.wordsLearned, icon: "book" },
     { label: "Flashcards reviewed", value: data.flashcardsReviewed, icon: "cards" },
   ];
@@ -185,21 +216,26 @@ function Home() {
         <>
           <ContinueCard nextLesson={data.nextLesson} levels={data.levels} />
 
+          <ReviewCard due={data.reviewsDue} />
+
           <div className="stats-grid">
             {stats.map((stat) => (
               <div key={stat.label} className="card stat-card">
-                <span className="icon-tile stat-icon">
-                  <Icon
-                    name={stat.icon}
-                    size={20}
-                    className={stat.icon === "flame" && stat.value > 0 ? "icon-flicker" : ""}
-                  />
-                </span>
+                {stat.icon === "flame" ? (
+                  <span className={`icon-tile stat-icon ${stat.value > 0 ? "stat-icon-fire" : ""}`}>
+                    <StreakFlame active={stat.value > 0} size={22} />
+                  </span>
+                ) : (
+                  <span className="icon-tile stat-icon">
+                    <Icon name={stat.icon} size={20} />
+                  </span>
+                )}
                 <span className="stat-value">
                   {stat.value}
                   {stat.gain > 0 && <span className="stat-gain">+{stat.gain}</span>}
                 </span>
                 <span className="stat-label">{stat.label}</span>
+                {stat.badge && <span className="stat-badge">{stat.badge}</span>}
               </div>
             ))}
           </div>
@@ -239,11 +275,11 @@ function Home() {
               </h3>
               {data.recentFavorites.length === 0 ? (
                 <p className="empty-state">
-                  No favorites yet. Save words from the{" "}
-                  <Link to="/translator" className="inline-link">
-                    translator
-                  </Link>
-                  .
+                  No favorites yet. Soon{" "}
+                  <Link to="/iris" className="inline-link">
+                    Iris
+                  </Link>{" "}
+                  will help you save words here.
                 </p>
               ) : (
                 <div className="favorites-strip">

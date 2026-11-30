@@ -11,34 +11,64 @@ import { Icon, LanguageMark } from "../components/Icon";
 import { SpeakerIcon } from "../components/SpeakerIcon";
 import "./Flashcards.css";
 
-// Normalizes both deck sources to { id, term, meaning }:
-// term = language being learned, meaning = reference language.
-const toDeck = (deckId, data) =>
-  deckId === "favorites"
-    ? {
-        name: "My favorites",
-        icon: "star",
-        categoryId: null,
-        cards: data.map((f) => ({ id: f.id, term: f.word, meaning: f.translation })),
-      }
-    : {
-        name: data.category.name,
-        icon: data.category.icon,
-        categoryId: data.category.id,
-        cards: data.cards,
-      };
+// How the learner grades a card after flipping it. `quality` is SM-2's grade,
+// which decides when the card comes back (server/src/services/spacedRepetition.js).
+const GRADES = [
+  { quality: 0, label: "Missed", icon: "close", className: "btn-error", keys: ["ArrowLeft", "1"], keyIcon: "arrow-left", keyLabel: "Left arrow key" },
+  { quality: 3, label: "Hard", icon: "ring", className: "btn-warning", keys: ["ArrowDown", "2"], keyIcon: "arrow-down", keyLabel: "Down arrow key" },
+  { quality: 5, label: "Got it", icon: "check", className: "btn-success", keys: ["ArrowRight", "3"], keyIcon: "arrow-right", keyLabel: "Right arrow key" },
+];
 
-function DeckSession({ deck, language }) {
+// Which cards of a topic deck to practice, from each card's `status` for this
+// learner: due for review today, never reviewed, or all of them.
+const MODES = [
+  { id: "due", label: "Due for review", pick: (cards) => cards.filter((c) => c.status === "due") },
+  { id: "new", label: "Learn new", pick: (cards) => cards.filter((c) => c.status === "new") },
+  { id: "all", label: "All cards", pick: (cards) => cards },
+];
+
+// Due cards first, then new ones; all of them once both are done.
+const defaultMode = (cards) =>
+  MODES.find((mode) => mode.id !== "all" && mode.pick(cards).length > 0)?.id ?? "all";
+
+// Normalizes the deck sources to { id, term, meaning }:
+// term = language being learned, meaning = reference language.
+// `session` is what the server needs to know which deck a session was.
+const toDeck = (deckId, data) => {
+  if (deckId === "favorites") {
+    return {
+      name: "My favorites",
+      icon: "star",
+      session: {},
+      cards: data.map((f) => ({ id: f.id, term: f.word, meaning: f.translation })),
+    };
+  }
+  if (deckId === "review") {
+    return { name: "Due for review", icon: "repeat", session: { deck: "review" }, cards: data.cards };
+  }
+  return {
+    name: data.category.name,
+    icon: data.category.icon,
+    session: { categoryId: data.category.id },
+    cards: data.cards,
+    modes: true,
+  };
+};
+
+// `ordered` keeps the cards in the order given (new words in deck order, the
+// review deck most urgent first) instead of shuffling them.
+function DeckSession({ deck, language, ordered = false }) {
   const target = getLanguage(language);
   const base = getLanguage(baseLanguageFor(language));
+  const arrange = ordered ? (list) => list : shuffle;
 
-  const [cards, setCards] = useState(() => shuffle(deck.cards));
+  const [cards, setCards] = useState(() => arrange(deck.cards));
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [results, setResults] = useState([]);
   const [showTermFirst, setShowTermFirst] = useState(true);
   const [xp, setXp] = useState(null);
-  // The card just answered, flying out left ("still learning") or right ("got it").
+  // The card just answered, flying out left (missed) or right (known).
   const [leaving, setLeaving] = useState(null);
 
   const finished = index >= cards.length;
@@ -53,11 +83,11 @@ function DeckSession({ deck, language }) {
   const flip = useCallback(() => setFlipped((f) => !f), []);
 
   const answer = useCallback(
-    (correct) => {
+    (quality) => {
       if (!flipped || finished) return;
-      const nextResults = [...results, { ...card, correct }];
+      const nextResults = [...results, { ...card, quality }];
       setResults(nextResults);
-      setLeaving({ id: index, card, correct });
+      setLeaving({ id: index, card, known: quality > 0 });
       setFlipped(false);
       setIndex((i) => i + 1);
 
@@ -65,18 +95,18 @@ function DeckSession({ deck, language }) {
         api
           .post("/flashcards/sessions", {
             language,
-            categoryId: deck.categoryId,
-            results: nextResults.map((r) => ({ word: r.term, correct: r.correct })),
+            ...deck.session,
+            results: nextResults.map((r) => ({ word: r.term, quality: r.quality })),
           })
           .then((res) => setXp(res.data.xp))
           .catch(() => setXp(0));
       }
     },
-    [flipped, finished, results, card, index, cards.length, language, deck.categoryId],
+    [flipped, finished, results, card, index, cards.length, language, deck.session],
   );
 
   const restart = (subset) => {
-    setCards(shuffle(subset));
+    setCards(arrange(subset));
     setIndex(0);
     setFlipped(false);
     setResults([]);
@@ -90,10 +120,12 @@ function DeckSession({ deck, language }) {
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
         flip();
-      } else if (e.key === "ArrowLeft" || e.key === "1") {
-        answer(false);
-      } else if (e.key === "ArrowRight" || e.key === "2") {
-        answer(true);
+        return;
+      }
+      const grade = GRADES.find((g) => g.keys.includes(e.key));
+      if (grade) {
+        e.preventDefault();
+        answer(grade.quality);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -101,8 +133,8 @@ function DeckSession({ deck, language }) {
   }, [finished, flip, answer]);
 
   if (finished) {
-    const correct = results.filter((r) => r.correct).length;
-    const missed = results.filter((r) => !r.correct);
+    const correct = results.filter((r) => r.quality > 0).length;
+    const missed = results.filter((r) => r.quality === 0);
     const pct = Math.round((correct / results.length) * 100);
 
     return (
@@ -118,6 +150,11 @@ function DeckSession({ deck, language }) {
           <div className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
         {xp !== null && xp > 0 && <p className="xp-earned">+{xp} XP</p>}
+        <p className="review-note">
+          {missed.length > 0
+            ? "Missed cards come back tomorrow. The others come back later each time you know them."
+            : "Each card comes back later each time you know it."}
+        </p>
 
         {missed.length > 0 && (
           <div className="missed">
@@ -187,13 +224,13 @@ function DeckSession({ deck, language }) {
         {leaving && (
           <div
             key={leaving.id}
-            className={`flashcard-leaving ${leaving.correct ? "known" : "missed"}`}
+            className={`flashcard-leaving ${leaving.known ? "known" : "missed"}`}
             onAnimationEnd={() => setLeaving(null)}
             aria-hidden="true"
           >
             <div className="flashcard-face flashcard-back">
               <span className="badge">{back.lang.label}</span>
-              <h2>{showTermFirst ? leaving.card.meaning : leaving.card.term}</h2>
+              <h2 lang={back.lang.code}>{showTermFirst ? leaving.card.meaning : leaving.card.term}</h2>
             </div>
           </div>
         )}
@@ -211,13 +248,14 @@ function DeckSession({ deck, language }) {
           <div className="flashcard-inner">
             <div className="flashcard-face flashcard-front">
               <span className="badge">{front.lang.label}</span>
-              <h2>{front.text}</h2>
+              {/* lang: Japanese kanji are drawn with Japanese glyph shapes, not Chinese. */}
+              <h2 lang={front.lang.code}>{front.text}</h2>
               <span className="card-hint">Tap or press Space to reveal</span>
             </div>
             <div className="flashcard-face flashcard-back">
               <span className="badge">{back.lang.label}</span>
-              <h2>{back.text}</h2>
-              <span className="card-hint">Did you know it?</span>
+              <h2 lang={back.lang.code}>{back.text}</h2>
+              <span className="card-hint">How well did you know it?</span>
             </div>
           </div>
         </div>
@@ -233,33 +271,91 @@ function DeckSession({ deck, language }) {
             <SpeakerIcon text={card.term} />
           </button>
         )}
-        <button className="btn btn-error" onClick={() => answer(false)} disabled={!flipped}>
-          <Icon name="close" size={18} /> Still learning{" "}
-          <kbd>
-            <Icon name="arrow-left" size={12} label="Left arrow key" />
-          </kbd>
-        </button>
-        <button className="btn btn-success" onClick={() => answer(true)} disabled={!flipped}>
-          <Icon name="check" size={18} /> Got it{" "}
-          <kbd>
-            <Icon name="arrow-right" size={12} label="Right arrow key" />
-          </kbd>
-        </button>
+        {GRADES.map((grade) => (
+          <button
+            key={grade.quality}
+            className={`btn ${grade.className} grade-btn`}
+            onClick={() => answer(grade.quality)}
+            disabled={!flipped}
+          >
+            <Icon name={grade.icon} size={18} /> {grade.label}{" "}
+            <kbd>
+              <Icon name={grade.keyIcon} size={12} label={grade.keyLabel} />
+            </kbd>
+          </button>
+        ))}
       </div>
     </>
   );
 }
 
+// A topic deck: pick due, new or all cards, then practice them.
+function TopicDeck({ deck, language }) {
+  const [mode, setMode] = useState(() => defaultMode(deck.cards));
+  const current = MODES.find((m) => m.id === mode);
+  const cards = current.pick(deck.cards);
+
+  return (
+    <>
+      <div className="deck-modes" role="group" aria-label="Which cards to practice">
+        {MODES.map((m) => {
+          const count = m.pick(deck.cards).length;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              className={`chip ${m.id === mode ? "active" : ""}`}
+              aria-pressed={m.id === mode}
+              disabled={count === 0}
+              onClick={() => setMode(m.id)}
+            >
+              {m.label} <span className="chip-count">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+      <DeckSession
+        key={mode}
+        deck={{ ...deck, cards }}
+        language={language}
+        ordered={mode === "new"}
+      />
+    </>
+  );
+}
+
+const pathFor = (deckId, language) =>
+  deckId === "favorites"
+    ? `/favorites?language=${language}`
+    : deckId === "review"
+      ? `/flashcards/due?language=${language}`
+      : `/categories/${deckId}/deck?language=${language}`;
+
+const EMPTY = {
+  favorites: (language) => ({
+    text: `You haven't saved any ${getLanguage(language).label} words yet. Soon Iris will help you save them.`,
+    to: "/iris",
+    action: "Meet Iris",
+  }),
+  review: () => ({
+    text: "Nothing to review today. Practice a deck and your cards will come back here when they're due.",
+    to: "/flashcards",
+    action: "Choose a deck",
+  }),
+  topic: () => ({
+    text: "This deck has no cards for this language yet.",
+    to: "/flashcards",
+    action: "Choose another deck",
+  }),
+};
+
 function Flashcards() {
   const { deckId } = useParams();
   const { targetLanguage } = useLanguage();
-  const favorites = deckId === "favorites";
-  const path = favorites
-    ? `/favorites?language=${targetLanguage}`
-    : `/categories/${deckId}/deck?language=${targetLanguage}`;
-  // A category's words never change during a visit; favorites can.
-  const { data, loading, error } = useApi(path, { cache: !favorites });
+  // Not cached: every deck carries the learner's own review schedule now.
+  const { data, loading, error } = useApi(pathFor(deckId, targetLanguage));
   const deck = data && toDeck(deckId, data);
+  const empty = (EMPTY[deckId] ?? EMPTY.topic)(targetLanguage);
 
   return (
     <div className="page page-narrow flashcards">
@@ -285,26 +381,26 @@ function Flashcards() {
       {deck && deck.cards.length === 0 && (
         <div className="card empty-state">
           <span className="icon-tile icon-tile-lg empty-icon">
-            <Icon name="cards" size={26} />
+            <Icon name={deckId === "review" ? "repeat" : "cards"} size={26} />
           </span>
-          <p>
-            {deckId === "favorites"
-              ? `You haven't saved any ${getLanguage(targetLanguage).label} words yet.`
-              : "This deck has no cards for this language yet."}
-          </p>
-          <Link
-            to={deckId === "favorites" ? "/translator" : "/flashcards"}
-            className="btn btn-primary"
-            style={{ marginTop: 16 }}
-          >
-            {deckId === "favorites" ? "Open translator" : "Choose another deck"}
+          <p>{empty.text}</p>
+          <Link to={empty.to} className="btn btn-primary" style={{ marginTop: 16 }}>
+            {empty.action}
           </Link>
         </div>
       )}
 
-      {deck && deck.cards.length > 0 && (
-        <DeckSession key={`${deckId}-${targetLanguage}`} deck={deck} language={targetLanguage} />
-      )}
+      {deck && deck.cards.length > 0 &&
+        (deck.modes ? (
+          <TopicDeck key={`${deckId}-${targetLanguage}`} deck={deck} language={targetLanguage} />
+        ) : (
+          <DeckSession
+            key={`${deckId}-${targetLanguage}`}
+            deck={deck}
+            language={targetLanguage}
+            ordered={deckId === "review"}
+          />
+        ))}
     </div>
   );
 }

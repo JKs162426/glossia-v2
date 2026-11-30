@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   buildPath,
   computeStatuses,
-  exerciseCountFor,
   findCurrentNode,
   getLevelCards,
   getNode,
@@ -121,21 +120,19 @@ describe("curriculum content", () => {
     }
   });
 
-  it("gives Chinese cards their pinyin and other languages no hint", () => {
+  it("gives Chinese cards their pinyin, Japanese their romaji, and other languages no hint", () => {
     const [zh] = getLevelCards("A1", "zh");
+    const [ja] = getLevelCards("A1", "ja");
     const [es] = getLevelCards("A1", "es");
-    expect(zh.hint).toBeTruthy();
+    expect(zh).toMatchObject({ term: "你好", hint: "nǐ hǎo" });
+    expect(ja).toMatchObject({ term: "こんにちは", meaning: "hello", hint: "konnichiwa" });
     expect(es.hint).toBeUndefined();
   });
-});
 
-describe("exerciseCountFor", () => {
-  // Must match buildExercises in client/src/lib/exercises.js, whose tests
-  // check the same numbers: 12 for a lesson, 11 for a checkpoint.
-  it("is 12 for every lesson and 11 for every checkpoint", () => {
-    for (const id of getNodeOrder()) {
-      const node = getNode(id);
-      expect(exerciseCountFor(node), id).toBe(node.type === "checkpoint" ? 11 : 12);
+  it("has every word of the path in Japanese with its romaji", () => {
+    for (const level of ["A1", "A2"]) {
+      const cards = getLevelCards(level, "ja");
+      expect(cards.every((c) => c.term && c.hint && /^[\x20-\x7e…āīūēō]+$/.test(c.hint)), level).toBe(true);
     }
   });
 });

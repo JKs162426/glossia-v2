@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml)
 
-A language-learning app: a guided A1–A2 learning path, flashcards, a translator
-and saved favorites, in 8 languages (EN, ES, FR, DE, IT, PT, RU, ZH).
+A language-learning app: a guided A1–A2 learning path, flashcards with spaced
+repetition and saved favorites, in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA).
+Iris, an AI language assistant, is coming soon.
 
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
@@ -13,9 +14,12 @@ the first load can take up to a minute while the server wakes up.
 ## Features
 
 - **Learning path** — A1 and A2 units with lessons that unlock in order
-- **Flashcards** by category, with progress tracking
-- **Translator** powered by the [MyMemory](https://mymemory.translated.net) API
-- **Favorites** — save words and phrases to review later
+- **Flashcards** by category, with spaced repetition (SM-2): each card comes
+  back when it's due, and the dashboard says how many words to review today
+- **Iris** — an AI language assistant, coming soon. Its page replaces the
+  translator, which was removed (`/translator` now opens `/iris`)
+- **Favorites** — words and phrases saved earlier, to review and practice.
+  New ones can't be added until Iris arrives (the translator was the only way)
 - **Accounts** with email/password or Google sign-in. Logging out ends the
   session on every device, a forgotten password is reset with a link sent by
   email, and the Account page deletes the account and all its data
@@ -72,7 +76,8 @@ register `http://localhost:3000/api/auth/google/callback` as a redirect URI.
 | `CLIENT_URL` | Allowed origin for CORS in development |
 | `TRUST_PROXY_HOPS` | Proxies in front of the app in production — **3 on Render** |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL connection |
-| `DB_SSL_CA` | CA certificate for TLS to managed MySQL (Aiven) |
+| `DB_SSL_CA` | A private CA certificate for TLS to managed MySQL (e.g. Aiven), on one line with `\n` escapes. Not used in production |
+| `DB_SSL` | `true` for TLS to a server with a public certificate, checked against the system's CAs. Production uses it for TiDB Cloud |
 | `JWT_SECRET` | Signs session tokens; required, 32+ chars in production |
 | `JWT_EXPIRES_IN` | Session length (default `7d`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional Google sign-in |
@@ -158,9 +163,8 @@ npm run lint
     the next lesson unlocked, and the dashboard shows the XP, streak and words;
   - flashcards with the keyboard (Space, ←, →), the missed words and
     "Practice missed";
-  - the translator → save a favorite → it shows up in Favorites → remove it.
-    The test answers the MyMemory requests itself, so it never calls the
-    real service;
+  - the cards due for review: the dashboard count, the "Due for review" deck
+    and a topic deck starting with its due cards;
   - logging out, every protected page redirecting to the login, and logging
     back in returns to the page that was asked for;
   - deleting the account from the Account page, and logging out on one
@@ -224,7 +228,7 @@ server/
   src/routes/ → controllers/ → models/   Request path, layer by layer
   src/services/        Pure logic: curriculum (path order, unlocking),
                        scoring (stars, XP), activity (streak, week)
-  src/data/            Lesson content in all 8 languages
+  src/data/            Lesson content in all 9 languages
   src/db/              Migration runner (npm run migrate)
   db/migrations/       Versioned SQL schema and seed data
   tests/               unit/ and integration/ test suites
@@ -241,8 +245,10 @@ e2e/                   End-to-end tests (Playwright)
 | Learning path content (A1/A2, every language) | `server/src/data/curriculum.js` |
 | Path order, unlocking, lesson ids | `server/src/services/curriculumService.js` |
 | Stars and XP for a finished lesson | `server/src/services/scoringService.js` |
+| XP level on the dashboard (100 XP per level) | `client/src/lib/xpLevel.js` |
 | Streak and the 7-day XP chart | `server/src/services/activityService.js` |
-| Exercise generation & answer checking | `client/src/lib/exercises.js` |
+| When a flashcard comes back (SM-2) | `server/src/services/spacedRepetition.js` |
+| Exercise generation & grading | `server/src/services/exerciseService.js` (the client keeps a copy of `checkTyped` for instant feedback: keep in sync) |
 | Animations | Shared keyframes and the reduce-motion rule in `client/src/index.css`, icon animations in `components/Icon.css`, the rest in each page's CSS. `lib/path.js` decides what the path celebrates. |
 | Database migrations | `server/db/migrations/*.sql` (`npm run migrate`) |
 | Supported languages | `server/src/config/languages.js` + `client/src/lib/languages.js` (keep in sync) |
@@ -255,17 +261,45 @@ e2e/                   End-to-end tests (Playwright)
 3. Lesson content comes from `curriculum.js`; progress is stored in MySQL
    (`lesson_progress`, `flashcard_progress`, `activity_days`). A finished
    lesson or flashcard session is saved in one transaction, so it's saved
-   whole or not at all. The server checks the result: a lesson's total must
-   be its number of exercises, and a session's words must belong to its deck.
+   whole or not at all.
+   - **Lessons are graded by the server.** Opening one
+     (`POST /api/learn/lessons/:id/attempts`) builds its exercises and keeps
+     them in `lesson_attempts`. The app gives instant feedback, then sends the
+     learner's first answer to each exercise (the option picked, the text
+     typed, the match tries). The server grades them and computes the score,
+     stars and XP. An attempt is finished once, by its own user, within 24 h;
+     sending it again returns the same result without more XP.
+   - **Known limit, accepted:** the attempt includes each exercise's answer,
+     so the app can give feedback instantly. A script could send those
+     answers back and score 100. Hiding them wouldn't make the answer key
+     secret: every word and its translation are in this public repository
+     (`server/src/data/curriculum.js`) and in `GET /api/learn/lessons/:id`.
+     Checking each answer through the API would also add a round trip
+     before every "Correct!". Cheating only inflates the cheater's own
+     progress, since nothing is shared or ranked between users. Revisit this
+     if a leaderboard or anything competitive is added.
+   - **Flashcards are graded by the learner** (Missed / Hard / Got it), so
+     the server can't check them: XP is 1 per card reviewed, known or not, and
+     the cards must belong to the deck.
+   - **Spaced repetition (SM-2).** The session (`POST /api/flashcards/sessions`)
+     sends each card's grade (0, 3 or 5), and the server reschedules the card
+     in `flashcard_progress` (`easiness`, `interval_days`, `repetitions`,
+     `next_review_date`, in the learner's calendar). A missed card comes back
+     tomorrow; a known one after 1 day, then 6, then the last interval ×
+     easiness. A card known before it's due keeps its date, so practicing a
+     whole deck can't push cards weeks away. `GET /api/flashcards/due` lists
+     today's cards from every deck and the favorites, most overdue first; that
+     is the "Due for review" deck. Lessons count words but don't schedule them.
 4. Days count in the learner's time zone: the client sends it in the
    `X-Time-Zone` header, XP is stored on that local date, and the streak is
    counted from it (UTC if the header is missing or invalid).
 5. The dashboard reads it back in one call: `GET /api/stats/overview`, which
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
-6. Lesson and Translator load in their own files (`React.lazy` in `App.jsx`),
-   fetched in the background soon after the app starts. The decks and their
-   words are kept for the rest of the visit (`useApi(path, { cache: true })`).
+6. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
+   background soon after the app starts. The list of decks is
+   kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
+   cards aren't, because they carry the learner's own review dates.
 
 ### Auth & security
 
@@ -283,8 +317,8 @@ e2e/                   End-to-end tests (Playwright)
   Using it bumps `token_version`, so every session ends. Limits: 5 requests
   per IP per 15 min, 3 per address per hour, 10 failed resets per 15 min.
 - Content-Security-Policy (helmet, `server/src/app.js`): scripts, styles and
-  fonts only from the site itself, no `'unsafe-inline'`; the only outside call
-  allowed is the MyMemory API. The fonts ship with the app (Fontsource), so
+  fonts only from the site itself, no `'unsafe-inline'`, and API calls
+  (`connect-src`) only to the site itself. The fonts ship with the app (Fontsource), so
   no request goes to Google. React's `style` prop still works: it sets CSSOM
   properties, which CSP doesn't block. Every e2e test fails on a console
   error, so anything the policy blocks shows up there.
@@ -300,9 +334,24 @@ e2e/                   End-to-end tests (Playwright)
 
 ### Adding a lesson
 
-Add an entry to a unit's `lessons` in `curriculum.js` with the word in all 8
-languages. The server checks at startup that no level repeats a word in the
-same language.
+Add an entry to a unit's `lessons` in `curriculum.js` with the word in all 9
+languages (plus its pinyin and romaji). The server checks at startup that no
+level repeats a word in the same language.
+
+### Adding a language
+
+1. Add it to `LANGUAGE_CODES` in `server/src/config/languages.js` and to
+   `LANGUAGES` in `client/src/lib/languages.js` (label, native mark, speech
+   voice).
+2. Add a column to every `w(…)` entry in `curriculum.js`. For a script a
+   beginner can't read yet, add a reading too and name it in `READING`
+   (`curriculumService.js`), like pinyin and romaji.
+3. Add its flashcards in a migration: every deck, with the same cards as the
+   other languages (`009_japanese.sql` is an example). The content tests check
+   the counts and the full sentences.
+4. If it's easy to type on any keyboard, add it to `TYPEABLE` in
+   `exerciseService.js` (and its articles to `ARTICLES`); if not, lessons use
+   choices and matching only.
 
 ## Deployment
 
@@ -318,7 +367,20 @@ Render waits for every check on the commit, not only the three CI jobs: a
 failed Dependabot run blocks the deploy too, and then it has to be started
 by hand (Manual Deploy → Deploy latest commit).
 
-The database is MySQL on Aiven, reached over TLS (`DB_SSL_CA`).
+The database is **TiDB Cloud Starter** (MySQL-compatible, AWS us-west-2, the
+same region as the Render service), reached over verified TLS with
+`DB_SSL=true`. It moved there from Aiven MySQL on 2026-11-30. TiDB is MySQL
+8.0-compatible, with two things to keep in mind when writing migrations:
+
+- **One change per `ALTER TABLE`** when a column is changed or added and
+  indexed: TiDB refuses to do both in the same statement.
+- **JSON** values keep their data but may come back with the keys in another
+  order, so code must read them by key, never compare them as text.
+
+To move the data again (or to restore a backup), `mysqldump` the source and
+load the file with `mysql2` (`multipleStatements: true`); the Homebrew `mysql`
+client can't log in to TiDB, because it lacks the `mysql_native_password`
+plugin. Then compare the row counts of every table.
 
 ## Author
 

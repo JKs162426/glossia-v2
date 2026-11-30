@@ -14,22 +14,18 @@ import CategorySelect from "./pages/CategorySelect";
 import Flashcards from "./pages/Flashcards";
 import Favorites from "./pages/Favorites";
 import Account from "./pages/Account";
+import Iris from "./pages/Iris";
 
-// The two largest pages load in their own files, so the first screen
-// downloads less. The layouts show a loader while one arrives.
+// The largest page loads in its own file, so the first screen downloads
+// less. The layouts show a loader while it arrives.
 const loadLesson = () => import("./pages/Lesson");
-const loadTranslator = () => import("./pages/Translator");
 const Lesson = lazy(loadLesson);
-const Translator = lazy(loadTranslator);
 
 function App() {
-  // Once the first screen is up, fetch them in the background, so opening a
+  // Once the first screen is up, fetch it in the background, so opening a
   // lesson doesn't wait for one more download.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadLesson();
-      loadTranslator();
-    }, 2000);
+    const timer = setTimeout(loadLesson, 2000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -52,7 +48,9 @@ function App() {
               <Route path="/learn" element={<Learn />} />
               <Route path="/flashcards" element={<CategorySelect />} />
               <Route path="/flashcards/:deckId" element={<Flashcards />} />
-              <Route path="/translator" element={<Translator />} />
+              <Route path="/iris" element={<Iris />} />
+              {/* The translator was replaced by Iris; old links land there. */}
+              <Route path="/translator" element={<Navigate to="/iris" replace />} />
               <Route path="/favorites" element={<Favorites />} />
               <Route path="/account" element={<Account />} />
             </Route>

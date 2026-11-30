@@ -23,7 +23,7 @@ describe("API smoke test", () => {
     expect(res.headers["strict-transport-security"]).toMatch(/max-age=\d+/);
   });
 
-  it("allows styles, fonts and scripts only from the site itself", async () => {
+  it("allows styles, fonts, scripts and API calls only from the site itself", async () => {
     const res = await request(app).get("/api/health");
     const policy = Object.fromEntries(
       res.headers["content-security-policy"].split(";").map((d) => {
@@ -34,7 +34,7 @@ describe("API smoke test", () => {
     expect(policy["style-src"]).toEqual(["'self'"]);
     expect(policy["font-src"]).toEqual(["'self'"]);
     expect(policy["script-src"]).toEqual(["'self'"]);
-    expect(policy["connect-src"]).toEqual(["'self'", "https://api.mymemory.translated.net"]);
+    expect(policy["connect-src"]).toEqual(["'self'"]);
     expect(res.headers["content-security-policy"]).not.toContain("unsafe-inline");
   });
 });

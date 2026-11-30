@@ -21,10 +21,18 @@ export const getCategoryById = async (id) => {
   return rows[0];
 };
 
-export const getWordsByCategory = async (categoryId, language) => {
+// The deck's words with the learner's review date for each (null: never
+// reviewed on a flashcard).
+export const getWordsByCategory = async (categoryId, language, userId) => {
   const [rows] = await pool.query(
-    "SELECT id, word, translation, language FROM category_words WHERE category_id = ? AND language = ? ORDER BY id",
-    [categoryId, language],
+    `SELECT w.id, w.word, w.translation, w.language,
+            DATE_FORMAT(p.next_review_date, '%Y-%m-%d') AS next_review_date
+     FROM category_words w
+     LEFT JOIN flashcard_progress p
+       ON p.user_id = ? AND p.language = w.language AND p.word = w.translation
+     WHERE w.category_id = ? AND w.language = ?
+     ORDER BY w.id`,
+    [userId, categoryId, language],
   );
   return rows;
 };
