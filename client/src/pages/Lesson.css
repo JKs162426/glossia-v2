@@ -111,7 +111,11 @@
   width: 96px;
   height: 96px;
   border-radius: var(--radius-xl);
-  margin: 0 auto;
+}
+
+/* The big listen button sits in the middle of its card. */
+.listen-card {
+  justify-content: center;
 }
 
 /* ---- Options ---- */
@@ -180,24 +184,29 @@
 
 /* ---- Match ---- */
 
+/* One grid for both columns, filled column by column (--rows per column):
+   the two items of a row are as tall as the taller one, so a word with its
+   pinyin and a short meaning are the same size, and both columns are the
+   same width whatever their words. The column wrappers stay for the tab
+   order (all the words, then all the meanings) but draw no boxes. */
 .match-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(56px, auto));
+  grid-auto-flow: column;
+  gap: 10px 12px;
 }
 
 .match-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: contents;
 }
 
 .match-item {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  min-height: 56px;
   justify-content: center;
+  overflow-wrap: anywhere;
 }
 
 .match-item small {
