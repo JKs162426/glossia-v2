@@ -62,6 +62,7 @@ describe("learning path", () => {
       firstCompletion: true,
       levelCompleted: false,
       nextLessonId: "a1-u1-l2",
+      newStreak: 1,
     });
     expect(await lessonRow(user, "a1-u1-l1")).toEqual({ best_score: 100, stars: 3, attempts: 1 });
 

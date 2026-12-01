@@ -10,6 +10,7 @@ import { errorMessage, shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
 import { StreakFlame } from "../components/StreakFlame";
+import { StreakCelebration } from "../components/StreakCelebration";
 import { SpeakButton } from "../components/SpeakButton";
 import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Lesson.css";
@@ -131,6 +132,8 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
           ))}
         </div>
       )}
+
+      <StreakCelebration days={result?.newStreak} />
 
       <div className="results-stats">
         <div className="card">

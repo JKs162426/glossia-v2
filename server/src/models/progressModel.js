@@ -74,10 +74,16 @@ export const saveFlashcardSession = async (
 
 // `day` is the user's local date ("YYYY-MM-DD", req.today), so the streak
 // follows their calendar, not the database server's.
+// `firstToday`: the day had no activity yet, so the streak just grew.
 export const addXp = async (userId, xp, day, db = pool) => {
+  const [[existing]] = await db.query(
+    "SELECT 1 AS active FROM activity_days WHERE user_id = ? AND day = ?",
+    [userId, day],
+  );
   await db.query(
     `INSERT INTO activity_days (user_id, day, xp) VALUES (?, ?, ?)
      ON DUPLICATE KEY UPDATE xp = xp + VALUES(xp)`,
     [userId, day, xp],
   );
+  return { firstToday: !existing };
 };

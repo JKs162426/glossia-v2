@@ -1,5 +1,6 @@
 import pool from "../config/db.js";
 import { COUNT_DUE_SQL } from "./reviewModel.js";
+import { computeStreak } from "../services/activityService.js";
 
 // One query (and one pool connection) for the dashboard counters. `today` is
 // the user's local date (req.today), for the cards due for review.
@@ -26,8 +27,8 @@ export const getCounts = async (userId, language, today) => {
 
 // Days with activity in the year up to `today`, the user's local date
 // (req.today), newest first. Days are stored in that same calendar (addXp).
-export const getActivityDays = async (userId, today) => {
-  const [rows] = await pool.query(
+export const getActivityDays = async (userId, today, db = pool) => {
+  const [rows] = await db.query(
     `SELECT day, xp FROM activity_days
      WHERE user_id = ? AND day > ? - INTERVAL 1 YEAR
      ORDER BY day DESC`,
@@ -35,6 +36,11 @@ export const getActivityDays = async (userId, today) => {
   );
   return { rows, today };
 };
+
+// The streak in days, counting today. `db`: a transaction's connection, to
+// count the activity it just added.
+export const getStreak = async (userId, today, db = pool) =>
+  computeStreak((await getActivityDays(userId, today, db)).rows, today);
 
 export const getRecentFavorites = async (userId, limit = 4) => {
   const [rows] = await pool.query(
