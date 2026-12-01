@@ -1,20 +1,20 @@
 import { test, expect } from "../fixtures.js";
 
-// Records what the app says instead of playing it. With `without`, the
-// browser also lists no voice in that language, like a device that has none.
-const fakeSpeech = (page, { without } = {}) =>
-  page.addInitScript((missing) => {
+// Records what the app says instead of playing it, and gives the browser a
+// fixed list of voices: each machine has its own (GitHub's Linux runners
+// have none at all, which the app treats as "may still speak").
+const fakeSpeech = (page, voices) =>
+  page.addInitScript((langs) => {
     window.__said = [];
     const synth = window.speechSynthesis;
-    const voices = synth.getVoices.bind(synth);
-    synth.getVoices = () => voices().filter((v) => !missing || !v.lang.startsWith(missing));
+    synth.getVoices = () => langs.map((lang) => ({ lang, name: lang, default: false }));
     synth.speak = (utterance) => window.__said.push({ text: utterance.text, lang: utterance.lang });
-  }, without);
+  }, voices);
 
 const said = (page) => page.evaluate(() => window.__said);
 
 test("a flashcard says its word when it turns over, unless auto-play is off", async ({ page, user }) => {
-  await fakeSpeech(page);
+  await fakeSpeech(page, ["en-US", "es-ES"]);
   const card = page.getByRole("button", { name: /Press space to reveal|^Answer:/ });
 
   await page.goto("/flashcards");
@@ -39,7 +39,8 @@ test("without a Russian voice, Russian lessons have no listening exercises and t
   dbPool,
 }) => {
   await dbPool.query("UPDATE users SET target_language = 'ru' WHERE id = ?", [user.id]);
-  await fakeSpeech(page, { without: "ru" });
+  // A device with English and Spanish voices, but no Russian one.
+  await fakeSpeech(page, ["en-US", "es-ES"]);
 
   await test.step("the lesson asks for no listening exercises", async () => {
     const attempt = page.waitForResponse((r) => r.url().endsWith("/learn/lessons/a1-u1-l1/attempts"));
