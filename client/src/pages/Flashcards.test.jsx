@@ -147,6 +147,31 @@ describe("the review deck", () => {
   });
 });
 
+describe("the streak on the results", () => {
+  const finishFavorites = () => {
+    responses["/favorites?language=es"] = [{ id: 7, word: "hasta pronto", translation: "see you soon" }];
+    renderDeck("favorites");
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyDown(window, { key: "3" });
+  };
+
+  it("celebrates the streak when this was the day's first practice", async () => {
+    api.post.mockResolvedValue({ data: { xp: 1, newStreak: 4 } });
+    finishFavorites();
+
+    expect(await screen.findByText("4")).toBeInTheDocument();
+    expect(screen.getByText(/day streak!/)).toBeInTheDocument();
+  });
+
+  it("shows no streak on the day's later sessions", async () => {
+    api.post.mockResolvedValue({ data: { xp: 1, newStreak: null } });
+    finishFavorites();
+
+    expect(await screen.findByText("+1 XP")).toBeInTheDocument();
+    expect(screen.queryByText(/day streak/)).not.toBeInTheDocument();
+  });
+});
+
 describe("the favorites deck", () => {
   it("is saved without a topic or deck name", async () => {
     responses["/favorites?language=es"] = [{ id: 7, word: "hasta pronto", translation: "see you soon" }];

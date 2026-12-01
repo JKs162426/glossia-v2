@@ -9,6 +9,7 @@ import { shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { SpeakButton } from "../components/SpeakButton";
+import { StreakCelebration } from "../components/StreakCelebration";
 import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Flashcards.css";
 
@@ -69,6 +70,7 @@ function DeckSession({ deck, language, ordered = false }) {
   const [results, setResults] = useState([]);
   const [showTermFirst, setShowTermFirst] = useState(true);
   const [xp, setXp] = useState(null);
+  const [newStreak, setNewStreak] = useState(null);
   // The card just answered, flying out left (missed) or right (known).
   const [leaving, setLeaving] = useState(null);
   const canHear = useCanSpeak(language);
@@ -110,7 +112,10 @@ function DeckSession({ deck, language, ordered = false }) {
             ...deck.session,
             results: nextResults.map((r) => ({ word: r.term, quality: r.quality })),
           })
-          .then((res) => setXp(res.data.xp))
+          .then((res) => {
+            setXp(res.data.xp);
+            setNewStreak(res.data.newStreak);
+          })
           .catch(() => setXp(0));
       }
     },
@@ -123,6 +128,7 @@ function DeckSession({ deck, language, ordered = false }) {
     setFlipped(false);
     setResults([]);
     setXp(null);
+    setNewStreak(null);
     setLeaving(null);
   };
 
@@ -162,6 +168,7 @@ function DeckSession({ deck, language, ordered = false }) {
           <div className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
         {xp !== null && xp > 0 && <p className="xp-earned">+{xp} XP</p>}
+        <StreakCelebration days={newStreak} />
         <p className="review-note">
           {missed.length > 0
             ? "Missed cards come back tomorrow. The others come back later each time you know them."

@@ -17,6 +17,7 @@ import { starsFor, xpFor } from "../services/scoringService.js";
 import { buildExercises, gradeAnswers } from "../services/exerciseService.js";
 import { createAttempt, lockAttempt, finishAttempt } from "../models/lessonAttemptModel.js";
 import { withTransaction } from "../config/db.js";
+import { getStreak } from "../models/statsModel.js";
 
 // Loads the node and refuses access while it's still locked for this user.
 const loadPlayableNode = async (userId, lessonId, language) => {
@@ -120,7 +121,7 @@ export const completeLesson = async (req, res) => {
       getNodeCards(node, language).map((card) => ({ word: card.term, correct: true })),
       conn,
     );
-    await addXp(userId, xp, req.today, conn);
+    const { firstToday } = await addXp(userId, xp, req.today, conn);
 
     const next = nextNodeAfter(node.id);
     const result = {
@@ -130,6 +131,9 @@ export const completeLesson = async (req, res) => {
       firstCompletion,
       levelCompleted: firstCompletion && (!next || next.level !== node.level),
       nextLessonId: next?.id || null,
+      // The streak, only when this lesson is the first activity of the day
+      // (the streak just grew): the results screen celebrates it once.
+      newStreak: firstToday ? await getStreak(userId, req.today, conn) : null,
     };
     await finishAttempt(conn, attemptId, result);
     return { status: 200, body: result };
