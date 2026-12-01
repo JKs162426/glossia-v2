@@ -5,28 +5,14 @@ import { useCountUp } from "../hooks/useCountUp";
 import api from "../services/api";
 import { getLanguage } from "../lib/languages";
 import { checkTyped } from "../lib/exercises";
-import { canSpeak, speak } from "../lib/speech";
+import { canSpeakLanguage, speak, voicesLoaded } from "../lib/speech";
 import { errorMessage, shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
 import { StreakFlame } from "../components/StreakFlame";
-import { SpeakerIcon } from "../components/SpeakerIcon";
+import { SpeakButton } from "../components/SpeakButton";
+import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Lesson.css";
-
-function SpeakButton({ text, language, large = false }) {
-  if (!canSpeak) return null;
-  return (
-    <button
-      type="button"
-      className={`speak-btn ${large ? "large" : ""}`}
-      onClick={() => speak(text, language)}
-      aria-label="Listen"
-      title="Listen"
-    >
-      <SpeakerIcon text={text} size={large ? 44 : 22} />
-    </button>
-  );
-}
 
 function MatchExercise({ pairs, language, onDone }) {
   const [right] = useState(() => shuffle(pairs));
@@ -214,6 +200,7 @@ function LessonRunner({ lesson }) {
 
   const exercise = queue[position];
   const total = exercises.length;
+  const canHear = useCanSpeak(lesson.language);
   const accuracy = Math.round(((total - mistakes.size) / total) * 100);
 
   // Listening exercises play the audio as soon as they appear.
@@ -373,7 +360,7 @@ function LessonRunner({ lesson }) {
 
         {exercise.type === "choice" && (
           <div className="prompt-card">
-            <SpeakButton text={exercise.card.term} language={lesson.language} />
+            <SpeakButton text={exercise.card.term} language={lesson.language} className="speak-btn" size={22} />
             <span className="prompt-text">{exercise.card.term}</span>
             {exercise.card.hint && <span className="prompt-hint">{exercise.card.hint}</span>}
           </div>
@@ -385,7 +372,15 @@ function LessonRunner({ lesson }) {
         )}
         {exercise.type === "listen" && (
           <div className="prompt-card">
-            <SpeakButton text={exercise.card.term} language={lesson.language} large />
+            <SpeakButton
+              text={exercise.card.term}
+              language={lesson.language}
+              className="speak-btn large"
+              size={44}
+              label="Listen"
+            />
+            {/* The voice went missing after the lesson started: show the word. */}
+            {!canHear && <span className="prompt-text">{exercise.card.term}</span>}
           </div>
         )}
 
@@ -495,12 +490,21 @@ function useLessonAttempt(lessonId, language) {
 
   useEffect(() => {
     let cancelled = false;
-    api.post(`/learn/lessons/${lessonId}/attempts`, { language, canSpeak }).then(
-      (res) => !cancelled && setState({ key, data: res.data, error: null }),
-      (err) =>
-        !cancelled &&
-        setState({ key, data: null, error: errorMessage(err, "Couldn't load this lesson") }),
-    );
+    // Without a voice for the language, the server swaps listening exercises
+    // for reverse ones.
+    voicesLoaded
+      .then(() =>
+        api.post(`/learn/lessons/${lessonId}/attempts`, {
+          language,
+          canSpeak: canSpeakLanguage(language),
+        }),
+      )
+      .then(
+        (res) => !cancelled && setState({ key, data: res.data, error: null }),
+        (err) =>
+          !cancelled &&
+          setState({ key, data: null, error: errorMessage(err, "Couldn't load this lesson") }),
+      );
     return () => {
       cancelled = true;
     };

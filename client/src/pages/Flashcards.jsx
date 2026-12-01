@@ -4,11 +4,12 @@ import api from "../services/api";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { baseLanguageFor, getLanguage } from "../lib/languages";
-import { canSpeak, speak } from "../lib/speech";
+import { getAutoPlay, setAutoPlay, speak } from "../lib/speech";
 import { shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
-import { SpeakerIcon } from "../components/SpeakerIcon";
+import { SpeakButton } from "../components/SpeakButton";
+import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Flashcards.css";
 
 // How the learner grades a card after flipping it. `quality` is SM-2's grade,
@@ -70,6 +71,8 @@ function DeckSession({ deck, language, ordered = false }) {
   const [xp, setXp] = useState(null);
   // The card just answered, flying out left (missed) or right (known).
   const [leaving, setLeaving] = useState(null);
+  const canHear = useCanSpeak(language);
+  const [autoPlay, setAutoPlayState] = useState(getAutoPlay);
 
   const finished = index >= cards.length;
   const card = cards[index];
@@ -80,7 +83,16 @@ function DeckSession({ deck, language, ordered = false }) {
     ? { text: card?.meaning, lang: base }
     : { text: card?.term, lang: target };
 
-  const flip = useCallback(() => setFlipped((f) => !f), []);
+  // Turning a card over says its word in the language being learned.
+  const flip = useCallback(() => {
+    if (!flipped && autoPlay && canHear) speak(card.term, language);
+    setFlipped(!flipped);
+  }, [flipped, autoPlay, canHear, card, language]);
+
+  const toggleAutoPlay = () => {
+    setAutoPlay(!autoPlay);
+    setAutoPlayState(!autoPlay);
+  };
 
   const answer = useCallback(
     (quality) => {
@@ -218,6 +230,17 @@ function DeckSession({ deck, language, ordered = false }) {
             Showing {(showTermFirst ? target : base).label} first. Switch direction
           </span>
         </button>
+        {canHear && (
+          <button
+            className="btn btn-sm btn-ghost"
+            onClick={toggleAutoPlay}
+            aria-pressed={autoPlay}
+            title={autoPlay ? "Words are said when a card turns over" : "Say words when a card turns over"}
+          >
+            <Icon name={autoPlay ? "speaker" : "speaker-off"} size={16} />
+            <span className="sr-only">Say each word when its card turns over</span>
+          </button>
+        )}
       </div>
 
       <div className="flashcard-stage">
@@ -262,15 +285,7 @@ function DeckSession({ deck, language, ordered = false }) {
       </div>
 
       <div className="card-actions">
-        {canSpeak && (
-          <button
-            className="btn btn-secondary"
-            onClick={() => speak(card.term, language)}
-            aria-label={`Listen to ${card.term}`}
-          >
-            <SpeakerIcon text={card.term} />
-          </button>
-        )}
+        <SpeakButton text={card.term} language={language} className="btn btn-secondary" />
         {GRADES.map((grade) => (
           <button
             key={grade.quality}
