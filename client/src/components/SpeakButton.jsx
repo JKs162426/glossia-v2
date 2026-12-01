@@ -1,0 +1,48 @@
+import { useEffect, useState } from "react";
+import { useCanSpeak } from "../hooks/useCanSpeak";
+import { getLanguage } from "../lib/languages";
+import { speak } from "../lib/speech";
+import { SpeakerIcon } from "./SpeakerIcon";
+import "./SpeakButton.css";
+
+// A "listen" button that says `text` in `language`. When the device has no
+// voice for the language it stays visible, dimmed, and says so when pressed
+// instead of doing nothing. Not aria-disabled: pressing it still does that.
+// `label`: the accessible name. Listening exercises pass "Listen", since
+// "Listen to <word>" would give the answer away.
+export function SpeakButton({ text, language, size = 20, className = "", label }) {
+  const available = useCanSpeak(language);
+  const [showNote, setShowNote] = useState(false);
+  const note = `No ${getLanguage(language).label} voice on this device`;
+
+  useEffect(() => {
+    if (!showNote) return;
+    const timer = setTimeout(() => setShowNote(false), 2500);
+    return () => clearTimeout(timer);
+  }, [showNote]);
+
+  const onClick = (event) => {
+    event.stopPropagation(); // e.g. a flashcard doesn't flip
+    if (available) speak(text, language);
+    else setShowNote(true);
+  };
+
+  return (
+    <span className="speak-wrap">
+      <button
+        type="button"
+        className={`${className} ${available ? "" : "speak-unavailable"}`}
+        onClick={onClick}
+        aria-label={available ? (label ?? `Listen to ${text}`) : note}
+        title={available ? "Listen" : note}
+      >
+        <SpeakerIcon text={text} size={size} />
+      </button>
+      {showNote && (
+        <span className="speak-note" role="status">
+          {note}
+        </span>
+      )}
+    </span>
+  );
+}

@@ -5,10 +5,9 @@ import api from "../services/api";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
-import { canSpeak, speak } from "../lib/speech";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
-import { SpeakerIcon } from "../components/SpeakerIcon";
+import { SpeakButton } from "../components/SpeakButton";
 import "./Favorites.css";
 
 function Favorites() {
@@ -130,15 +129,12 @@ function Favorites() {
                     <h3 lang={fav.language}>{fav.word}</h3>
                     <p>{fav.translation}</p>
                     <div className="favorite-actions">
-                      {canSpeak && (
-                        <button
-                          className="icon-btn"
-                          onClick={() => speak(fav.word, fav.language)}
-                          aria-label={`Listen to ${fav.word}`}
-                        >
-                          <SpeakerIcon text={fav.word} size={18} />
-                        </button>
-                      )}
+                      <SpeakButton
+                        text={fav.word}
+                        language={fav.language}
+                        className="icon-btn"
+                        size={18}
+                      />
                       <button
                         className="btn btn-sm btn-danger"
                         onClick={() => deleteFavorite(fav)}
