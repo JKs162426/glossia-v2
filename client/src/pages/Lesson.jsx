@@ -57,7 +57,7 @@ function MatchExercise({ pairs, language, onDone }) {
   };
 
   return (
-    <div className="match-grid">
+    <div className="match-grid" style={{ "--rows": pairs.length }}>
       <div className="match-col">
         {pairs.map((p) => (
           <button
@@ -371,7 +371,7 @@ function LessonRunner({ lesson }) {
           </div>
         )}
         {exercise.type === "listen" && (
-          <div className="prompt-card">
+          <div className="prompt-card listen-card">
             <SpeakButton
               text={exercise.card.term}
               language={lesson.language}
