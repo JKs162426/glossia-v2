@@ -67,3 +67,15 @@ export const registerLimiter = limiter(
 );
 
 export const apiLimiter = limiter(1, 300, "Too many requests. Slow down.");
+
+// Each message to Iris is a call to Gemini. Per learner (after auth), so
+// people behind the same network don't share the limit. The daily limit is
+// in irisController.
+export const irisLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => `user-${req.user.id}`,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "That's a lot of questions at once. Wait a minute and ask again." },
+});

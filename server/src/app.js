@@ -14,6 +14,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import flashcardRoutes from "./routes/flashcardRoutes.js";
 import learnRoutes from "./routes/learnRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
+import irisRoutes from "./routes/irisRoutes.js";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import { localDay } from "./middleware/localDay.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
@@ -63,6 +64,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/flashcards", flashcardRoutes);
 app.use("/api/learn", learnRoutes);
 app.use("/api/stats", statsRoutes);
+app.use("/api/iris", irisRoutes);
 
 app.use("/api", notFound);
 
