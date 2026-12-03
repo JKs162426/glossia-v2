@@ -165,7 +165,12 @@ export const irisMessageValidators = [
     .notEmpty()
     .withMessage("Write a message")
     .isLength({ max: IRIS_MESSAGE_MAX })
-    .withMessage(`Messages can be up to ${IRIS_MESSAGE_MAX} characters`),
+    .withMessage(`Messages can be up to ${IRIS_MESSAGE_MAX} characters`)
+    // Text only: no control characters (line breaks and tabs are fine).
+    .not()
+    // eslint-disable-next-line no-control-regex -- these characters are what it rejects
+    .matches(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/)
+    .withMessage("Messages can only contain text"),
   existingLesson(body("lessonId")),
 ];
 

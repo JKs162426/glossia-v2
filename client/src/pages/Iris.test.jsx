@@ -198,3 +198,60 @@ describe("Iris", () => {
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/iris/messages?language=fr"));
   });
 });
+
+describe("Iris's answers are untrusted text", () => {
+  it("shows HTML from the model as text, without making any element", () => {
+    const sneaky = '<img src=x onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)">click</a>';
+    responses["/iris?language=fr"] = page({
+      messages: [
+        { id: 1, role: "user", text: "<b>bold?</b>" },
+        { id: 2, role: "model", text: sneaky, word: { term: "<i>mot</i>", meaning: "**word**" } },
+      ],
+    });
+    const { container } = renderIris();
+
+    expect(within(log()).getByText(sneaky)).toBeInTheDocument();
+    expect(within(log()).getByText("<b>bold?</b>")).toBeInTheDocument();
+    expect(within(log()).getByText("<i>mot</i>")).toBeInTheDocument();
+    expect(container.querySelector("img, script, b, i, a[href^='javascript']")).toBeNull();
+  });
+
+  it("explains a burst and gives the question back to send later", async () => {
+    responses["/iris?language=fr"] = page();
+    api.post.mockRejectedValue({
+      response: {
+        status: 429,
+        data: { message: "Wait a moment before asking Iris again.", code: "iris_too_fast", remaining: 28 },
+      },
+    });
+    renderIris();
+
+    fireEvent.change(input(), { target: { value: "Again?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Wait a moment before asking Iris again.")).toBeInTheDocument();
+    expect(input()).toHaveValue("Again?");
+    expect(input()).not.toBeDisabled();
+  });
+
+  it("stops asking when the whole app's limit is reached", async () => {
+    responses["/iris?language=fr"] = page();
+    api.post.mockRejectedValue({
+      response: {
+        status: 429,
+        data: {
+          message: "Iris has answered all the questions she can for today. Come back tomorrow.",
+          code: "iris_project_limit",
+          remaining: 0,
+        },
+      },
+    });
+    renderIris();
+
+    fireEvent.change(input(), { target: { value: "Hello?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText(/answered all the questions she can/)).toBeInTheDocument();
+    expect(input()).toBeDisabled();
+  });
+});
