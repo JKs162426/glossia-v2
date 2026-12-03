@@ -70,9 +70,9 @@ function Favorites() {
           <span className="icon-tile icon-tile-lg empty-icon">
             <Icon name="star" size={26} />
           </span>
-          <p>No favorites yet. Soon Iris will help you save words and phrases here.</p>
+          <p>No favorites yet. Ask Iris about a word and save it here.</p>
           <Link to="/iris" className="btn btn-primary favorites-cta">
-            Meet Iris
+            Ask Iris
           </Link>
         </div>
       )}

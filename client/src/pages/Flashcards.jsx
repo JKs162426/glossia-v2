@@ -355,9 +355,9 @@ const pathFor = (deckId, language) =>
 
 const EMPTY = {
   favorites: (language) => ({
-    text: `You haven't saved any ${getLanguage(language).label} words yet. Soon Iris will help you save them.`,
+    text: `You haven't saved any ${getLanguage(language).label} words yet. Ask Iris about a word and save it to practice it here.`,
     to: "/iris",
-    action: "Meet Iris",
+    action: "Ask Iris",
   }),
   review: () => ({
     text: "Nothing to review today. Practice a deck and your cards will come back here when they're due.",
