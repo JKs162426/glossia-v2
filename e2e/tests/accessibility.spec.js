@@ -89,9 +89,32 @@ test.describe("logged in", () => {
     await expectNoViolations(page, { except: [["label-content-name-mismatch", ".flashcard"]] });
   });
 
-  test("Iris, coming soon", async ({ page, user }) => {
+  test("Iris, not available yet", async ({ page, user }) => {
     await page.goto("/iris");
     await expect(page.getByRole("heading", { name: "Meet Iris" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("Iris, the chat with an answer", async ({ page, user }) => {
+    // No Gemini key in the tests: the page is told Iris is there, and her
+    // answer is written here.
+    await page.route("**/api/iris?*", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), available: true } });
+    });
+    await page.route("**/api/iris/messages", (route) =>
+      route.fulfill({
+        status: 201,
+        json: {
+          message: { id: 1, role: "model", text: "Hola means hello.", word: { term: "hola", meaning: "hello" } },
+          remaining: 5,
+        },
+      }),
+    );
+    await page.goto("/iris");
+    await page.getByRole("textbox", { name: "Message to Iris" }).fill("What's hola?");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByRole("button", { name: "Save “hola”" })).toBeVisible();
     await expectNoViolations(page);
   });
 

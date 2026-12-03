@@ -1,6 +1,7 @@
 import { body, param, query } from "express-validator";
 import { LANGUAGE_CODES } from "../config/languages.js";
 import { QUALITIES } from "../services/spacedRepetition.js";
+import { getNode } from "../services/curriculumService.js";
 
 const email = () =>
   body("email")
@@ -139,6 +140,34 @@ const lessonId = () =>
     .withMessage("Invalid lesson id");
 
 export const lessonParamValidators = [lessonId(), languageIn(query("language"))];
+
+// Iris: a lesson she can talk about must exist in the curriculum.
+const existingLesson = (field) =>
+  field
+    .optional({ values: "null" })
+    .isString()
+    .custom((id) => Boolean(getNode(id)))
+    .withMessage("Unknown lesson");
+
+export const IRIS_MESSAGE_MAX = 500;
+
+export const irisQueryValidators = [
+  languageIn(query("language")),
+  existingLesson(query("lesson")),
+];
+
+export const irisMessageValidators = [
+  languageIn(body("language")),
+  body("text")
+    .isString()
+    .withMessage("Write a message")
+    .trim()
+    .notEmpty()
+    .withMessage("Write a message")
+    .isLength({ max: IRIS_MESSAGE_MAX })
+    .withMessage(`Messages can be up to ${IRIS_MESSAGE_MAX} characters`),
+  existingLesson(body("lessonId")),
+];
 
 export const lessonAttemptValidators = [
   lessonId(),

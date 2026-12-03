@@ -109,6 +109,15 @@ const config = {
     // The e2e tests read the emails the server "sent" from this file.
     outboxFile: process.env.MAIL_OUTBOX_FILE,
   },
+  // Iris, the AI tutor, answers with Google Gemini. Without a key the API
+  // still starts and the Iris page says she isn't available yet.
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY,
+    model: process.env.GEMINI_MODEL || "gemini-3.7-flash",
+    // Questions per learner per day: the free tier's quota is small and
+    // shared by everyone.
+    dailyLimit: Number(process.env.IRIS_DAILY_LIMIT) || 30,
+  },
 };
 
 config.googleEnabled = Boolean(

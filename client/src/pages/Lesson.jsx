@@ -173,6 +173,9 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
         >
           Back to path
         </Link>
+        <Link to={`/iris?lesson=${lesson.id}`} className="btn btn-ghost btn-block">
+          <Icon name="sparkles" size={18} /> Ask Iris about these words
+        </Link>
       </div>
     </div>
   );

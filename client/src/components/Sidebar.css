@@ -95,7 +95,7 @@
 
 /* ---- Iris, the featured item ---- */
 
-/* Sidebar: a gradient frame, the icon in a gradient circle and a "Soon" tag.
+/* Sidebar: a gradient frame and the icon in a gradient circle.
    Same 44px height as the others, so the indicator still lines up. */
 .nav-item-featured {
   padding: 7px 10px 7px 8px;
@@ -132,20 +132,6 @@
 .nav-orb .nav-icon {
   width: 16px;
   height: 16px;
-}
-
-/* Decorative: the page itself says Iris is coming soon. */
-.nav-item-featured::after {
-  content: "Soon";
-  margin-left: auto;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background-color: var(--accent-cyan-soft);
-  color: var(--accent-cyan);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
 }
 
 .sidebar-footer {
@@ -339,9 +325,6 @@
     font-weight: 600;
   }
 
-  .nav-item-featured::after {
-    content: none;
-  }
 
   .nav-item-featured .nav-orb {
     width: 54px;

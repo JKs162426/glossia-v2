@@ -60,3 +60,8 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Iris, the AI tutor: a Google AI Studio key. Without it the Iris page
+      # says she isn't available yet. IRIS_DAILY_LIMIT (questions per learner
+      # per day, default 30) and GEMINI_MODEL are optional.
+      - key: GEMINI_API_KEY
+        sync: false

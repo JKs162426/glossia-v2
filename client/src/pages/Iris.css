@@ -49,35 +49,6 @@
   color: var(--text-secondary);
 }
 
-.iris-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 380px;
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-
-.iris-preview li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 14px;
-}
-
-.iris-meanwhile {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
 .iris-actions {
   display: flex;
   flex-wrap: wrap;
@@ -98,5 +69,279 @@
   .iris-actions,
   .iris-actions .btn {
     width: 100%;
+  }
+}
+
+/* ---- The chat ---- */
+
+/* Iris is the app's main feature: wider than the other pages, centered, in
+   a panel with the glowing cyan and purple frame. */
+.iris {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.iris-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-color: rgba(139, 92, 246, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(0, 212, 255, 0.15),
+    0 0 40px rgba(139, 92, 246, 0.18);
+}
+
+.iris-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.iris-orb-sm {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.iris-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.iris-heading h1 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.iris-heading p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.iris-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-size: 13px;
+}
+
+.iris-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 240px;
+}
+
+/* The learner on the right, Iris on the left. */
+.iris-bubble {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  animation: fade-in 0.25s ease;
+}
+
+.iris-bubble-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--gradient);
+  color: #fff;
+}
+
+.iris-bubble-model {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.iris-text {
+  margin: 0;
+}
+
+/* The word Iris suggests: to hear it and save it to the favorites. */
+.iris-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  white-space: normal;
+}
+
+.iris-word-text {
+  margin-right: auto;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.iris-word-text strong {
+  color: var(--text-primary);
+}
+
+.iris-saved {
+  color: var(--success);
+}
+
+.iris-word-error {
+  width: 100%;
+  color: var(--error);
+  font-size: 13px;
+}
+
+/* Three dots while Gemini answers. The reduce-motion rule in index.css
+   stops them; they still say Iris is writing. */
+.iris-typing {
+  display: flex;
+  gap: 6px;
+  padding: 16px 18px;
+}
+
+.iris-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-cyan);
+  animation: iris-dot 1.2s ease-in-out infinite;
+}
+
+.iris-dot:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.iris-dot:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+@keyframes iris-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.iris-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iris-suggestions .chip {
+  cursor: pointer;
+  text-align: left;
+}
+
+.iris-suggestions .chip:hover {
+  border-color: var(--accent-cyan);
+}
+
+.iris-alert {
+  margin: 0;
+}
+
+/* The suggestions and the box stay at the bottom of the screen in a long
+   conversation. */
+.iris-composer {
+  position: sticky;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-card);
+}
+
+.iris-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* The newest message scrolls into view above the box. */
+.iris-log-end {
+  scroll-margin-bottom: 180px;
+}
+
+.iris-input {
+  flex: 1;
+  min-height: 52px;
+  max-height: 160px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.iris-send {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+}
+
+.iris-footnote {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.iris-remaining {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* On a phone the panel takes the whole width. */
+@media (max-width: 768px) {
+  .iris-panel {
+    padding: 16px;
+    margin: 0 -4px;
+  }
+
+  .iris-bubble {
+    max-width: 92%;
+  }
+
+  .iris-header .btn {
+    padding: 6px 10px;
+  }
+
+  /* Above the bottom menu bar, with the suggestions in one row that
+     scrolls sideways. */
+  .iris-composer {
+    bottom: calc(var(--mobile-nav-height) + 8px);
+  }
+
+  .iris-suggestions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .iris-suggestions .chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .iris-log-end {
+    scroll-margin-bottom: calc(var(--mobile-nav-height) + 160px);
   }
 }

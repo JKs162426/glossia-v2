@@ -6,7 +6,7 @@ import "./Sidebar.css";
 
 // Iris sits in the middle, the same place on a phone and on a computer, and
 // is drawn to stand out (`featured`): raised and larger in the phone's bottom
-// bar, with a gradient frame and a "Soon" tag in the sidebar.
+// bar, with a gradient frame in the sidebar.
 const navItems = [
   { path: "/", label: "Dashboard", icon: "home" },
   { path: "/learn", label: "Learn", icon: "path" },
