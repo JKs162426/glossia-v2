@@ -1,3 +1,4 @@
+import config from "../config/env.js";
 import { rateLimit } from "express-rate-limit";
 
 const limiter = (windowMinutes, limit, message) =>
@@ -68,14 +69,20 @@ export const registerLimiter = limiter(
 
 export const apiLimiter = limiter(1, 300, "Too many requests. Slow down.");
 
-// Each message to Iris is a call to Gemini. Per learner (after auth), so
-// people behind the same network don't share the limit. The daily limit is
-// in irisController.
+// Each message to Iris is a call to Gemini. A first, quick limit per learner
+// (after auth, so people behind one network don't share it), kept in each
+// server process's memory. The limits that must hold across instances (the
+// daily ones and the spacing between questions) are reserved in the
+// database (irisQuotaModel.js). Same 429 shape as those.
 export const irisLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 10,
+  limit: config.gemini.perMinute,
   keyGenerator: (req) => `user-${req.user.id}`,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { message: "That's a lot of questions at once. Wait a minute and ask again." },
+  handler: (req, res) =>
+    res.status(429).json({
+      message: "That's a lot of questions at once. Wait a minute and ask again.",
+      code: "iris_rate_limit",
+    }),
 });

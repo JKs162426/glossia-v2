@@ -68,6 +68,25 @@ const dbSsl = sslCa
     ? { rejectUnauthorized: true, minVersion: "TLSv1.2" }
     : undefined;
 
+// A whole number from the environment, for limits. Unset → `fallback`;
+// anything that isn't a whole number from `min` to `max` (text, decimals,
+// negatives, huge values) → `fallback`, with a warning, so a typo can never
+// remove a limit.
+export function limitFromEnv(name, fallback, { min = 0, max }, env = process.env) {
+  const raw = env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw.trim());
+  if (/^\d+$/.test(raw.trim()) && value >= min && value <= max) return value;
+  console.warn(`${name}="${raw}" isn't a whole number from ${min} to ${max}; using ${fallback}`);
+  return fallback;
+}
+
+const GEMINI_MODEL_PATTERN = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+const geminiModel = process.env.GEMINI_MODEL?.trim();
+if (geminiModel && !GEMINI_MODEL_PATTERN.test(geminiModel)) {
+  console.warn(`GEMINI_MODEL="${geminiModel}" isn't a model name; using gemini-3.7-flash`);
+}
+
 const config = {
   isProd,
   isTest,
@@ -112,11 +131,20 @@ const config = {
   // Iris, the AI tutor, answers with Google Gemini. Without a key the API
   // still starts and the Iris page says she isn't available yet.
   gemini: {
-    apiKey: process.env.GEMINI_API_KEY,
-    model: process.env.GEMINI_MODEL || "gemini-3.7-flash",
-    // Questions per learner per day: the free tier's quota is small and
-    // shared by everyone.
-    dailyLimit: Number(process.env.IRIS_DAILY_LIMIT) || 30,
+    apiKey: process.env.GEMINI_API_KEY?.trim() || undefined,
+    model:
+      geminiModel && GEMINI_MODEL_PATTERN.test(geminiModel) ? geminiModel : "gemini-3.7-flash",
+    // Calls to Gemini per learner per day. 0 turns Iris off for everyone.
+    dailyLimit: limitFromEnv("IRIS_DAILY_LIMIT", 30, { max: 1000 }),
+    // Calls per day for the whole app, all learners together: keeps the
+    // project inside its Gemini quota (and its bill). Set it to the quota
+    // shown in Google AI Studio.
+    projectDailyLimit: limitFromEnv("IRIS_PROJECT_DAILY_LIMIT", 200, { max: 100_000 }),
+    // Seconds a learner waits between two questions: a burst (a script, a
+    // double send) can't fire several calls at once.
+    minIntervalSeconds: limitFromEnv("IRIS_MIN_INTERVAL_SECONDS", 3, { max: 3600 }),
+    // Questions per learner per minute, in each server process.
+    perMinute: limitFromEnv("IRIS_PER_MINUTE", 10, { min: 1, max: 60 }),
   },
 };
 

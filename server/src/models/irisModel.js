@@ -59,22 +59,6 @@ export const clearMessages = async (userId, language) => {
   ]);
 };
 
-export const getUsage = async (userId, day, db = pool) => {
-  const [[row]] = await db.query(
-    "SELECT messages FROM iris_usage WHERE user_id = ? AND day = ?",
-    [userId, day],
-  );
-  return row?.messages ?? 0;
-};
-
-export const countMessage = async (conn, userId, day) => {
-  await conn.query(
-    `INSERT INTO iris_usage (user_id, day, messages) VALUES (?, ?, 1)
-     ON DUPLICATE KEY UPDATE messages = messages + 1`,
-    [userId, day],
-  );
-};
-
 // The lesson the learner finished last in this language: the most recent
 // finished attempt (kept a day), or else the most recent first completion.
 export const getLastLessonId = async (userId, language) => {
