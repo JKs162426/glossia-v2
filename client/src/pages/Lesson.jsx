@@ -11,6 +11,7 @@ import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
 import { StreakFlame } from "../components/StreakFlame";
 import { StreakCelebration } from "../components/StreakCelebration";
+import { BadgeToast } from "../components/Badge";
 import { SpeakButton } from "../components/SpeakButton";
 import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Lesson.css";
@@ -119,7 +120,7 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
       )}
 
       {result && (
-        <div className="results-stars" aria-label={`${result.stars} of 3 stars`}>
+        <div className="results-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (
             <Icon
               key={n}
@@ -315,6 +316,7 @@ function LessonRunner({ lesson }) {
   if (finished) {
     return (
       <div className="lesson-screen">
+        <BadgeToast badges={result?.newBadges} />
         <Results
           lesson={lesson}
           result={result}

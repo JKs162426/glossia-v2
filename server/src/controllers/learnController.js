@@ -18,6 +18,8 @@ import { buildExercises, gradeAnswers } from "../services/exerciseService.js";
 import { createAttempt, lockAttempt, finishAttempt } from "../models/lessonAttemptModel.js";
 import { withTransaction } from "../config/db.js";
 import { getStreak } from "../models/statsModel.js";
+import { awardNewBadges } from "../models/badgeModel.js";
+import { hourIn } from "../middleware/localDay.js";
 
 // Loads the node and refuses access while it's still locked for this user.
 const loadPlayableNode = async (userId, lessonId, language) => {
@@ -134,6 +136,11 @@ export const completeLesson = async (req, res) => {
       // The streak, only when this lesson is the first activity of the day
       // (the streak just grew): the results screen celebrates it once.
       newStreak: firstToday ? await getStreak(userId, req.today, conn) : null,
+      // Badges this lesson earned. Speed Run and Night Owl look at the lesson
+      // itself: how long since it was opened, and the learner's local hour.
+      newBadges: await awardNewBadges(conn, userId, {
+        lesson: { seconds: attempt.seconds, score, hour: hourIn(req.timeZone) },
+      }),
     };
     await finishAttempt(conn, attemptId, result);
     return { status: 200, body: result };

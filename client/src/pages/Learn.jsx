@@ -10,7 +10,7 @@ import "./Learn.css";
 
 function Stars({ count }) {
   return (
-    <span className="node-stars" aria-label={`${count} of 3 stars`}>
+    <span className="node-stars" role="img" aria-label={`${count} of 3 stars`}>
       {[1, 2, 3].map((n) => (
         <Icon
           key={n}

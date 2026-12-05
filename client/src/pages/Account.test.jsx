@@ -9,6 +9,8 @@ const navigation = vi.hoisted(() => ({ reloadAt: vi.fn() }));
 vi.mock("../context/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("../services/api", () => ({ default: api, API_URL: "/api" }));
 vi.mock("../lib/navigation", () => navigation);
+// The badge shelf has its own tests (Badge.test.jsx).
+vi.mock("../components/Badge", () => ({ BadgeShelf: () => null }));
 
 const passwordUser = { id: 1, username: "ana", email: "ana@example.com", has_password: true };
 const googleUser = { ...passwordUser, has_password: false };

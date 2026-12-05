@@ -9,6 +9,7 @@ import {
 } from "../models/reviewModel.js";
 import { withTransaction } from "../config/db.js";
 import { getStreak } from "../models/statsModel.js";
+import { awardNewBadges } from "../models/badgeModel.js";
 
 // At most this many cards in one "due for review" session.
 const REVIEW_SESSION_SIZE = 50;
@@ -57,13 +58,16 @@ export const createSession = async (req, res) => {
   const xp = reviews.length;
 
   // xp is never 0: a session has at least one card.
-  const newStreak = await withTransaction(async (conn) => {
+  const { newStreak, newBadges } = await withTransaction(async (conn) => {
     await saveFlashcardSession(userId, { deck, categoryId }, language, correct, reviews.length, conn);
     await recordReviews(userId, language, reviews, req.today, conn);
     const { firstToday } = await addXp(userId, xp, req.today, conn);
-    return firstToday ? getStreak(userId, req.today, conn) : null;
+    return {
+      newStreak: firstToday ? await getStreak(userId, req.today, conn) : null,
+      newBadges: await awardNewBadges(conn, userId),
+    };
   });
 
   // newStreak: as for lessons, only on the day's first activity.
-  res.status(201).json({ correct, total: reviews.length, xp, newStreak });
+  res.status(201).json({ correct, total: reviews.length, xp, newStreak, newBadges });
 };

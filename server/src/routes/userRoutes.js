@@ -1,5 +1,5 @@
 import express from "express";
-import { setLanguage, deleteAccount } from "../controllers/userController.js";
+import { setLanguage, deleteAccount, listBadges } from "../controllers/userController.js";
 import authMiddleware from "../middleware/auth.js";
 import {
   languageBodyValidator,
@@ -12,6 +12,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
+router.get("/me/badges", listBadges);
 router.put("/language", languageBodyValidator, validate, setLanguage);
 router.delete(
   "/me",

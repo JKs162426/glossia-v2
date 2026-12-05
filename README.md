@@ -3,8 +3,8 @@
 [![CI](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml)
 
 A language-learning app in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA): a
-guided A1–A2 learning path, flashcards with spaced repetition, saved favorites
-and Iris, an AI tutor powered by Google Gemini.
+guided A1–A2 learning path, flashcards with spaced repetition, saved favorites,
+badges for milestones and Iris, an AI tutor powered by Google Gemini.
 
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
@@ -24,6 +24,10 @@ the first load can take up to a minute while the server wakes up.
   `GEMINI_API_KEY` the app still runs and her page says she isn't available.
 - **Favorites**: words saved from Iris's answers (and earlier from the
   translator), to review and practice
+- **Badges**: six milestones (a 7-day streak, 100 words, a lesson in under
+  90 seconds, 3 languages, A1 with 90%+, a lesson late at night), earned
+  automatically. A toast announces each one, the dashboard and the Account
+  page show the earned ones, and `/badges` lists them all
 - **Accounts** with email/password or Google sign-in. Logging out ends the
   session on every device, a forgotten password is reset with a link sent by
   email, and the Account page deletes the account and all its data
@@ -323,10 +327,17 @@ e2e/                   End-to-end tests (Playwright)
 4. Days count in the learner's time zone: the client sends it in the
    `X-Time-Zone` header, XP is stored on that local date, and the streak is
    counted from it (UTC if the header is missing or invalid).
-5. The dashboard reads it back in one call: `GET /api/stats/overview`, which
+5. Badges are checked in the same transaction that saves a lesson or a
+   flashcard session (`awardNewBadges` in `models/badgeModel.js`); the rules
+   live in `services/badgeService.js`. `user_badges` holds one row per learner
+   and badge, so a badge is announced once (`newBadges` in the response), even
+   when two requests finish at once. Speed Run is timed by the database, from
+   when the lesson was opened; Night Owl uses the hour in `X-Time-Zone`.
+   `GET /api/users/me/badges` lists every badge with its `earnedAt`.
+6. The dashboard reads it back in one call: `GET /api/stats/overview`, which
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
-6. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
+7. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
    background soon after the app starts. The list of decks is
    kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
    cards aren't, because they carry the learner's own review dates.

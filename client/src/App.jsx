@@ -15,6 +15,7 @@ import Flashcards from "./pages/Flashcards";
 import Favorites from "./pages/Favorites";
 import Account from "./pages/Account";
 import Iris from "./pages/Iris";
+import Badges from "./pages/Badges";
 
 // The largest page loads in its own file, so the first screen downloads
 // less. The layouts show a loader while it arrives.
@@ -53,6 +54,7 @@ function App() {
               <Route path="/translator" element={<Navigate to="/iris" replace />} />
               <Route path="/favorites" element={<Favorites />} />
               <Route path="/account" element={<Account />} />
+              <Route path="/badges" element={<Badges />} />
             </Route>
             {/* Lessons are full-screen, without the sidebar */}
             <Route element={<ProtectedLayout bare />}>

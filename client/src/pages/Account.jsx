@@ -2,6 +2,7 @@ import { useState } from "react";
 import api, { API_URL } from "../services/api";
 import { useAuth } from "../context/auth-context";
 import { PasswordInput } from "../components/AuthShell";
+import { BadgeShelf } from "../components/Badge";
 import { errorMessage } from "../lib/utils";
 import { reloadAt } from "../lib/navigation";
 import "./Account.css";
@@ -59,6 +60,8 @@ function Account() {
           </p>
         </div>
       </section>
+
+      <BadgeShelf headingLevel={2} />
 
       <section className="card danger-zone" aria-labelledby="delete-title">
         <h2 id="delete-title">Delete account</h2>

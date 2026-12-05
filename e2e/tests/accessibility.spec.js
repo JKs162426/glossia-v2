@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "../fixtures.js";
+import { playLesson } from "./helpers/lesson.js";
 
 // WCAG 2.2 levels A and AA: the usual legal and industry baseline.
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -125,6 +126,24 @@ test.describe("logged in", () => {
     expect(saved.status()).toBe(201);
     await page.goto("/favorites");
     await expect(page.getByRole("heading", { name: "buenos días" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("badges, one earned, and the shelf on the dashboard", async ({ page, user, dbPool }) => {
+    await dbPool.query("INSERT INTO user_badges (user_id, badge) VALUES (?, 'on-fire')", [user.id]);
+    await page.goto("/badges");
+    await expect(page.getByText("Earned", { exact: false }).first()).toBeVisible();
+    await expectNoViolations(page);
+
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: /Badges/ })).toContainText("On Fire");
+    await expectNoViolations(page);
+  });
+
+  test("lesson results with a new badge", async ({ page, user }) => {
+    await page.goto("/learn/a1-u1-l1");
+    await playLesson(page, "a1-u1-l1");
+    await expect(page.getByText("You earned: Speed Run!")).toBeVisible();
     await expectNoViolations(page);
   });
 

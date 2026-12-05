@@ -10,6 +10,7 @@ import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { SpeakButton } from "../components/SpeakButton";
 import { StreakCelebration } from "../components/StreakCelebration";
+import { BadgeToast } from "../components/Badge";
 import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Flashcards.css";
 
@@ -71,6 +72,7 @@ function DeckSession({ deck, language, ordered = false }) {
   const [showTermFirst, setShowTermFirst] = useState(true);
   const [xp, setXp] = useState(null);
   const [newStreak, setNewStreak] = useState(null);
+  const [newBadges, setNewBadges] = useState([]);
   // The card just answered, flying out left (missed) or right (known).
   const [leaving, setLeaving] = useState(null);
   const canHear = useCanSpeak(language);
@@ -115,6 +117,7 @@ function DeckSession({ deck, language, ordered = false }) {
           .then((res) => {
             setXp(res.data.xp);
             setNewStreak(res.data.newStreak);
+            setNewBadges(res.data.newBadges ?? []);
           })
           .catch(() => setXp(0));
       }
@@ -129,6 +132,7 @@ function DeckSession({ deck, language, ordered = false }) {
     setResults([]);
     setXp(null);
     setNewStreak(null);
+    setNewBadges([]);
     setLeaving(null);
   };
 
@@ -157,6 +161,7 @@ function DeckSession({ deck, language, ordered = false }) {
 
     return (
       <div className="card results-card">
+        <BadgeToast badges={newBadges} />
         <span className="icon-tile icon-tile-xl results-emoji">
           <Icon name={pct === 100 ? "trophy" : pct >= 70 ? "sparkles" : "target"} size={44} />
         </span>

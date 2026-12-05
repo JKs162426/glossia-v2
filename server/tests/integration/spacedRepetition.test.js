@@ -53,7 +53,7 @@ describe("spaced repetition", () => {
     });
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ correct: 1, total: 2, xp: 2, newStreak: 1 });
+    expect(res.body).toEqual({ correct: 1, total: 2, xp: 2, newStreak: 1, newBadges: [] });
     expect(await schedule(user, "Perro")).toMatchObject({
       repetitions: 0,
       interval_days: 1,
@@ -211,7 +211,7 @@ describe("the review deck", () => {
 
     expect(res.status).toBe(201);
     // The earlier sessions already made today active: no new streak.
-    expect(res.body).toEqual({ correct: 2, total: 2, xp: 2, newStreak: null });
+    expect(res.body).toEqual({ correct: 2, total: 2, xp: 2, newStreak: null, newBadges: [] });
     expect((await getDue(user)).body.total).toBe(0);
     const [[session]] = await pool.query(
       "SELECT deck, category_id FROM flashcard_sessions WHERE user_id = ? ORDER BY id DESC LIMIT 1",

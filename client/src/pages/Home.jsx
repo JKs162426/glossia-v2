@@ -9,6 +9,7 @@ import { xpLevel } from "../lib/xpLevel";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { StreakFlame } from "../components/StreakFlame";
+import { BadgeShelf } from "../components/Badge";
 import "./Home.css";
 
 const greeting = () => {
@@ -268,6 +269,8 @@ function Home() {
                 </ul>
               )}
             </div>
+
+            <BadgeShelf className="dashboard-wide" />
 
             <div className="card dashboard-wide">
               <h3 className="section-title">
