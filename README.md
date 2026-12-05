@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml)
 
-A language-learning app: a guided A1–A2 learning path, flashcards with spaced
-repetition and saved favorites, in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA),
-with Iris, an AI language tutor, and badges for milestones.
+A language-learning app in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA): a
+guided A1–A2 learning path, flashcards with spaced repetition, saved favorites,
+badges for milestones and Iris, an AI tutor powered by Google Gemini.
 
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
@@ -16,11 +16,15 @@ the first load can take up to a minute while the server wakes up.
 - **Learning path** — A1 and A2 units with lessons that unlock in order
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
-- **Iris** — an AI language tutor (Gemini) that knows the lesson the learner
-  just finished. It replaced the translator (`/translator` now opens `/iris`)
-- **Favorites** — words and phrases to review and practice, saved from Iris's
-  answers
-- **Badges** — six milestones (a 7-day streak, 100 words, a lesson in under
+- **Iris**, an AI tutor (Google Gemini) for beginners. She explains in English,
+  or in Spanish to learners of English, in at most 80 words. "Ask Iris about
+  these words", at the end of a lesson, opens her with that lesson's words.
+  Each answer can suggest one word to hear and save to the favorites. She
+  replaced the translator (`/translator` now opens `/iris`). Without
+  `GEMINI_API_KEY` the app still runs and her page says she isn't available.
+- **Favorites**: words saved from Iris's answers (and earlier from the
+  translator), to review and practice
+- **Badges**: six milestones (a 7-day streak, 100 words, a lesson in under
   90 seconds, 3 languages, A1 with 90%+, a lesson late at night), earned
   automatically. A toast announces each one, the dashboard and the Account
   page show the earned ones, and `/badges` lists them all
@@ -37,7 +41,8 @@ the first load can take up to a minute while the server wakes up.
 | --- | --- |
 | Frontend (`client/`) | React 19, React Router, Vite, Axios, Fontsource (self-hosted Inter and Space Grotesk) |
 | Backend (`server/`) | Node.js, Express 5, express-validator |
-| Database | MySQL (`mysql2`), SQL migrations |
+| AI | Google Gen AI SDK (`@google/genai`), Gemini (`gemini-3.7-flash` by default) |
+| Database | MySQL (`mysql2`), SQL migrations; TiDB Cloud in production |
 | Auth | JWT in an httpOnly cookie, bcrypt, Passport (Google OAuth 2.0) |
 | Security | helmet, express-rate-limit |
 | Tests | Vitest, Supertest, Testing Library (jsdom), Playwright (end-to-end), Lighthouse CI |
@@ -87,6 +92,15 @@ register `http://localhost:3000/api/auth/google/callback` as a redirect URI.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional Google sign-in |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | SMTP provider for emails (Brevo: `smtp-relay.brevo.com`, the SMTP login and an SMTP key). Required in production. On Render use port `2525`: the free plan blocks the usual SMTP ports (25, 465, 587) |
 | `MAIL_FROM` | Sender, e.g. `Glossia <you@example.com>`; must be a sender verified in Brevo. Required in production |
+| `GEMINI_API_KEY` | Turns Iris on. Without it the app runs and Iris says she isn't available |
+| `GEMINI_MODEL` | Gemini model (default `gemini-3.7-flash`; an invalid name falls back to it) |
+| `IRIS_DAILY_LIMIT` | Gemini calls per learner per day (default 30; `0` turns Iris off) |
+| `IRIS_PROJECT_DAILY_LIMIT` | Gemini calls per day for the whole app (default 200). Set it to the quota shown in AI Studio |
+| `IRIS_MIN_INTERVAL_SECONDS` | Seconds a learner waits between two questions (default 3) |
+| `IRIS_PER_MINUTE` | Questions per learner per minute, in each server process (default 10) |
+
+The Iris limits fall back to their default, with a warning, when a value is
+missing, not a whole number or out of range.
 
 Without `SMTP_HOST` (development, tests) emails aren't sent: the server prints
 them in the terminal, reset link included.
@@ -150,6 +164,13 @@ npm run lint
   - authorization: another user's favorites can't be listed or deleted (404),
     locked lessons answer 403;
   - completing a lesson saves the best score, stars and XP and unlocks the next one;
+  - Iris, with Gemini mocked (it's never called for real): 401 without a
+    session; the history comes from the server, not the browser; the daily,
+    app-wide and burst limits hold under concurrent requests, and once a
+    limit is reached Gemini isn't called; reservations are kept after Gemini
+    errors and malformed answers, and released when nothing was sent; prompt
+    injection, a made-up history and HTML in answers save nothing outside
+    the conversation;
   - data integrity: two completions at once pay the first-time XP once; a
     total that isn't the lesson's (12, or 11 for a checkpoint) → 400; a
     flashcard session with words outside its deck, or repeated → 400; if a
@@ -176,6 +197,11 @@ npm run lint
   - "Forgot password?": the reset link arrives by email (the test server
     writes emails to a file the test reads), the new password works and the
     old one doesn't;
+  - Iris, with her API answers faked in the browser (the e2e server has no
+    Gemini key): she takes the translator's place in the menu and says when
+    she isn't available, an old translator link opens her, after a lesson she
+    talks about its words and saves one to the favorites, and the chat fits
+    a phone screen;
   - the dashboard and the learning path on a 390 px phone: nothing past the
     screen edges, nothing hidden behind the top bar or the bottom nav, and
     touch targets of at least 44 px;
@@ -231,7 +257,8 @@ server/
   src/server.js        Entry point: opens the port
   src/routes/ → controllers/ → models/   Request path, layer by layer
   src/services/        Pure logic: curriculum (path order, unlocking),
-                       scoring (stars, XP), activity (streak, week)
+                       scoring (stars, XP), activity (streak, week),
+                       Iris (prompt, Gemini call, answer checks)
   src/data/            Lesson content in all 9 languages
   src/db/              Migration runner (npm run migrate)
   db/migrations/       Versioned SQL schema and seed data
@@ -252,6 +279,9 @@ e2e/                   End-to-end tests (Playwright)
 | XP level on the dashboard (100 XP per level) | `client/src/lib/xpLevel.js` |
 | Streak and the 7-day XP chart | `server/src/services/activityService.js` |
 | When a flashcard comes back (SM-2) | `server/src/services/spacedRepetition.js` |
+| Iris: prompt, Gemini call, answer checks | `server/src/services/irisService.js` |
+| Iris: conversation history (last 10 messages per language) | `server/src/models/irisModel.js` |
+| Iris: quota reservations | `server/src/models/irisQuotaModel.js` |
 | Exercise generation & grading | `server/src/services/exerciseService.js` (the client keeps a copy of `checkTyped` for instant feedback: keep in sync) |
 | Animations | Shared keyframes and the reduce-motion rule in `client/src/index.css`, icon animations in `components/Icon.css`, the rest in each page's CSS. `lib/path.js` decides what the path celebrates. |
 | Database migrations | `server/db/migrations/*.sql` (`npm run migrate`) |
@@ -311,6 +341,34 @@ e2e/                   End-to-end tests (Playwright)
    background soon after the app starts. The list of decks is
    kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
    cards aren't, because they carry the learner's own review dates.
+
+### Iris
+
+1. `GET /api/iris?language=&lesson=` returns the conversation, the lesson
+   Iris talks about (the one in `?lesson=`, or else the last one finished)
+   and the questions left today. `POST /api/iris/messages` asks her;
+   `DELETE /api/iris/messages?language=` clears a conversation. All of them
+   need a session.
+2. **The quota is reserved before each call.** One transaction reserves a
+   place in the learner's day and in the app's day, so the limits hold
+   across server instances. If either is full, Gemini isn't called. A
+   reservation is kept once the request may have reached Gemini (an error,
+   a timeout or a rejected answer may still use quota), and released only
+   when nothing was sent. The SDK makes one request per reservation: no
+   retries and no automatic continuation.
+3. **The day is Pacific time**, when Gemini's quota resets, not the
+   learner's `X-Time-Zone`, which a learner could change to get a new day.
+4. **The history is kept on the server** (`iris_messages`, last 10 messages
+   per learner and language). A history sent by the browser is ignored.
+5. **Untrusted text is contained by the code, not by the prompt.** Gemini
+   gets text only, with no tools. The rules, the lesson (as JSON data) and
+   the conversation travel in separate parts. An answer that isn't exactly
+   `{ reply, word }` with valid types and lengths is rejected, never shown
+   raw, and the client renders it as plain text. Saving a word is always
+   the learner's click, through the favorites API.
+6. Every limit answers 429 with `{ message, code, remaining }`
+   (`iris_daily_limit`, `iris_project_limit`, `iris_too_fast` with
+   `Retry-After`, `iris_rate_limit`).
 
 ### Auth & security
 
