@@ -1,0 +1,60 @@
+.badges-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+/* Two per row on a phone. */
+@media (max-width: 480px) {
+  .badges-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .badge-card {
+    padding: 18px 12px;
+  }
+
+  .badge-card-description {
+    font-size: 13px;
+  }
+}
+
+.badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 24px 20px;
+}
+
+.badge-card .badge-medal {
+  margin-bottom: 10px;
+}
+
+.badge-card-name {
+  font-size: 17px;
+}
+
+.badge-card-description {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.badge-card-status {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.badge-card.earned .badge-card-status {
+  color: var(--gold);
+}
+
+.badge-card.earned {
+  border-color: rgba(251, 191, 36, 0.35);
+}

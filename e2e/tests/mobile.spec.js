@@ -97,3 +97,17 @@ test("the learning path fits a 390 px phone screen and opens a lesson with a tap
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   expect(await elementsOffScreen(page), "elements past the screen edges").toEqual([]);
 });
+
+test("the badges page fits a 390 px phone screen", async ({ page, user }) => {
+  await page.goto("/badges");
+  await expect(page.getByRole("heading", { name: "Badges", level: 1 })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(6);
+
+  // Two badges per row.
+  const [first, second, third] = await page.getByRole("listitem").all();
+  const [a, b, c] = [await first.boundingBox(), await second.boundingBox(), await third.boundingBox()];
+  expect(b.y).toBe(a.y);
+  expect(c.y).toBeGreaterThan(a.y);
+
+  await expectPhoneLayout(page);
+});

@@ -170,6 +170,30 @@ describe("the streak on the results", () => {
     expect(await screen.findByText("+1 XP")).toBeInTheDocument();
     expect(screen.queryByText(/day streak/)).not.toBeInTheDocument();
   });
+
+  it("announces a badge the session earned", async () => {
+    api.post.mockResolvedValue({
+      data: {
+        xp: 1,
+        newStreak: null,
+        newBadges: [
+          { id: "on-fire", name: "On Fire", description: "Practice 7 days in a row.", icon: "flame" },
+        ],
+      },
+    });
+    finishFavorites();
+
+    expect(await screen.findByText("You earned: On Fire!")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Practice 7 days in a row.");
+  });
+
+  it("announces nothing when no badge was earned", async () => {
+    api.post.mockResolvedValue({ data: { xp: 1, newStreak: null, newBadges: [] } });
+    finishFavorites();
+
+    expect(await screen.findByText("+1 XP")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
 });
 
 describe("the favorites deck", () => {

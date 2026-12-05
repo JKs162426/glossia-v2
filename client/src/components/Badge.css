@@ -1,0 +1,173 @@
+/* ---- Medal ---- */
+
+.badge-medal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.badge-medal-sm {
+  width: 40px;
+  height: 40px;
+}
+
+.badge-medal-md {
+  width: 56px;
+  height: 56px;
+}
+
+.badge-medal-lg {
+  width: 72px;
+  height: 72px;
+}
+
+/* Earned: the Glossia gradient with a gold ring, like a passed checkpoint. */
+.badge-medal.earned {
+  background: var(--gradient);
+  color: #fff;
+  box-shadow:
+    0 0 0 3px rgba(251, 191, 36, 0.55),
+    0 6px 18px rgba(139, 92, 246, 0.35);
+}
+
+.badge-medal.locked {
+  background: var(--bg-elevated);
+  border: 2px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+.badge-medal-lock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+/* ---- Shelf (dashboard and account) ---- */
+
+.badge-shelf-count {
+  margin-left: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.badge-shelf-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.badge-shelf-item {
+  position: relative;
+}
+
+/* Hidden until hover, but still in the page, so screen readers read each
+   badge's name and date. */
+.badge-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  z-index: 2;
+}
+
+.badge-shelf-item:first-child .badge-tooltip {
+  left: 0;
+  transform: none;
+}
+
+.badge-shelf-item:hover .badge-tooltip {
+  opacity: 1;
+}
+
+/* ---- Toast ---- */
+
+.badge-toast-region {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(380px, calc(100vw - 32px));
+  z-index: 100;
+}
+
+.badge-toast {
+  position: relative;
+  padding: 16px 48px 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow:
+    var(--shadow),
+    0 0 24px rgba(139, 92, 246, 0.25);
+  animation: badge-toast-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes badge-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+}
+
+.badge-toast-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.badge-toast-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.badge-toast-item strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.badge-toast-item small {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.badge-toast-link {
+  display: inline-block;
+  margin-top: 10px;
+  margin-left: 52px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-cyan);
+}
+
+.badge-toast-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
