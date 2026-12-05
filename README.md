@@ -3,8 +3,8 @@
 [![CI](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JKs162426/glossia-v2/actions/workflows/ci.yml)
 
 A language-learning app: a guided A1–A2 learning path, flashcards with spaced
-repetition and saved favorites, in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA).
-Iris, an AI language assistant, is coming soon.
+repetition and saved favorites, in 9 languages (EN, ES, FR, DE, IT, PT, RU, ZH, JA),
+with Iris, an AI language tutor, and badges for milestones.
 
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
@@ -16,10 +16,14 @@ the first load can take up to a minute while the server wakes up.
 - **Learning path** — A1 and A2 units with lessons that unlock in order
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
-- **Iris** — an AI language assistant, coming soon. Its page replaces the
-  translator, which was removed (`/translator` now opens `/iris`)
-- **Favorites** — words and phrases saved earlier, to review and practice.
-  New ones can't be added until Iris arrives (the translator was the only way)
+- **Iris** — an AI language tutor (Gemini) that knows the lesson the learner
+  just finished. It replaced the translator (`/translator` now opens `/iris`)
+- **Favorites** — words and phrases to review and practice, saved from Iris's
+  answers
+- **Badges** — six milestones (a 7-day streak, 100 words, a lesson in under
+  90 seconds, 3 languages, A1 with 90%+, a lesson late at night), earned
+  automatically. A toast announces each one, the dashboard and the Account
+  page show the earned ones, and `/badges` lists them all
 - **Accounts** with email/password or Google sign-in. Logging out ends the
   session on every device, a forgotten password is reset with a link sent by
   email, and the Account page deletes the account and all its data
@@ -293,10 +297,17 @@ e2e/                   End-to-end tests (Playwright)
 4. Days count in the learner's time zone: the client sends it in the
    `X-Time-Zone` header, XP is stored on that local date, and the streak is
    counted from it (UTC if the header is missing or invalid).
-5. The dashboard reads it back in one call: `GET /api/stats/overview`, which
+5. Badges are checked in the same transaction that saves a lesson or a
+   flashcard session (`awardNewBadges` in `models/badgeModel.js`); the rules
+   live in `services/badgeService.js`. `user_badges` holds one row per learner
+   and badge, so a badge is announced once (`newBadges` in the response), even
+   when two requests finish at once. Speed Run is timed by the database, from
+   when the lesson was opened; Night Owl uses the hour in `X-Time-Zone`.
+   `GET /api/users/me/badges` lists every badge with its `earnedAt`.
+6. The dashboard reads it back in one call: `GET /api/stats/overview`, which
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
-6. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
+7. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
    background soon after the app starts. The list of decks is
    kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
    cards aren't, because they carry the learner's own review dates.
