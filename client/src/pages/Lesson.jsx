@@ -119,7 +119,7 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
       )}
 
       {result && (
-        <div className="results-stars" aria-label={`${result.stars} of 3 stars`}>
+        <div className="results-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (
             <Icon
               key={n}
