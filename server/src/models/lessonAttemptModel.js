@@ -19,18 +19,27 @@ export const createAttempt = async (userId, language, lessonId, exercises) => {
 
 // The attempt, locked until the transaction ends, so two requests finishing
 // it at once are handled one after the other. Only the user's own attempt
-// for this lesson and language is found.
+// for this lesson and language is found. `seconds`: how long ago it was
+// opened, by the database's clock.
 export const lockAttempt = async (conn, { id, userId, lessonId, language }) => {
   const [rows] = await conn.query(
     `SELECT exercises, result, completed_at IS NOT NULL AS completed,
-            created_at < NOW() - INTERVAL ? HOUR AS expired
+            created_at < NOW() - INTERVAL ? HOUR AS expired,
+            TIMESTAMPDIFF(SECOND, created_at, NOW()) AS seconds
      FROM lesson_attempts
      WHERE id = ? AND user_id = ? AND lesson_id = ? AND language = ?
      FOR UPDATE`,
     [ATTEMPT_TTL_HOURS, id, userId, lessonId, language],
   );
   const row = rows[0];
-  return row && { ...row, completed: Boolean(row.completed), expired: Boolean(row.expired) };
+  return (
+    row && {
+      ...row,
+      completed: Boolean(row.completed),
+      expired: Boolean(row.expired),
+      seconds: Number(row.seconds),
+    }
+  );
 };
 
 export const finishAttempt = async (conn, id, result) => {

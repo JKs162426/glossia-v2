@@ -5,6 +5,7 @@ import {
   findPasswordHash,
   deleteUser,
 } from "../models/userModel.js";
+import { getBadges } from "../models/badgeModel.js";
 import { clearAuthCookie, publicUser } from "../utils/authToken.js";
 
 // A Google account has no password to confirm with, so it must have signed
@@ -39,4 +40,9 @@ export const deleteAccount = async (req, res) => {
   await deleteUser(req.user.id);
   clearAuthCookie(res);
   res.status(204).end();
+};
+
+// Every badge, with when the learner earned it (null if not yet).
+export const listBadges = async (req, res) => {
+  res.json({ badges: await getBadges(req.user.id) });
 };
