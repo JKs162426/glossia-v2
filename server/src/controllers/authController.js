@@ -17,6 +17,7 @@ import {
 import { createPasswordReset, resetPasswordWithToken } from "../models/passwordResetModel.js";
 import { INVALID_RESET_LINK } from "../middleware/validators.js";
 import { sendMail } from "../services/mailer.js";
+import { readSession } from "../middleware/auth.js";
 import { passwordChangedEmail, passwordResetEmail } from "../services/emails.js";
 
 const BCRYPT_ROUNDS = 12;
@@ -140,6 +141,19 @@ export const googleCallback = (req, res) => {
   setAuthCookie(res, req.user);
   // No token in the URL: it would end up in browser history and server logs.
   res.redirect(`${config.clientUrl}/auth/callback`);
+};
+
+// Who's signed in, if anyone: always 200, with `user: null` when there's no
+// valid session. The app asks this on every start, so a visitor who isn't
+// signed in doesn't get a 401 (an error in the browser console). /me stays
+// for routes and tests that need a 401.
+export const getSession = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const session = await readSession(req);
+  const user = session.user && (await findUserById(session.user.id));
+  // A cookie that no longer works is removed, like a 401 from /me would.
+  if (!user && tokenFrom(req)) clearAuthCookie(res);
+  res.json({ user: user ? publicUser(user) : null });
 };
 
 export const getMe = async (req, res) => {

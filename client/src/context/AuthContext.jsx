@@ -7,10 +7,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   // The server is the source of truth: ask it who we are instead of trusting
-  // a user object cached in localStorage.
+  // a user object cached in localStorage. /auth/session answers user: null
+  // (not a 401) when nobody is signed in.
   const refreshUser = useCallback(async () => {
     try {
-      const res = await api.get("/auth/me");
+      const res = await api.get("/auth/session");
       setUser(res.data.user);
       return res.data.user;
     } catch {
@@ -28,7 +29,7 @@ export function AuthProvider({ children }) {
 
     setUnauthorizedHandler(() => setUser(null));
     api
-      .get("/auth/me")
+      .get("/auth/session")
       .then((res) => setUser(res.data.user))
       .catch(() => setUser(null))
       .finally(() => setLoading(false));

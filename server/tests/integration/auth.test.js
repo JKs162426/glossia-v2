@@ -136,6 +136,50 @@ describe("GET /api/auth/me", () => {
   });
 });
 
+describe("GET /api/auth/session", () => {
+  const session = (cookie) => {
+    const req = request(app).get("/api/auth/session");
+    return cookie ? req.set("Cookie", cookie) : req;
+  };
+
+  it("answers 200 with user null when nobody is signed in, so the browser logs no error", async () => {
+    const res = await session();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ user: null });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(setCookie(res, AUTH_COOKIE)).toBeUndefined();
+  });
+
+  it("returns the signed-in user, like /me", async () => {
+    const user = await createTestUser();
+    const [res, me] = await Promise.all([
+      session(user.cookie),
+      request(app).get("/api/auth/me").set("Cookie", user.cookie),
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(me.body);
+  });
+
+  it("answers user null and removes a cookie that no longer works", async () => {
+    const forged = await session(`${AUTH_COOKIE}=not.a.real.token`);
+    expect(forged.body).toEqual({ user: null });
+    expect(setCookie(forged, AUTH_COOKIE)).toMatch(new RegExp(`^${AUTH_COOKIE}=;`));
+
+    // Logged out everywhere: the old token's version is stale.
+    const user = await createTestUser();
+    await request(app).post("/api/auth/logout").set("Cookie", user.cookie);
+    const revoked = await session(user.cookie);
+    expect(revoked.body).toEqual({ user: null });
+    expect(setCookie(revoked, AUTH_COOKIE)).toMatch(new RegExp(`^${AUTH_COOKIE}=;`));
+  });
+
+  it("answers user null for a deleted account", async () => {
+    const user = await createTestUser();
+    await pool.query("DELETE FROM users WHERE id = ?", [user.id]);
+    expect((await session(user.cookie)).body).toEqual({ user: null });
+  });
+});
+
 describe("POST /api/auth/logout", () => {
   it("expires the session cookie", async () => {
     const res = await request(app).post("/api/auth/logout");

@@ -6,6 +6,7 @@ import {
   login,
   logout,
   getMe,
+  getSession,
   googleCallback,
   forgotPassword,
   resetPassword,
@@ -39,6 +40,7 @@ router.post(
 router.post("/login", loginLimiter, loginValidators, validate, login);
 router.post("/logout", logout);
 router.get("/me", authMiddleware, getMe);
+router.get("/session", getSession);
 
 // Password reset
 router.post(
