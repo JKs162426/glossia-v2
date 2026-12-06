@@ -436,6 +436,33 @@ Render waits for every check on the commit, not only the three CI jobs: a
 failed Dependabot run blocks the deploy too, and then it has to be started
 by hand (Manual Deploy → Deploy latest commit).
 
+**Why the app isn't hosted apart from the API.** Putting the React app on
+another host (Vercel was considered on 2026-12-05) would move it to another
+domain, and the session cookie would become a third-party cookie: Safari,
+Firefox and Brave block those, and a `SameSite=Lax` cookie isn't sent on
+cross-site requests at all, so signing in would stop working. A proxy in
+front (Vercel rewrites of `/api` to Render) would keep one origin, but every
+API call would take one more hop and the API would still sleep. One service
+keeps the cookie first-party with no CORS.
+
+**Keeping it awake.** Render's free plan stops the service after 15 minutes
+without traffic, and the next visit waits up to a minute. An uptime monitor
+(e.g. UptimeRobot) that requests `GET /api/health` every 5 minutes keeps it
+running; that route is answered before the rate limiter. Render's 750 free
+hours a month cover one service running all month.
+
+**Lighthouse** on production (`/login`, 2026-12-05):
+
+| | Performance | Accessibility | Best practices | SEO |
+| --- | --- | --- | --- | --- |
+| Phone | 98 (LCP 2.0 s) | 100 | 96 | 92 |
+| Desktop | 100 (LCP 0.5 s) | 100 | 96 | 92 |
+
+Best practices and SEO lost points for a 401 in the console (the app asked
+"who am I?" with `/api/auth/me`; it now uses `/api/auth/session`, which
+answers `user: null`) and a `rel=canonical` that pointed every page at the
+home page (removed). CI runs Lighthouse on every pull request too.
+
 The database is **TiDB Cloud Starter** (MySQL-compatible, AWS us-west-2, the
 same region as the Render service), reached over verified TLS with
 `DB_SSL=true`. It moved there from Aiven MySQL on 2026-11-30. TiDB is MySQL
