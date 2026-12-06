@@ -8,11 +8,6 @@ const { createTestUser, uniqueUser } = await import("../server/tests/integration
 const { default: pool } = await import("../server/src/config/db.js");
 const { AUTH_COOKIE } = await import("../server/src/utils/authToken.js");
 
-// Before logging in, the app asks "who am I?" and gets a 401; Chrome logs
-// that as a console error even though it's expected.
-const isExpected401 = (message) =>
-  message.text().includes("401") && message.location().url.endsWith("/api/auth/me");
-
 export const test = base.extend({
   // Fails the test if the page throws or logs an error.
   consoleErrors: [
@@ -20,7 +15,9 @@ export const test = base.extend({
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => {
-        if (message.type() === "error" && !isExpected401(message)) errors.push(message.text());
+        // Asking who's signed in (/api/auth/session) never answers 401, so a
+        // visitor who isn't signed in has a clean console too.
+        if (message.type() === "error") errors.push(message.text());
       });
       await use(errors);
       expect(errors, "errors in the browser console").toEqual([]);
