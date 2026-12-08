@@ -1,4 +1,5 @@
 import { test, expect, uniqueUser } from "../fixtures.js";
+import { emailTo } from "../outbox.js";
 import { playLesson } from "./helpers/lesson.js";
 
 // The number in a dashboard stat card ("Day streak", "Total XP", …).
@@ -18,6 +19,14 @@ test("a new learner registers, finishes the first lesson and sees XP and streak 
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("status")).toContainText("Check your email");
+  });
+
+  await test.step("confirm the email with the link", async () => {
+    const mail = await emailTo(email, /Confirm your email/);
+    const link = new URL(mail.text.match(/https?:\/\/\S+\/verify-email#token=\S+/)[0]);
+    // The link points at the configured client URL; open it on this server.
+    await page.goto(`${link.pathname}${link.hash}`);
 
     await expect(page.getByRole("heading", { name: new RegExp(`${username}!$`) })).toBeVisible();
     await expect(stat(page, "Day streak")).toHaveText("0");

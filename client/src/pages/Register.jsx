@@ -13,6 +13,8 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // The server's "check your email", once the sign-up is sent.
+  const [sent, setSent] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -27,13 +29,30 @@ function Register() {
     setError("");
     setSubmitting(true);
     try {
-      // Once the user is set, PublicOnly takes them into the app.
-      await register(form.username.trim(), form.email.trim(), form.password);
+      setSent(await register(form.username.trim(), form.email.trim(), form.password));
     } catch (err) {
       setError(errorMessage(err, "Couldn't reach the server. Try again."));
+    } finally {
       setSubmitting(false);
     }
   };
+
+  if (sent) {
+    return (
+      <AuthShell subtitle="Check your email">
+        <div className="alert alert-success" role="status">
+          <p>{sent}</p>
+          <p>
+            We sent it to <strong>{form.email.trim()}</strong>. The link works for 24 hours. If it
+            doesn't arrive, check your spam folder.
+          </p>
+        </div>
+        <p className="auth-link">
+          Already confirmed? <Link to="/login">Log in</Link>
+        </p>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell subtitle="Start your language journey">
