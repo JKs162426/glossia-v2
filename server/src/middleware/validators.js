@@ -48,6 +48,16 @@ export const registerValidators = [
 
 export const forgotPasswordValidators = [email()];
 
+// 32 random bytes in base64url (signupModel.js).
+export const verifyEmailValidators = [
+  body("token")
+    .isString()
+    .withMessage("This link is invalid or has expired. Sign up again to get a new one.")
+    .bail()
+    .matches(/^[A-Za-z0-9_-]{43}$/)
+    .withMessage("This link is invalid or has expired. Sign up again to get a new one."),
+];
+
 export const resetPasswordValidators = [
   // 32 random bytes in base64url (passwordResetModel.js).
   body("token")
