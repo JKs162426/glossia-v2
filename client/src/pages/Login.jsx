@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import api from "../services/api";
 import { useAuth } from "../context/auth-context";
 import { AuthShell, GoogleButton, PasswordInput } from "../components/AuthShell";
 import { errorMessage } from "../lib/utils";
@@ -15,6 +16,10 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(OAUTH_ERRORS[params.get("error")] || "");
+  // The sign-up's email isn't confirmed yet: offer a new link.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resent, setResent] = useState("");
+  const [resending, setResending] = useState(false);
   // Set by the Account page after deleting the account, and by the reset
   // password page after a new password.
   const notice = params.get("deleted") === "1"
@@ -30,24 +35,60 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setResent("");
     setSubmitting(true);
     try {
       // PublicOnly redirects to location.state.from once the user is set.
       await login(form.email.trim(), form.password);
     } catch (err) {
+      setUnconfirmed(err.response?.data?.code === "email_not_confirmed");
       setError(errorMessage(err, "Couldn't reach the server. Try again."));
       setSubmitting(false);
+    }
+  };
+
+  const resendLink = async () => {
+    setResending(true);
+    try {
+      const { data } = await api.post("/auth/resend-confirmation", {
+        email: form.email.trim(),
+        password: form.password,
+      });
+      setError("");
+      setUnconfirmed(false);
+      setResent(data.message);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't reach the server. Try again."));
+    } finally {
+      setResending(false);
     }
   };
 
   return (
     <AuthShell subtitle="Your language learning companion">
       {error && (
-        <p className="alert alert-error" role="alert">
-          {error}
+        <div className="alert alert-error" role="alert">
+          <p>{error}</p>
+          {unconfirmed && (
+            <p>
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={resendLink}
+                disabled={resending}
+              >
+                {resending ? "Sending…" : "Send a new link"}
+              </button>
+            </p>
+          )}
+        </div>
+      )}
+      {resent && (
+        <p className="alert alert-success" role="status">
+          {resent}
         </p>
       )}
-      {notice && !error && (
+      {notice && !error && !resent && (
         <p className="alert alert-success" role="status">
           {notice}
         </p>

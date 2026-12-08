@@ -28,9 +28,10 @@ the first load can take up to a minute while the server wakes up.
   90 seconds, 3 languages, A1 with 90%+, a lesson late at night), earned
   automatically. A toast announces each one, the dashboard and the Account
   page show the earned ones, and `/badges` lists them all
-- **Accounts** with email/password or Google sign-in. Logging out ends the
-  session on every device, a forgotten password is reset with a link sent by
-  email, and the Account page deletes the account and all its data
+- **Accounts** with email/password or Google sign-in. A new email/password
+  account starts once its email is confirmed with a link. Logging out ends
+  the session on every device, a forgotten password is reset with a link sent
+  by email, and the Account page deletes the account and all its data
 - **Animations with a purpose**: unlocking the next lesson, right and wrong
   answers, rewards and the streak. All of them stop with the system's
   "reduce motion" setting.
@@ -148,9 +149,15 @@ npm run lint
 - **Integration** (`server/tests/integration`): the real API against a MySQL
   test database. Before the run, `globalSetup.js` creates the database and
   applies every migration, exactly like production. They cover:
-  - register and login (httpOnly cookie, weak password → 400, repeated email
-    → 409, the same message for a wrong password or an unknown email, the 11th
-    failed login → 429), `/me` and logout;
+  - register and login (httpOnly cookie, weak password → 400, taken
+    username → 409, the same message for a wrong password or an unknown
+    email, the 11th failed login → 429), `/me` and logout;
+  - sign-up confirmation: the same answer for a new email and one with an
+    account (which gets "someone tried to sign up" instead), no account until
+    the link is opened, a one-use link that expires in 24 hours, each link
+    keeping its own sign-up's password, two links opened at once (one
+    account), a username taken meanwhile → 409, login before confirming →
+    403 with a new link, and the limit per address;
   - password reset: the same answer for an account and an unknown email
     (only the account gets an email), a one-use link that expires in 30
     minutes (reused, expired, made-up or replaced → 400), only the token's
@@ -385,6 +392,26 @@ e2e/                   End-to-end tests (Playwright)
   SHA-256. The link works once, for 30 minutes, and asking again cancels it.
   Using it bumps `token_version`, so every session ends. Limits: 5 requests
   per IP per 15 min, 3 per address per hour, 10 failed resets per 15 min.
+- Sign-up confirms the email: `POST /api/auth/register` answers the same
+  202 ("check your email") whether or not the email has an account, and
+  everything about the email happens after the answer. A new email gets a
+  link (`/verify-email#token=…`, 256 random bits, SHA-256 stored, 24 hours);
+  an email with an account gets "someone tried to sign up with your email"
+  instead. Only a taken username is said plainly (409), since usernames are
+  public.
+  - The sign-up waits in `pending_signups` with its own password hash; the
+    `users` row is created when its link is opened (`POST
+    /api/auth/verify-email`), which also signs the learner in. So every
+    account has a confirmed email, and someone who signs up with another
+    person's email can't set the password of that person's sign-up: each link
+    creates the account with the password chosen in its own sign-up, and
+    once the email has an account, its other links stop working.
+  - Logging in with the password of a sign-up that isn't confirmed answers
+    403 `email_not_confirmed`; only then does the login page offer "Send a
+    new link" (`POST /api/auth/resend-confirmation`, which needs the
+    password too). A wrong password gets the usual 401.
+  - Limits: 10 sign-ups per IP per hour, 3 emails per address per hour
+    (sign-ups and new links together), 10 failed confirmations per 15 min.
 - Content-Security-Policy (helmet, `server/src/app.js`): scripts, styles and
   fonts only from the site itself, no `'unsafe-inline'`, and API calls
   (`connect-src`) only to the site itself. The fonts ship with the app (Fontsource), so

@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs";
 import config from "../config/env.js";
 import {
-  createUser,
   findUserByEmail,
   findUserById,
   revokeSessions,
@@ -15,10 +14,21 @@ import {
   verifyToken,
 } from "../utils/authToken.js";
 import { createPasswordReset, resetPasswordWithToken } from "../models/passwordResetModel.js";
+import {
+  confirmSignup,
+  createPendingSignup,
+  findLatestPendingSignup,
+  renewPendingSignup,
+} from "../models/signupModel.js";
 import { INVALID_RESET_LINK } from "../middleware/validators.js";
 import { sendMail } from "../services/mailer.js";
 import { readSession } from "../middleware/auth.js";
-import { passwordChangedEmail, passwordResetEmail } from "../services/emails.js";
+import {
+  confirmEmail,
+  passwordChangedEmail,
+  passwordResetEmail,
+  signupAttemptEmail,
+} from "../services/emails.js";
 
 const BCRYPT_ROUNDS = 12;
 
@@ -29,49 +39,118 @@ export const FORGOT_PASSWORD_MESSAGE =
 // same time either way and can't be used to discover registered emails.
 const DUMMY_HASH = bcrypt.hashSync("glossia-timing-guard", BCRYPT_ROUNDS);
 
+// Sign-up answers this whether the email is new or already has an account,
+// so it can't be used to find out which emails are registered.
+export const SIGNUP_MESSAGE =
+  "Check your email: we sent a link to finish creating your account.";
+
+export const INVALID_SIGNUP_LINK =
+  "This link is invalid or has expired. Sign up again to get a new one.";
+
+export const EMAIL_NOT_CONFIRMED =
+  "Confirm your email to log in. Open the link we sent you, or ask for a new one.";
+
+const sendConfirmation = async ({ email, username, token }) => {
+  // In the fragment (#), like reset links: never sent to a server or logged.
+  const link = `${config.clientUrl}/verify-email#token=${token}`;
+  await sendMail(confirmEmail({ to: email, username, link }));
+};
+
+// A new email gets a link to confirm it; the account is created when it's
+// opened (confirmSignup). An email with an account gets a "someone tried to
+// sign up" message instead, and no account or sign-up is made.
+const startSignup = async ({ username, email, password }) => {
+  const user = await findUserByEmail(email);
+  if (user) {
+    await sendMail(
+      signupAttemptEmail({
+        to: user.email,
+        username: user.username,
+        hasPassword: Boolean(user.password),
+        loginLink: `${config.clientUrl}/login`,
+        forgotLink: `${config.clientUrl}/forgot-password`,
+      }),
+    );
+    return;
+  }
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const token = await createPendingSignup({ username, email, passwordHash });
+  await sendConfirmation({ email, username, token });
+};
+
+// Usernames are public, so a taken one is said plainly. Everything about the
+// email happens after the answer, so neither its content nor its timing
+// says whether the email has an account.
 export const register = async (req, res) => {
   const { username, email, password } = req.body;
-
-  if (await findUserByEmail(email)) {
-    return res.status(409).json({ message: "Email already in use" });
-  }
   if (await usernameExists(username)) {
     return res.status(409).json({ message: "Username already taken" });
   }
 
-  const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  let userId;
+  res.status(202).json({ message: SIGNUP_MESSAGE });
   try {
-    userId = await createUser(username, email, hashedPassword);
+    await startSignup({ username, email, password });
   } catch (err) {
-    // Two sign-ups with the same email or username at once both pass the
-    // checks above; the unique key stops the second one here.
-    if (err.code !== "ER_DUP_ENTRY") throw err;
-    const field = /for key '(?:users\.)?(\w+)'/.exec(err.sqlMessage)?.[1];
-    return res
-      .status(409)
-      .json({ message: field === "username" ? "Username already taken" : "Email already in use" });
+    console.error("Sign-up email failed:", err.message);
   }
-  const user = await findUserById(userId);
+};
 
+// Opens the account of the emailed link and signs the learner in.
+export const verifyEmail = async (req, res) => {
+  const { userId, error } = await confirmSignup(req.body.token);
+  if (error === "invalid") return res.status(400).json({ message: INVALID_SIGNUP_LINK });
+  if (error === "email_taken") {
+    return res.status(400).json({ message: "This email already has an account. Log in instead." });
+  }
+  if (error === "username_taken") {
+    return res.status(409).json({
+      message: "Someone took that username before you confirmed. Sign up again with another one.",
+    });
+  }
+
+  const user = await findUserById(userId);
   setAuthCookie(res, user);
-  res.status(201).json({ user: publicUser(user) });
+  res.json({ user: publicUser(user) });
+};
+
+// The password a login or a resend is checked against: the account's, or,
+// for an email without one, its latest sign-up's. Always one bcrypt compare,
+// so the timing doesn't say which. DUMMY_HASH's plain text is public, so a
+// match on it must never count.
+const checkPassword = async (email, password) => {
+  const user = await findUserByEmail(email);
+  const signup = user ? null : await findLatestPendingSignup(email);
+  const hash = user ? user.password : signup?.password_hash;
+  const isMatch = await bcrypt.compare(password, hash || DUMMY_HASH);
+  return { user: isMatch && user?.password ? user : null, signup: isMatch && signup ? signup : null };
 };
 
 export const login = async (req, res) => {
   const { email, password } = req.body;
-  const user = await findUserByEmail(email);
+  // Unknown emails and Google accounts (no password) get the same answer as
+  // a wrong password, so neither reveals the email.
+  const { user, signup } = await checkPassword(email, password);
 
-  // Unknown emails and Google accounts (no password) get the same answer and
-  // the same bcrypt delay as a wrong password, so neither reveals the email.
-  // DUMMY_HASH's plain text is public, so a match on it must never count.
-  const isMatch = await bcrypt.compare(password, user?.password || DUMMY_HASH);
-  if (!user?.password || !isMatch) {
-    return res.status(401).json({ message: "Invalid email or password" });
+  // Only someone with the sign-up's password learns the email isn't confirmed.
+  if (signup) {
+    return res.status(403).json({ message: EMAIL_NOT_CONFIRMED, code: "email_not_confirmed" });
   }
+  if (!user) return res.status(401).json({ message: "Invalid email or password" });
 
   setAuthCookie(res, user);
   res.json({ user: publicUser(user) });
+};
+
+// A new confirmation link, from the login page. It needs the sign-up's
+// password, like logging in, so nobody else can send it.
+export const resendConfirmation = async (req, res) => {
+  const { email, password } = req.body;
+  const { signup } = await checkPassword(email, password);
+  if (!signup) return res.status(401).json({ message: "Invalid email or password" });
+
+  const token = await renewPendingSignup(signup.id);
+  await sendConfirmation({ email, username: signup.username, token });
+  res.status(202).json({ message: "We sent you a new link. Check your email." });
 };
 
 // Bumps the user's token_version so this token, and every other one issued
