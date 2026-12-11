@@ -93,6 +93,7 @@ register `http://localhost:3000/api/auth/google/callback` as a redirect URI.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional Google sign-in |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | SMTP provider for emails (Brevo: `smtp-relay.brevo.com`, the SMTP login and an SMTP key). Required in production. On Render use port `2525`: the free plan blocks the usual SMTP ports (25, 465, 587) |
 | `MAIL_FROM` | Sender, e.g. `Glossia <you@example.com>`; must be a sender verified in Brevo. Required in production |
+| `SENTRY_DSN` | Optional. Where failures are reported for an alert: emails that couldn't be sent, and SMTP failing at startup (see [Checking email delivery](#checking-email-delivery)) |
 | `GEMINI_API_KEY` | Turns Iris on. Without it the app runs and Iris says she isn't available |
 | `GEMINI_MODEL` | Gemini model (default `gemini-3.7-flash`; an invalid name falls back to it) |
 | `IRIS_DAILY_LIMIT` | Gemini calls per learner per day (default 30; `0` turns Iris off) |
@@ -504,6 +505,44 @@ To move the data again (or to restore a backup), `mysqldump` the source and
 load the file with `mysql2` (`multipleStatements: true`); the Homebrew `mysql`
 client can't log in to TiDB, because it lacks the `mysql_native_password`
 plugin. Then compare the row counts of every table.
+
+## Checking email delivery
+
+From 2026-11-14 to 2026-11-21 no password reset email left production
+(Render blocked the SMTP port), and nobody noticed: forgot-password answers
+before sending, so the error was only in the log. Now a broken email setup
+shows up the same day:
+
+- **At startup** the server checks the SMTP login and connection
+  (`verifyMailer`). If it fails, the log says `Email is not working: …`; the
+  server keeps running.
+- **Every email that fails to send** is logged once as
+  `Email failed to send (<type>): <reason>`, where the type is
+  `password_reset`, `password_changed`, `signup_confirmation` or
+  `signup_attempt`. Email addresses, links and tokens are taken out of the
+  reason first (`redact` in `services/errorReporter.js`).
+- **With `SENTRY_DSN`** each of those is also sent to Sentry, tagged
+  `email_type` and grouped per type, so every type is one issue. There's no
+  Sentry SDK: the event holds only the type, the error's name, its
+  redacted text and nodemailer's code, command and response code. Never the
+  address, the link or the request.
+
+Where to look when someone says an email didn't arrive:
+
+1. **Sentry** → Issues: "Email failed to send", filtered by `email_type`.
+   Set up the alert once, in Alerts → Create alert → Issues: when a new
+   issue is created, and when an issue is seen more than 5 times in an hour,
+   notify by email (or the Sentry app).
+2. **Render** → glossia-v2 → Logs: search `Email failed to send` or
+   `Email is not working`.
+3. **Brevo** → Transactional → Logs: whether Brevo accepted, delivered,
+   bounced or blocked each email. Brevo emails its own alerts for blocked
+   and bounced emails once they're turned on in Transactional → Settings →
+   Notifications.
+
+To try the alert: on a test deploy, set a wrong `SMTP_PORT`, ask for a
+password reset, and the alert should arrive within minutes; put the port
+back and the failures stop.
 
 ## Author
 
