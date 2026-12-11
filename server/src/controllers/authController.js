@@ -22,6 +22,7 @@ import {
 } from "../models/signupModel.js";
 import { INVALID_RESET_LINK } from "../middleware/validators.js";
 import { sendMail } from "../services/mailer.js";
+import { redact, reportError } from "../services/errorReporter.js";
 import { readSession } from "../middleware/auth.js";
 import {
   confirmEmail,
@@ -31,6 +32,19 @@ import {
 } from "../services/emails.js";
 
 const BCRYPT_ROUNDS = 12;
+
+// Work done after the answer was sent (emails, mostly): a failure can't
+// reach the user, so it's logged and reported for the owner. The mailer
+// already reports its own failures (err.reported), so each is reported once.
+const afterAnswer = async (what, work) => {
+  try {
+    await work();
+  } catch (err) {
+    if (err.reported) return;
+    console.error(`${what} failed: ${redact(err.message)}`);
+    await reportError(`${what} failed`, { error: err });
+  }
+};
 
 export const FORGOT_PASSWORD_MESSAGE =
   "If there's an account with that email, we've sent it a link to choose a new password.";
@@ -46,6 +60,8 @@ export const SIGNUP_MESSAGE =
 
 export const INVALID_SIGNUP_LINK =
   "This link is invalid or has expired. Sign up again to get a new one.";
+
+export const EMAIL_NOT_SENT = "We couldn't send the email right now. Try again in a few minutes.";
 
 export const EMAIL_NOT_CONFIRMED =
   "Confirm your email to log in. Open the link we sent you, or ask for a new one.";
@@ -88,11 +104,7 @@ export const register = async (req, res) => {
   }
 
   res.status(202).json({ message: SIGNUP_MESSAGE });
-  try {
-    await startSignup({ username, email, password });
-  } catch (err) {
-    console.error("Sign-up email failed:", err.message);
-  }
+  await afterAnswer("Sign-up", () => startSignup({ username, email, password }));
 };
 
 // Opens the account of the emailed link and signs the learner in.
@@ -149,7 +161,13 @@ export const resendConfirmation = async (req, res) => {
   if (!signup) return res.status(401).json({ message: "Invalid email or password" });
 
   const token = await renewPendingSignup(signup.id);
-  await sendConfirmation({ email, username: signup.username, token });
+  try {
+    await sendConfirmation({ email, username: signup.username, token });
+  } catch (err) {
+    // The mailer logged and reported it, without the address.
+    if (!err.reported) throw err;
+    return res.status(503).json({ message: EMAIL_NOT_SENT });
+  }
   res.status(202).json({ message: "We sent you a new link. Check your email." });
 };
 
@@ -188,11 +206,7 @@ const sendResetLink = async (email) => {
 // link too: it lets them add a password.
 export const forgotPassword = async (req, res) => {
   res.status(202).json({ message: FORGOT_PASSWORD_MESSAGE });
-  try {
-    await sendResetLink(req.body.email);
-  } catch (err) {
-    console.error("Password reset email failed:", err.message);
-  }
+  await afterAnswer("Password reset", () => sendResetLink(req.body.email));
 };
 
 // One-use link: sets the new password and logs out every device (the
@@ -207,13 +221,11 @@ export const resetPassword = async (req, res) => {
   clearAuthCookie(res);
   res.json({ message: "Password updated" });
 
-  try {
+  await afterAnswer("Password changed email", async () => {
     const user = await findUserById(userId);
     const forgotLink = `${config.clientUrl}/forgot-password`;
     await sendMail(passwordChangedEmail({ to: user.email, username: user.username, forgotLink }));
-  } catch (err) {
-    console.error("Password changed email failed:", err.message);
-  }
+  });
 };
 
 export const googleCallback = (req, res) => {

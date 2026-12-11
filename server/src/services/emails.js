@@ -1,6 +1,9 @@
 import { RESET_TTL_MINUTES } from "../models/passwordResetModel.js";
 import { SIGNUP_TTL_HOURS } from "../models/signupModel.js";
 
+// Each email has a `type`, which is all a failure report says about it
+// (mailer.js): never the address or the link.
+
 // Usernames are only letters, numbers and underscores (validators.js and
 // passport.js), so they're safe to put in the HTML as they are.
 const button = (link, label) =>
@@ -13,6 +16,7 @@ ${paragraphs.map((p) => `<p>${p}</p>`).join("\n")}
 </div>`;
 
 export const passwordResetEmail = ({ to, username, link }) => ({
+  type: "password_reset",
   to,
   subject: "Reset your Glossia password",
   text: [
@@ -30,6 +34,7 @@ export const passwordResetEmail = ({ to, username, link }) => ({
 });
 
 export const passwordChangedEmail = ({ to, username, forgotLink }) => ({
+  type: "password_changed",
   to,
   subject: "Your Glossia password was changed",
   text: [
@@ -45,6 +50,7 @@ export const passwordChangedEmail = ({ to, username, forgotLink }) => ({
 });
 
 export const confirmEmail = ({ to, username, link }) => ({
+  type: "signup_confirmation",
   to,
   subject: "Confirm your email for Glossia",
   text: [
@@ -68,6 +74,7 @@ export const signupAttemptEmail = ({ to, username, hasPassword, loginLink, forgo
     ? "If it was you, you already have an account: log in, or reset your password if you forgot it."
     : "If it was you, you already have an account: log in with Google.";
   return {
+    type: "signup_attempt",
     to,
     subject: "Someone tried to sign up with your email",
     text: [

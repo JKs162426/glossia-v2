@@ -112,6 +112,9 @@ const config = {
       process.env.GOOGLE_CALLBACK_URL ||
       `${publicUrl || "http://localhost:3000"}/api/auth/google/callback`,
   },
+  // Optional: where failures (e.g. an email that couldn't be sent) are
+  // reported, so the owner gets an alert. services/errorReporter.js
+  sentryDsn: process.env.SENTRY_DSN?.trim() || undefined,
   mail: {
     from: process.env.MAIL_FROM || "Glossia <no-reply@localhost>",
     // null: no provider configured, emails go to the outbox (mailer.js).
