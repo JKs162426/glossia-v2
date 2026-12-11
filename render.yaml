@@ -60,6 +60,10 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Optional: a Sentry DSN. Failed emails (and SMTP failing at startup)
+      # are reported there, with the email type, never the address or link.
+      - key: SENTRY_DSN
+        sync: false
       # Iris, the AI tutor: a Google AI Studio key. Without it the Iris page
       # says she isn't available yet. IRIS_DAILY_LIMIT (questions per learner
       # per day, default 30) and GEMINI_MODEL are optional.
