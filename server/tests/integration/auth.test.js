@@ -3,39 +3,22 @@ import request from "supertest";
 import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
 import { AUTH_COOKIE } from "../../src/utils/authToken.js";
+import { SIGNUP_MESSAGE } from "../../src/controllers/authController.js";
 import { createTestUser, setCookie, uniqueUser } from "./helpers.js";
 
-// POST /register allows 10 requests per hour per IP; this file makes 7.
+// POST /register allows 10 requests per hour per IP; this file makes 5.
 const register = (body) => request(app).post("/api/auth/register").send(body);
 const login = (body) => request(app).post("/api/auth/login").send(body);
 
+// The whole sign-up (confirming the email, the account) is in signup.test.js.
 describe("POST /api/auth/register", () => {
-  it("creates the account (201) and starts a session in an httpOnly cookie", async () => {
+  it("answers 202 and starts no session: the email must be confirmed first", async () => {
     const user = uniqueUser();
     const res = await register(user);
 
-    expect(res.status).toBe(201);
-    expect(res.body.user).toEqual({
-      id: expect.any(Number),
-      username: user.username,
-      email: user.email,
-      target_language: "es",
-      has_password: true,
-    });
-    const cookie = setCookie(res, AUTH_COOKIE);
-    expect(cookie).toMatch(/HttpOnly/i);
-    expect(cookie).toMatch(/SameSite=Lax/i);
-    expect(cookie).toMatch(/Path=\//);
-  });
-
-  it("stores a bcrypt hash, never the password itself", async () => {
-    const user = uniqueUser();
-    await register(user);
-    const [[row]] = await pool.query("SELECT password FROM users WHERE email = ?", [
-      user.email,
-    ]);
-    expect(row.password).not.toContain(user.password);
-    expect(row.password).toMatch(/^\$2[aby]\$12\$/);
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ message: SIGNUP_MESSAGE });
+    expect(setCookie(res, AUTH_COOKIE)).toBeUndefined();
   });
 
   it.each([
@@ -48,13 +31,6 @@ describe("POST /api/auth/register", () => {
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(message);
     expect(setCookie(res, AUTH_COOKIE)).toBeUndefined();
-  });
-
-  it("rejects an email that is already registered, in any case, with 409", async () => {
-    const existing = await createTestUser();
-    const res = await register({ ...uniqueUser(), email: existing.email.toUpperCase() });
-    expect(res.status).toBe(409);
-    expect(res.body.message).toBe("Email already in use");
   });
 
   it("rejects a username that is already taken with 409", async () => {

@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import request from "supertest";
+import bcrypt from "bcryptjs";
 import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
 import { getNodeOrder } from "../../src/services/curriculumService.js";
 import { dayIn } from "../../src/middleware/localDay.js";
+import { createPendingSignup } from "../../src/models/signupModel.js";
 import { createTestUser, uniqueUser } from "./helpers.js";
 import { answersFor, finishLesson, playLesson, startLesson } from "./lessonHelpers.js";
 
@@ -12,6 +14,8 @@ const saveSession = (user, body) =>
     .post("/api/flashcards/sessions")
     .set("Cookie", user.cookie)
     .send({ language: "es", ...body });
+
+const verify = (token) => request(app).post("/api/auth/verify-email").send({ token });
 
 const rows = async (sql, params) => (await pool.query(sql, params))[0];
 const totalXp = async (user) =>
@@ -219,29 +223,35 @@ describe("flashcard sessions", () => {
 });
 
 describe("duplicates sent at the same time", () => {
-  it("two sign-ups with one email: one account, and 409 (not 500) for the other", async () => {
-    const { username, email, password } = uniqueUser();
-    const register = (name) =>
-      request(app).post("/api/auth/register").send({ username: name, email, password });
+  // Sign-ups only create the account when their link is opened, so the
+  // races are between two links being opened at once.
+  it("two links for one email opened at once: one account, and 400 (not 500) for the other", async () => {
+    const { username, email } = uniqueUser();
+    const passwordHash = await bcrypt.hash("Password123", 4);
+    const tokens = await Promise.all([
+      createPendingSignup({ username, email, passwordHash }),
+      createPendingSignup({ username: `${username}_2`, email, passwordHash }),
+    ]);
 
-    const results = await Promise.all([register(username), register(`${username}_2`)]);
+    const results = await Promise.all(tokens.map((token) => verify(token)));
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
-    expect(results.find((r) => r.status === 409).body.message).toBe("Email already in use");
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect(results.find((r) => r.status === 400).body.message).toMatch(/already has an account/);
+    expect(await rows("SELECT 1 FROM users WHERE email = ?", [email])).toHaveLength(1);
   });
 
-  it("two sign-ups with one username: 409 says the username is taken", async () => {
+  it("two links with one username opened at once: 409 says the username is taken", async () => {
     const a = uniqueUser();
     const b = uniqueUser();
-    const register = (user) =>
-      request(app)
-        .post("/api/auth/register")
-        .send({ username: a.username, email: user.email, password: user.password });
+    const passwordHash = await bcrypt.hash("Password123", 4);
+    const tokens = await Promise.all(
+      [a, b].map((user) => createPendingSignup({ username: a.username, email: user.email, passwordHash })),
+    );
 
-    const results = await Promise.all([register(a), register(b)]);
+    const results = await Promise.all(tokens.map((token) => verify(token)));
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
-    expect(results.find((r) => r.status === 409).body.message).toBe("Username already taken");
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(results.find((r) => r.status === 409).body.message).toMatch(/took that username/);
   });
 
   it("saving one favorite twice at once keeps one, and the other gets 409 with its id", async () => {

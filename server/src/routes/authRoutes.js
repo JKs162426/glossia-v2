@@ -3,6 +3,8 @@ import passport from "passport";
 import config from "../config/env.js";
 import {
   register,
+  verifyEmail,
+  resendConfirmation,
   login,
   logout,
   getMe,
@@ -13,6 +15,7 @@ import {
 } from "../controllers/authController.js";
 import {
   registerValidators,
+  verifyEmailValidators,
   loginValidators,
   forgotPasswordValidators,
   resetPasswordValidators,
@@ -21,6 +24,9 @@ import { validate } from "../middleware/validate.js";
 import {
   loginLimiter,
   registerLimiter,
+  signupEmailLimiter,
+  verifyEmailLimiter,
+  resendConfirmationLimiter,
   forgotPasswordLimiter,
   forgotPasswordEmailLimiter,
   resetPasswordLimiter,
@@ -29,13 +35,24 @@ import authMiddleware from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Email/password auth
+// Email/password auth. Signing up sends an email to confirm; the account is
+// created when its link is opened (verify-email).
 router.post(
   "/register",
   registerLimiter,
   registerValidators,
   validate,
+  signupEmailLimiter,
   register,
+);
+router.post("/verify-email", verifyEmailValidators, validate, verifyEmailLimiter, verifyEmail);
+router.post(
+  "/resend-confirmation",
+  resendConfirmationLimiter,
+  loginValidators,
+  validate,
+  signupEmailLimiter,
+  resendConfirmation,
 );
 router.post("/login", loginLimiter, loginValidators, validate, login);
 router.post("/logout", logout);
