@@ -27,8 +27,8 @@
     "express-validator": "^7.3.2",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.24.6",
-    "nodemailer": "^10.6.1",
+    "mysql2": "^3.26.0",
+    "nodemailer": "^10.6.2",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0"
   },
@@ -37,9 +37,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "supertest": "^7.3.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
