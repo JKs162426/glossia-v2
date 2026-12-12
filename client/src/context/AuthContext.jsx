@@ -40,9 +40,11 @@ export function AuthProvider({ children }) {
     setUser(res.data.user);
   }, []);
 
+  // Signing up starts no session: the account is created when the emailed
+  // link is opened (VerifyEmail). Returns the server's "check your email".
   const register = useCallback(async (username, email, password) => {
     const res = await api.post("/auth/register", { username, email, password });
-    setUser(res.data.user);
+    return res.data.message;
   }, []);
 
   const logout = useCallback(async () => {

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect } from "../fixtures.js";
+import { test, expect, uniqueUser } from "../fixtures.js";
 import { playLesson } from "./helpers/lesson.js";
 
 // WCAG 2.2 levels A and AA: the usual legal and industry baseline.
@@ -40,6 +40,25 @@ test.describe("logged out", () => {
   test("register page", async ({ page }) => {
     await page.goto("/register");
     await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("register page, after signing up", async ({ page, usersToDelete }) => {
+    const user = uniqueUser();
+    usersToDelete.push(user.email);
+    await page.goto("/register");
+    await page.getByLabel("Username").fill(user.username);
+    await page.getByLabel("Email").fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill(user.password);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("status")).toContainText("Check your email");
+    await expectNoViolations(page);
+  });
+
+  test("confirm email page, with a link that doesn't work", async ({ page, expectedFailures }) => {
+    expectedFailures.push("POST 400 /api/auth/verify-email");
+    await page.goto(`/verify-email#token=${"a".repeat(43)}`);
+    await expect(page.getByRole("alert")).toContainText("invalid or has expired");
     await expectNoViolations(page);
   });
 

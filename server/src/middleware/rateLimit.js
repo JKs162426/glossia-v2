@@ -61,6 +61,37 @@ export const resetPasswordLimiter = rateLimit({
   message: { message: "Too many attempts. Try again in 15 minutes." },
 });
 
+// Signing up and asking for a new confirmation link both send an email:
+// 3 per hour per address, like forgot-password, so nobody can flood an
+// inbox. A separate counter from forgot-password's.
+export const signupEmailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  // After the validators, so the address is already trimmed and lowercased.
+  keyGenerator: (req) => req.body.email,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many emails to this address. Try again in an hour." },
+});
+
+// A new confirmation link checks the password, like logging in: per IP here,
+// and per address with signupEmailLimiter.
+export const resendConfirmationLimiter = limiter(
+  15,
+  5,
+  "Too many requests. Try again in 15 minutes.",
+);
+
+// The token is 256 random bits; this only caps the work of failed attempts.
+export const verifyEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many attempts. Try again in 15 minutes." },
+});
+
 export const registerLimiter = limiter(
   60,
   10,

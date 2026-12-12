@@ -30,8 +30,12 @@ export const createTestUser = async ({ google = false } = {}) => {
   return { ...user, id, cookie: authCookie({ id, username: user.username }) };
 };
 
-export const deleteTestUsers = () =>
-  pool.query("DELETE FROM users WHERE email LIKE ?", [`%@${TEST_EMAIL_DOMAIN}`]);
+// Sign-ups waiting for confirmation aren't users yet, so they go too.
+export const deleteTestUsers = async () => {
+  const pattern = `%@${TEST_EMAIL_DOMAIN}`;
+  await pool.query("DELETE FROM users WHERE email LIKE ?", [pattern]);
+  await pool.query("DELETE FROM pending_signups WHERE email LIKE ?", [pattern]);
+};
 
 // The raw Set-Cookie line for one cookie, e.g. "glossia_token=…; Path=/; HttpOnly".
 export const setCookie = (res, name) =>

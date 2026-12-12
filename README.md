@@ -28,9 +28,10 @@ the first load can take up to a minute while the server wakes up.
   90 seconds, 3 languages, A1 with 90%+, a lesson late at night), earned
   automatically. A toast announces each one, the dashboard and the Account
   page show the earned ones, and `/badges` lists them all
-- **Accounts** with email/password or Google sign-in. Logging out ends the
-  session on every device, a forgotten password is reset with a link sent by
-  email, and the Account page deletes the account and all its data
+- **Accounts** with email/password or Google sign-in. A new email/password
+  account starts once its email is confirmed with a link. Logging out ends
+  the session on every device, a forgotten password is reset with a link sent
+  by email, and the Account page deletes the account and all its data
 - **Animations with a purpose**: unlocking the next lesson, right and wrong
   answers, rewards and the streak. All of them stop with the system's
   "reduce motion" setting.
@@ -92,6 +93,7 @@ register `http://localhost:3000/api/auth/google/callback` as a redirect URI.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional Google sign-in |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | SMTP provider for emails (Brevo: `smtp-relay.brevo.com`, the SMTP login and an SMTP key). Required in production. On Render use port `2525`: the free plan blocks the usual SMTP ports (25, 465, 587) |
 | `MAIL_FROM` | Sender, e.g. `Glossia <you@example.com>`; must be a sender verified in Brevo. Required in production |
+| `SENTRY_DSN` | Optional. Where failures are reported for an alert: emails that couldn't be sent, and SMTP failing at startup (see [Checking email delivery](#checking-email-delivery)) |
 | `GEMINI_API_KEY` | Turns Iris on. Without it the app runs and Iris says she isn't available |
 | `GEMINI_MODEL` | Gemini model (default `gemini-3.7-flash`; an invalid name falls back to it) |
 | `IRIS_DAILY_LIMIT` | Gemini calls per learner per day (default 30; `0` turns Iris off) |
@@ -148,9 +150,15 @@ npm run lint
 - **Integration** (`server/tests/integration`): the real API against a MySQL
   test database. Before the run, `globalSetup.js` creates the database and
   applies every migration, exactly like production. They cover:
-  - register and login (httpOnly cookie, weak password → 400, repeated email
-    → 409, the same message for a wrong password or an unknown email, the 11th
-    failed login → 429), `/me` and logout;
+  - register and login (httpOnly cookie, weak password → 400, taken
+    username → 409, the same message for a wrong password or an unknown
+    email, the 11th failed login → 429), `/me` and logout;
+  - sign-up confirmation: the same answer for a new email and one with an
+    account (which gets "someone tried to sign up" instead), no account until
+    the link is opened, a one-use link that expires in 24 hours, each link
+    keeping its own sign-up's password, two links opened at once (one
+    account), a username taken meanwhile → 409, login before confirming →
+    403 with a new link, and the limit per address;
   - password reset: the same answer for an account and an unknown email
     (only the account gets an email), a one-use link that expires in 30
     minutes (reused, expired, made-up or replaced → 400), only the token's
@@ -385,6 +393,26 @@ e2e/                   End-to-end tests (Playwright)
   SHA-256. The link works once, for 30 minutes, and asking again cancels it.
   Using it bumps `token_version`, so every session ends. Limits: 5 requests
   per IP per 15 min, 3 per address per hour, 10 failed resets per 15 min.
+- Sign-up confirms the email: `POST /api/auth/register` answers the same
+  202 ("check your email") whether or not the email has an account, and
+  everything about the email happens after the answer. A new email gets a
+  link (`/verify-email#token=…`, 256 random bits, SHA-256 stored, 24 hours);
+  an email with an account gets "someone tried to sign up with your email"
+  instead. Only a taken username is said plainly (409), since usernames are
+  public.
+  - The sign-up waits in `pending_signups` with its own password hash; the
+    `users` row is created when its link is opened (`POST
+    /api/auth/verify-email`), which also signs the learner in. So every
+    account has a confirmed email, and someone who signs up with another
+    person's email can't set the password of that person's sign-up: each link
+    creates the account with the password chosen in its own sign-up, and
+    once the email has an account, its other links stop working.
+  - Logging in with the password of a sign-up that isn't confirmed answers
+    403 `email_not_confirmed`; only then does the login page offer "Send a
+    new link" (`POST /api/auth/resend-confirmation`, which needs the
+    password too). A wrong password gets the usual 401.
+  - Limits: 10 sign-ups per IP per hour, 3 emails per address per hour
+    (sign-ups and new links together), 10 failed confirmations per 15 min.
 - Content-Security-Policy (helmet, `server/src/app.js`): scripts, styles and
   fonts only from the site itself, no `'unsafe-inline'`, and API calls
   (`connect-src`) only to the site itself. The fonts ship with the app (Fontsource), so
@@ -477,6 +505,44 @@ To move the data again (or to restore a backup), `mysqldump` the source and
 load the file with `mysql2` (`multipleStatements: true`); the Homebrew `mysql`
 client can't log in to TiDB, because it lacks the `mysql_native_password`
 plugin. Then compare the row counts of every table.
+
+## Checking email delivery
+
+From 2026-11-14 to 2026-11-21 no password reset email left production
+(Render blocked the SMTP port), and nobody noticed: forgot-password answers
+before sending, so the error was only in the log. Now a broken email setup
+shows up the same day:
+
+- **At startup** the server checks the SMTP login and connection
+  (`verifyMailer`). If it fails, the log says `Email is not working: …`; the
+  server keeps running.
+- **Every email that fails to send** is logged once as
+  `Email failed to send (<type>): <reason>`, where the type is
+  `password_reset`, `password_changed`, `signup_confirmation` or
+  `signup_attempt`. Email addresses, links and tokens are taken out of the
+  reason first (`redact` in `services/errorReporter.js`).
+- **With `SENTRY_DSN`** each of those is also sent to Sentry, tagged
+  `email_type` and grouped per type, so every type is one issue. There's no
+  Sentry SDK: the event holds only the type, the error's name, its
+  redacted text and nodemailer's code, command and response code. Never the
+  address, the link or the request.
+
+Where to look when someone says an email didn't arrive:
+
+1. **Sentry** → Issues: "Email failed to send", filtered by `email_type`.
+   Set up the alert once, in Alerts → Create alert → Issues: when a new
+   issue is created, and when an issue is seen more than 5 times in an hour,
+   notify by email (or the Sentry app).
+2. **Render** → glossia-v2 → Logs: search `Email failed to send` or
+   `Email is not working`.
+3. **Brevo** → Transactional → Logs: whether Brevo accepted, delivered,
+   bounced or blocked each email. Brevo emails its own alerts for blocked
+   and bounced emails once they're turned on in Transactional → Settings →
+   Notifications.
+
+To try the alert: on a test deploy, set a wrong `SMTP_PORT`, ask for a
+password reset, and the alert should arrive within minutes; put the port
+back and the failures stop.
 
 ## Author
 

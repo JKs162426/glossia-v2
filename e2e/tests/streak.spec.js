@@ -15,6 +15,9 @@ test("the day's first lesson shows the streak, the next one doesn't", async ({ p
   await expect(celebration(page).locator("svg.streak-flame")).toBeVisible();
 
   await page.getByRole("button", { name: "Next lesson" }).click();
+  // The first lesson's results stay up until the next one loads; playLesson
+  // would take them for the end of the second.
+  await expect(page.locator(".lesson-prompt")).toBeVisible();
   await playLesson(page, "a1-u1-l2");
   await expect(page.getByRole("heading", { name: "Lesson complete!" })).toBeVisible();
   await expect(celebration(page)).toHaveCount(0);

@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import VerifyEmail from "./pages/VerifyEmail";
 import AuthCallback from "./pages/AuthCallback";
 import Home from "./pages/Home";
 import Learn from "./pages/Learn";
@@ -41,8 +42,9 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
             </Route>
             <Route path="/auth/callback" element={<AuthCallback />} />
-            {/* Logged in or not: the emailed link must always open. */}
+            {/* Logged in or not: the emailed links must always open. */}
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
 
             <Route element={<ProtectedLayout />}>
               <Route path="/" element={<Home />} />
