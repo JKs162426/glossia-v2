@@ -536,9 +536,10 @@ Where to look when someone says an email didn't arrive:
 2. **Render** → glossia-v2 → Logs: search `Email failed to send` or
    `Email is not working`.
 3. **Brevo** → Transactional → Logs: whether Brevo accepted, delivered,
-   bounced or blocked each email. Brevo emails its own alerts for blocked
-   and bounced emails once they're turned on in Transactional → Settings →
-   Notifications.
+   bounced or blocked each email. Brevo has no built-in alert for these, so
+   an email that Brevo accepts and then bounces or blocks only shows up here.
+   Addresses that hard bounce are blocklisted automatically; see them in
+   Settings → Transactional emails → Blocked or Unsubscribed contacts.
 
 To try the alert: on a test deploy, set a wrong `SMTP_PORT`, ask for a
 password reset, and the alert should arrive within minutes; put the port
