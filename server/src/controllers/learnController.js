@@ -39,12 +39,12 @@ export const getPath = async (req, res) => {
   const progress = await getLessonProgress(req.user.id, language);
   res.json({
     language,
-    baseLanguage: baseLanguageFor(language),
+    baseLanguage: baseLanguageFor(language, req.user.baseLanguage),
     levels: buildPath(progress),
   });
 };
 
-const lessonInfo = (node, language) => ({
+const lessonInfo = (node, language, preferred) => ({
   id: node.id,
   type: node.type,
   title: node.title,
@@ -52,7 +52,7 @@ const lessonInfo = (node, language) => ({
   unitTitle: node.unitTitle,
   unitIcon: node.unitIcon,
   language,
-  baseLanguage: baseLanguageFor(language),
+  baseLanguage: baseLanguageFor(language, preferred),
 });
 
 // The lesson and its words. The app plays lessons through startAttempt; this
@@ -66,10 +66,11 @@ export const getLesson = async (req, res) => {
   );
   if (error) return res.status(error[0]).json({ message: error[1] });
 
+  const base = req.user.baseLanguage;
   res.json({
-    ...lessonInfo(node, language),
-    cards: getNodeCards(node, language),
-    distractors: getLevelCards(node.level, language),
+    ...lessonInfo(node, language, base),
+    cards: getNodeCards(node, language, base),
+    distractors: getLevelCards(node.level, language, base),
   });
 };
 
@@ -81,15 +82,18 @@ export const startAttempt = async (req, res) => {
   const { node, error } = await loadPlayableNode(userId, req.params.lessonId, language);
   if (error) return res.status(error[0]).json({ message: error[1] });
 
+  // The exercises keep the meanings in the learner's base language as it is
+  // now: changing it mid-lesson doesn't change this attempt.
+  const base = req.user.baseLanguage;
   const exercises = buildExercises({
     type: node.type,
-    cards: getNodeCards(node, language),
-    distractors: getLevelCards(node.level, language),
+    cards: getNodeCards(node, language, base),
+    distractors: getLevelCards(node.level, language, base),
     language,
     canSpeak,
   });
   const attemptId = await createAttempt(userId, language, node.id, exercises);
-  res.status(201).json({ ...lessonInfo(node, language), attemptId, exercises });
+  res.status(201).json({ ...lessonInfo(node, language, base), attemptId, exercises });
 };
 
 const ATTEMPT_GONE = "This lesson has expired. Start it again to save your progress.";

@@ -16,7 +16,7 @@ import { SpeakButton } from "../components/SpeakButton";
 import { useCanSpeak } from "../hooks/useCanSpeak";
 import "./Lesson.css";
 
-function MatchExercise({ pairs, language, onDone }) {
+function MatchExercise({ pairs, language, baseLanguage, onDone }) {
   const [right] = useState(() => shuffle(pairs));
   const [selected, setSelected] = useState(null);
   const [matched, setMatched] = useState([]);
@@ -80,6 +80,7 @@ function MatchExercise({ pairs, language, onDone }) {
             className={`option match-item ${stateOf("right", p.term)}`}
             onClick={() => select("right", p.term)}
             disabled={matched.includes(p.term)}
+            lang={baseLanguage}
           >
             {p.meaning}
           </button>
@@ -375,7 +376,9 @@ function LessonRunner({ lesson }) {
         )}
         {(exercise.type === "reverse" || exercise.type === "type") && (
           <div className="prompt-card">
-            <span className="prompt-text">“{exercise.card.meaning}”</span>
+            <span className="prompt-text" lang={lesson.baseLanguage}>
+              “{exercise.card.meaning}”
+            </span>
           </div>
         )}
         {exercise.type === "listen" && (
@@ -406,6 +409,7 @@ function LessonRunner({ lesson }) {
                   className={`option ${state}`}
                   onClick={() => !feedback && setSelected(option)}
                   disabled={Boolean(feedback)}
+                  lang={exercise.type === "choice" ? lesson.baseLanguage : lesson.language}
                 >
                   <kbd>{i + 1}</kbd>
                   <span>{option}</span>
@@ -431,7 +435,12 @@ function LessonRunner({ lesson }) {
         )}
 
         {exercise.type === "match" && (
-          <MatchExercise pairs={exercise.pairs} language={lesson.language} onDone={handleMatchDone} />
+          <MatchExercise
+            pairs={exercise.pairs}
+            language={lesson.language}
+            baseLanguage={lesson.baseLanguage}
+            onDone={handleMatchDone}
+          />
         )}
       </main>
 

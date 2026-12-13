@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { SPANISH_MEANING, meaningsFromSpanish } from "./categoryModel.js";
 import { NEW_CARD, scheduleReview } from "../services/spacedRepetition.js";
 
 // A progress row (alias `p`) is a card the learner can review when it's still
@@ -22,22 +23,25 @@ export const countDue = async (userId, language, today) => {
 
 // The cards due on `today`, most overdue first, then the hardest (lowest
 // easiness). A deck card wins over a favorite with the same term; the term is
-// the card's own spelling, which the session then sends back.
-export const getDueCards = async (userId, language, today, limit) => {
+// the card's own spelling, which the session then sends back. A deck card's
+// meaning is in `base`, the base language in effect; a favorite keeps the
+// meaning it was saved with.
+export const getDueCards = async (userId, language, today, limit, base) => {
   const [rows] = await pool.query(
     `SELECT p.id,
             COALESCE(w.translation, f.word) AS term,
-            COALESCE(w.word, f.translation) AS meaning,
+            COALESCE(es.translation, w.word, f.translation) AS meaning,
             DATE_FORMAT(p.next_review_date, '%Y-%m-%d') AS nextReviewDate
      FROM flashcard_progress p
      LEFT JOIN category_words w ON w.language = p.language AND w.translation = p.word
+     ${SPANISH_MEANING}
      LEFT JOIN favorite_words f
        ON f.user_id = p.user_id AND f.language = p.language AND f.word = p.word
      WHERE p.user_id = ? AND p.language = ? AND p.next_review_date <= ?
        AND (w.id IS NOT NULL OR f.id IS NOT NULL)
      ORDER BY p.next_review_date, p.easiness, p.id
      LIMIT ?`,
-    [userId, language, today, limit],
+    [meaningsFromSpanish(language, base), userId, language, today, limit],
   );
   return rows;
 };

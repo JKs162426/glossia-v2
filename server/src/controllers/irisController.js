@@ -17,9 +17,14 @@ import { getNode } from "../services/curriculumService.js";
 import { askIris, isIrisEnabled, lessonContext } from "../services/irisService.js";
 
 // The lesson the learner came from (?lesson= / lessonId, after a lesson), or
-// else the one they finished last.
-const findLesson = async (userId, language, lessonId) =>
-  lessonContext(getNode(lessonId ?? (await getLastLessonId(userId, language))), language);
+// else the one they finished last. Its meanings are in the learner's base
+// language, as in the lesson.
+const findLesson = async (user, language, lessonId) =>
+  lessonContext(
+    getNode(lessonId ?? (await getLastLessonId(user.id, language))),
+    language,
+    user.baseLanguage,
+  );
 
 // Questions the learner can still ask today: their own limit, or what's left
 // for the whole app if that's less.
@@ -52,7 +57,7 @@ export const getIris = async (req, res) => {
   const userId = req.user.id;
   const [messages, lesson, usage] = await Promise.all([
     getMessages(userId, language),
-    findLesson(userId, language, lessonId),
+    findLesson(req.user, language, lessonId),
     getUsage(userId, quotaDay()),
   ]);
   res.json({
@@ -76,7 +81,7 @@ export const sendMessage = async (req, res) => {
   // happens between reserving and sending it.
   const [history, lesson] = await Promise.all([
     getMessages(userId, language),
-    findLesson(userId, language, lessonId),
+    findLesson(req.user, language, lessonId),
   ]);
 
   try {
@@ -100,6 +105,7 @@ export const sendMessage = async (req, res) => {
   try {
     answer = await askIris({
       language,
+      baseLanguage: req.user.baseLanguage,
       lesson,
       history: history.map(({ role, text: said }) => ({ role, text: said })),
       text,

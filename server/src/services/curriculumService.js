@@ -45,20 +45,23 @@ export const getNode = (id) => nodes[nodeIndex.get(id)];
 
 export const getNodeOrder = () => nodes.map((node) => node.id);
 
-const toCard = (item, language) => ({
+// `preferred` is the language the learner chose to learn from
+// (users.base_language): the meaning is in it, or in the other one when it's
+// the language being learned (baseLanguageFor).
+const toCard = (item, language, preferred) => ({
   term: item[language],
-  meaning: item[baseLanguageFor(language)],
+  meaning: item[baseLanguageFor(language, preferred)],
   hint: READING[language] ? item[READING[language]] : undefined,
 });
 
-export const getNodeCards = (node, language) =>
-  node.items.map((item) => toCard(item, language));
+export const getNodeCards = (node, language, preferred) =>
+  node.items.map((item) => toCard(item, language, preferred));
 
 // Every word of the node's level, used as wrong-answer options.
-export const getLevelCards = (levelId, language) =>
+export const getLevelCards = (levelId, language, preferred) =>
   nodes
     .filter((node) => node.level === levelId && node.type === "lesson")
-    .flatMap((node) => getNodeCards(node, language));
+    .flatMap((node) => getNodeCards(node, language, preferred));
 
 // Sequential unlocking: everything up to and including the first incomplete
 // node is playable, the rest is locked.

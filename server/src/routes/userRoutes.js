@@ -1,8 +1,14 @@
 import express from "express";
-import { setLanguage, deleteAccount, listBadges } from "../controllers/userController.js";
+import {
+  setLanguage,
+  updateProfile,
+  deleteAccount,
+  listBadges,
+} from "../controllers/userController.js";
 import authMiddleware from "../middleware/auth.js";
 import {
   languageBodyValidator,
+  updateProfileValidators,
   deleteAccountValidators,
 } from "../middleware/validators.js";
 import { validate } from "../middleware/validate.js";
@@ -14,6 +20,7 @@ router.use(authMiddleware);
 
 router.get("/me/badges", listBadges);
 router.put("/language", languageBodyValidator, validate, setLanguage);
+router.patch("/me", updateProfileValidators, validate, updateProfile);
 router.delete(
   "/me",
   deleteAccountLimiter,

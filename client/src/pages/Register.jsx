@@ -2,14 +2,19 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
 import { AuthShell, GoogleButton, PasswordInput, PasswordRules } from "../components/AuthShell";
+import BaseLanguagePicker from "../components/BaseLanguagePicker";
 import { errorMessage } from "../lib/utils";
 import { meetsPasswordRules } from "../lib/passwordRules";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
 
+// A first guess for "I speak": the browser's language, if it's Spanish.
+const browserBase = () => (navigator.language?.toLowerCase().startsWith("es") ? "es" : "en");
+
 function Register() {
   const { register } = useAuth();
   const [form, setForm] = useState({ username: "", email: "", password: "" });
+  const [baseLanguage, setBaseLanguage] = useState(browserBase);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +34,9 @@ function Register() {
     setError("");
     setSubmitting(true);
     try {
-      setSent(await register(form.username.trim(), form.email.trim(), form.password));
+      setSent(
+        await register(form.username.trim(), form.email.trim(), form.password, baseLanguage),
+      );
     } catch (err) {
       setError(errorMessage(err, "Couldn't reach the server. Try again."));
     } finally {
@@ -111,6 +118,7 @@ function Register() {
           />
           <PasswordRules id="password-rules" password={form.password} />
         </div>
+        <BaseLanguagePicker className="field" value={baseLanguage} onChange={setBaseLanguage} />
         <button
           className="btn btn-primary btn-block"
           type="submit"

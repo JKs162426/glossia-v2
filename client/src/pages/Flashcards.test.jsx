@@ -10,7 +10,9 @@ let responses = {};
 vi.mock("../hooks/useApi", () => ({
   useApi: (path) => ({ loading: false, error: null, data: responses[path] }),
 }));
-vi.mock("../context/language-context", () => ({ useLanguage: () => ({ targetLanguage: "es" }) }));
+vi.mock("../context/language-context", () => ({
+  useLanguage: () => ({ targetLanguage: "es", baseLanguage: "en" }),
+}));
 vi.mock("../services/api", () => ({ default: { post: vi.fn() } }));
 
 const animals = {

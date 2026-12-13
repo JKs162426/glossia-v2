@@ -115,6 +115,7 @@ describe("POST /api/auth/verify-email", () => {
       username: user.username,
       email: user.email,
       target_language: "es",
+      base_language: "en",
       has_password: true,
     });
     const cookie = setCookie(res, AUTH_COOKIE);

@@ -16,8 +16,12 @@ the first load can take up to a minute while the server wakes up.
 - **Learning path** — A1 and A2 units with lessons that unlock in order
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
-- **Iris**, an AI tutor (Google Gemini) for beginners. She explains in English,
-  or in Spanish to learners of English, in at most 80 words. "Ask Iris about
+- **Learn from English or Spanish** ("I speak"): lesson and flashcard
+  meanings, and Iris's explanations, are in the language the learner picks on
+  sign-up, on the Account page or in the sidebar. While they learn that same
+  language, the other one is used.
+- **Iris**, an AI tutor (Google Gemini) for beginners. She explains in the
+  learner's "I speak" language, in at most 80 words. "Ask Iris about
   these words", at the end of a lesson, opens her with that lesson's words.
   Each answer can suggest one word to hear and save to the favorites. She
   replaced the translator (`/translator` now opens `/iris`). Without
@@ -342,10 +346,20 @@ e2e/                   End-to-end tests (Playwright)
    when two requests finish at once. Speed Run is timed by the database, from
    when the lesson was opened; Night Owl uses the hour in `X-Time-Zone`.
    `GET /api/users/me/badges` lists every badge with its `earnedAt`.
-6. The dashboard reads it back in one call: `GET /api/stats/overview`, which
+6. **Meanings are in the learner's base language** (`users.base_language`,
+   `en` or `es`, set with `PATCH /api/users/me` `{ baseLanguage }`). The
+   session check reads it, and `baseLanguageFor(target, preferred)` in
+   `config/languages.js` picks the one in effect: the choice, or the other
+   one while learning it. Lessons take the meaning from `curriculum.js`.
+   Topic decks and the review deck store each card with an English
+   reference (Spanish for the English decks), so a Spanish meaning is the
+   Spanish deck's card with the same reference (`SPANISH_MEANING` in
+   `models/categoryModel.js`); a content test checks every card has one.
+   Favorites keep the meaning they were saved with.
+7. The dashboard reads it back in one call: `GET /api/stats/overview`, which
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
-7. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
+8. Lesson loads in its own file (`React.lazy` in `App.jsx`), fetched in the
    background soon after the app starts. The list of decks is
    kept for the rest of the visit (`useApi(path, { cache: true })`); a deck's
    cards aren't, because they carry the learner's own review dates.

@@ -40,18 +40,19 @@ export const MAX_WORD_LENGTH = 80;
 export const isIrisEnabled = () => Boolean(config.gemini.apiKey);
 
 // The lesson Iris talks about: its title and words, as the learner saw them.
-export const lessonContext = (node, language) =>
+export const lessonContext = (node, language, preferred) =>
   node
     ? {
         id: node.id,
         title: node.title,
-        words: getNodeCards(node, language).slice(0, MAX_CONTEXT_WORDS),
+        words: getNodeCards(node, language, preferred).slice(0, MAX_CONTEXT_WORDS),
       }
     : null;
 
-export function buildSystemPrompt(language) {
+// `preferred`: the language the learner chose to learn from.
+export function buildSystemPrompt(language, preferred) {
   const target = NAMES[language];
-  const base = NAMES[baseLanguageFor(language)];
+  const base = NAMES[baseLanguageFor(language, preferred)];
   const reading = READING[language];
   return [
     `You are Iris, the friendly language tutor of Glossia, a language-learning app.`,
@@ -194,8 +195,8 @@ const getClient = () => {
   return client;
 };
 
-export function buildRequest({ language, lesson, history, text }) {
-  const instructions = [{ text: buildSystemPrompt(language) }];
+export function buildRequest({ language, baseLanguage, lesson, history, text }) {
+  const instructions = [{ text: buildSystemPrompt(language, baseLanguage) }];
   if (lesson) instructions.push({ text: lessonContextPart(lesson) });
   return {
     model: config.gemini.model,
@@ -224,12 +225,12 @@ export function buildRequest({ language, lesson, history, text }) {
 
 // Asks Gemini once. `history` is the conversation so far, oldest first, as
 // [{ role: "user" | "model", text }]; `text` is the learner's new message.
-export async function askIris({ language, lesson, history, text }) {
+export async function askIris({ language, baseLanguage, lesson, history, text }) {
   let sent = false;
   let response;
   try {
     if (!isIrisEnabled()) throw new IrisError(503, "Iris isn't available yet.", { sent: false });
-    const request = buildRequest({ language, lesson, history, text });
+    const request = buildRequest({ language, baseLanguage, lesson, history, text });
     const models = getClient().models;
     sent = true; // from here on, the request may reach Google
     response = await models.generateContent(request);

@@ -1,14 +1,17 @@
 import { useState } from "react";
 import api, { API_URL } from "../services/api";
 import { useAuth } from "../context/auth-context";
+import { useLanguage } from "../context/language-context";
 import { PasswordInput } from "../components/AuthShell";
 import { BadgeShelf } from "../components/Badge";
+import BaseLanguagePicker from "../components/BaseLanguagePicker";
 import { errorMessage } from "../lib/utils";
 import { reloadAt } from "../lib/navigation";
 import "./Account.css";
 
 function Account() {
   const { user } = useAuth();
+  const { targetLanguage, shownBase, changeBaseLanguage } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -59,6 +62,18 @@ function Account() {
             {user.has_password ? "Signs in with email and password" : "Signs in with Google"}
           </p>
         </div>
+      </section>
+
+      <section className="card account-learning" aria-labelledby="learning-title">
+        <h2 id="learning-title">Learning</h2>
+        <p className="account-hint">
+          Meanings in lessons and flashcards, and Iris's explanations, are in this language.
+        </p>
+        <BaseLanguagePicker
+          value={shownBase}
+          onChange={changeBaseLanguage}
+          learning={targetLanguage}
+        />
       </section>
 
       <BadgeShelf headingLevel={2} />

@@ -81,6 +81,7 @@ describe("publicUser", () => {
       username: "ana",
       email: "ana@example.com",
       target_language: "es",
+      base_language: "en",
       has_password: true,
     });
   });

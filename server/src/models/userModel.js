@@ -4,7 +4,7 @@ import pool from "../config/db.js";
 // has_password tells the client whether deleting the account asks for the
 // password or for a fresh Google sign-in.
 const PUBLIC_FIELDS =
-  "id, username, email, target_language, created_at, token_version, " +
+  "id, username, email, target_language, base_language, created_at, token_version, " +
   "password IS NOT NULL AS has_password";
 
 // password is NULL for accounts created through Google sign-in.
@@ -36,7 +36,7 @@ export const findUserById = async (id) => {
 // exist, and is the token's version the current one?
 export const findSessionUser = async (id) => {
   const [rows] = await pool.query(
-    "SELECT id, username, token_version FROM users WHERE id = ?",
+    "SELECT id, username, token_version, base_language FROM users WHERE id = ?",
     [id],
   );
   return rows[0];
@@ -74,4 +74,8 @@ export const updateTargetLanguage = async (userId, language) => {
     language,
     userId,
   ]);
+};
+
+export const updateBaseLanguage = async (userId, baseLanguage) => {
+  await pool.query("UPDATE users SET base_language = ? WHERE id = ?", [baseLanguage, userId]);
 };

@@ -13,7 +13,9 @@ const deck = {
 vi.mock("../hooks/useApi", () => ({
   useApi: () => ({ loading: false, error: null, data: deck }),
 }));
-vi.mock("../context/language-context", () => ({ useLanguage: () => ({ targetLanguage: "es" }) }));
+vi.mock("../context/language-context", () => ({
+  useLanguage: () => ({ targetLanguage: "es", baseLanguage: "en" }),
+}));
 vi.mock("../services/api", () => ({ default: { post: vi.fn() } }));
 
 const renderDeck = () =>

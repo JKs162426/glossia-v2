@@ -24,7 +24,16 @@ export const readSession = async (req) => {
 
   // signedInAt (seconds): tokens are only issued at sign-in, so it's when
   // the user last proved who they are.
-  return { user: { id: user.id, username: user.username, signedInAt: payload.iat } };
+  // baseLanguage: the language the learner chose to learn from (see
+  // baseLanguageFor), read here so every request has it without a query.
+  return {
+    user: {
+      id: user.id,
+      username: user.username,
+      baseLanguage: user.base_language,
+      signedInAt: payload.iat,
+    },
+  };
 };
 
 const authMiddleware = async (req, res, next) => {

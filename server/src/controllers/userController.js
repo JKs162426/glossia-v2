@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import {
   updateTargetLanguage,
+  updateBaseLanguage,
   findUserById,
   findPasswordHash,
   deleteUser,
@@ -14,6 +15,14 @@ const GOOGLE_REAUTH_SECONDS = 10 * 60;
 
 export const setLanguage = async (req, res) => {
   await updateTargetLanguage(req.user.id, req.body.language);
+  const user = await findUserById(req.user.id);
+  res.json({ user: publicUser(user) });
+};
+
+// The profile settings a learner can change. For now, the language they
+// learn from.
+export const updateProfile = async (req, res) => {
+  await updateBaseLanguage(req.user.id, req.body.baseLanguage);
   const user = await findUserById(req.user.id);
   res.json({ user: publicUser(user) });
 };
