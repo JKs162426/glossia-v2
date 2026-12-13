@@ -1,5 +1,21 @@
 import pool from "../config/db.js";
 
+// category_words keeps each card as `translation` (the term, in the language
+// learned) and `word` (its reference): English, or Spanish in the English
+// decks. Every deck has the same cards in every language, so a card's
+// Spanish meaning is the Spanish deck's term with the same English reference.
+//
+// SPANISH_MEANING joins it as `es` onto a card row `w`; the leading `?` turns
+// it on (true) or off (false). The card's meaning is then
+// COALESCE(es.translation, w.word).
+export const SPANISH_MEANING = `LEFT JOIN category_words es
+  ON ? AND es.language = 'es' AND es.category_id = w.category_id AND es.word = w.word`;
+
+// Whether meanings come from the Spanish deck: learning from Spanish, any
+// language but English (the English decks' reference is already Spanish).
+// `base` is the base language in effect (baseLanguageFor).
+export const meaningsFromSpanish = (language, base) => base === "es" && language !== "en";
+
 // word_count lets the UI hide/disable decks that don't exist in a language.
 export const getAllCategories = async (language) => {
   const [rows] = await pool.query(
@@ -21,18 +37,20 @@ export const getCategoryById = async (id) => {
   return rows[0];
 };
 
-// The deck's words with the learner's review date for each (null: never
-// reviewed on a flashcard).
-export const getWordsByCategory = async (categoryId, language, userId) => {
+// The deck's cards ({ id, term, meaning }) with the learner's review date
+// for each (null: never reviewed on a flashcard). `base` is the base
+// language in effect: the meanings are in it.
+export const getWordsByCategory = async (categoryId, language, userId, base) => {
   const [rows] = await pool.query(
-    `SELECT w.id, w.word, w.translation, w.language,
+    `SELECT w.id, w.translation AS term, COALESCE(es.translation, w.word) AS meaning,
             DATE_FORMAT(p.next_review_date, '%Y-%m-%d') AS next_review_date
      FROM category_words w
+     ${SPANISH_MEANING}
      LEFT JOIN flashcard_progress p
        ON p.user_id = ? AND p.language = w.language AND p.word = w.translation
      WHERE w.category_id = ? AND w.language = ?
      ORDER BY w.id`,
-    [userId, categoryId, language],
+    [meaningsFromSpanish(language, base), userId, categoryId, language],
   );
   return rows;
 };

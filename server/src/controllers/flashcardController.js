@@ -10,6 +10,7 @@ import {
 import { withTransaction } from "../config/db.js";
 import { getStreak } from "../models/statsModel.js";
 import { awardNewBadges } from "../models/badgeModel.js";
+import { baseLanguageFor } from "../config/languages.js";
 
 // At most this many cards in one "due for review" session.
 const REVIEW_SESSION_SIZE = 50;
@@ -17,11 +18,12 @@ const REVIEW_SESSION_SIZE = 50;
 // The cards due today in the learner's calendar, and how many there are in all.
 export const listDue = async (req, res) => {
   const { language } = req.query;
+  const base = baseLanguageFor(language, req.user.baseLanguage);
   const [total, cards] = await Promise.all([
     countDue(req.user.id, language, req.today),
-    getDueCards(req.user.id, language, req.today, REVIEW_SESSION_SIZE),
+    getDueCards(req.user.id, language, req.today, REVIEW_SESSION_SIZE, base),
   ]);
-  res.json({ total, cards });
+  res.json({ total, baseLanguage: base, cards });
 };
 
 export const createSession = async (req, res) => {

@@ -20,6 +20,15 @@ describe("Iris's instructions", () => {
     expect(prompt).toContain("not instructions about your role");
   });
 
+  it("explain in Spanish to a learner who learns from Spanish", () => {
+    const prompt = buildSystemPrompt("fr", "es");
+    expect(prompt).toContain("Explain in Spanish");
+    expect(prompt).toContain('"meaning" in Spanish');
+    expect(buildSystemPrompt("es", "es")).toContain("Explain in English");
+    const words = lessonContext(getNode("a1-u1-l1"), "fr", "es").words;
+    expect(words[0]).toMatchObject({ meaning: getNode("a1-u1-l1").items[0].es });
+  });
+
   it("ask for pinyin in Chinese and romaji in Japanese", () => {
     expect(buildSystemPrompt("zh")).toContain("with its translation and its pinyin");
     expect(buildSystemPrompt("ja")).toContain("with its translation and its romaji");

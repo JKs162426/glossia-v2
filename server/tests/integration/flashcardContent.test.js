@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import pool from "../../src/config/db.js";
 import { LANGUAGE_CODES } from "../../src/config/languages.js";
+import { SPANISH_MEANING } from "../../src/models/categoryModel.js";
 
 // The A1 decks seeded by migrations 000, 002 and 007.
 
@@ -58,5 +59,19 @@ describe("A1 flashcard content", () => {
         "INSERT INTO category_words (category_id, language, word, translation) VALUES (5, 'es', 'dog', 'Can')",
       ),
     ).rejects.toMatchObject({ code: "ER_DUP_ENTRY" });
+  });
+});
+
+describe("Spanish meanings for Spanish speakers", () => {
+  // A Spanish speaker's meaning of a card is the Spanish deck's card with the
+  // same English reference (categoryModel.js). Every card must have one.
+  it("finds one for every card in every language but English and Spanish", async () => {
+    const [rows] = await pool.query(
+      `SELECT w.language, w.translation AS term FROM category_words w
+       ${SPANISH_MEANING}
+       WHERE w.language NOT IN ('en', 'es') AND es.id IS NULL`,
+      [true],
+    );
+    expect(rows).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { body, param, query } from "express-validator";
-import { LANGUAGE_CODES } from "../config/languages.js";
+import { BASE_LANGUAGES, LANGUAGE_CODES } from "../config/languages.js";
 import { QUALITIES } from "../services/spacedRepetition.js";
 import { getNode } from "../services/curriculumService.js";
 
@@ -16,6 +16,10 @@ const email = () =>
 
 const languageIn = (field) =>
   field.isIn(LANGUAGE_CODES).withMessage("Unsupported language");
+
+// "I speak": the language lessons and flashcards are explained in.
+const baseLanguage = () =>
+  body("baseLanguage").isIn(BASE_LANGUAGES).withMessage("You can learn from English or Spanish");
 
 // The rules for a password someone chooses (registering or resetting it).
 const newPassword = () =>
@@ -44,6 +48,7 @@ export const registerValidators = [
     .withMessage("Username can only contain letters, numbers and underscores"),
   email(),
   newPassword(),
+  baseLanguage().optional(),
 ];
 
 export const forgotPasswordValidators = [email()];
@@ -89,7 +94,9 @@ export const deleteAccountValidators = [
     .withMessage("Invalid password"),
 ];
 
-export const languageBodyValidator =[languageIn(body("language"))];
+export const languageBodyValidator = [languageIn(body("language"))];
+
+export const updateProfileValidators = [baseLanguage()];
 
 export const languageQueryValidator = [languageIn(query("language"))];
 

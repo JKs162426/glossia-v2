@@ -75,7 +75,7 @@ const sendConfirmation = async ({ email, username, token }) => {
 // A new email gets a link to confirm it; the account is created when it's
 // opened (confirmSignup). An email with an account gets a "someone tried to
 // sign up" message instead, and no account or sign-up is made.
-const startSignup = async ({ username, email, password }) => {
+const startSignup = async ({ username, email, password, baseLanguage }) => {
   const user = await findUserByEmail(email);
   if (user) {
     await sendMail(
@@ -90,7 +90,7 @@ const startSignup = async ({ username, email, password }) => {
     return;
   }
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  const token = await createPendingSignup({ username, email, passwordHash });
+  const token = await createPendingSignup({ username, email, passwordHash, baseLanguage });
   await sendConfirmation({ email, username, token });
 };
 
@@ -98,13 +98,13 @@ const startSignup = async ({ username, email, password }) => {
 // email happens after the answer, so neither its content nor its timing
 // says whether the email has an account.
 export const register = async (req, res) => {
-  const { username, email, password } = req.body;
+  const { username, email, password, baseLanguage = "en" } = req.body;
   if (await usernameExists(username)) {
     return res.status(409).json({ message: "Username already taken" });
   }
 
   res.status(202).json({ message: SIGNUP_MESSAGE });
-  await afterAnswer("Sign-up", () => startSignup({ username, email, password }));
+  await afterAnswer("Sign-up", () => startSignup({ username, email, password, baseLanguage }));
 };
 
 // Opens the account of the emailed link and signs the learner in.

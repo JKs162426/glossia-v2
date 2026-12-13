@@ -170,7 +170,11 @@ describe("GET /api/flashcards/due", () => {
     await saveSession(user, { categoryId: ANIMALS, results: [{ word: "Perro", quality: 0 }] });
     await travel(user, 1);
 
-    expect((await getDue(await createTestUser())).body).toEqual({ total: 0, cards: [] });
+    expect((await getDue(await createTestUser())).body).toEqual({
+      total: 0,
+      baseLanguage: "en",
+      cards: [],
+    });
     const french = await request(app)
       .get("/api/flashcards/due?language=fr")
       .set("Cookie", user.cookie);

@@ -5,10 +5,11 @@ import {
   findCurrentNode,
   getLevelCards,
   getNode,
+  getNodeCards,
   getNodeOrder,
   nextNodeAfter,
 } from "../../src/services/curriculumService.js";
-import { LANGUAGE_CODES } from "../../src/config/languages.js";
+import { LANGUAGE_CODES, baseLanguageFor } from "../../src/config/languages.js";
 
 const order = getNodeOrder();
 const a1 = order.filter((id) => id.startsWith("a1-"));
@@ -134,5 +135,29 @@ describe("curriculum content", () => {
       const cards = getLevelCards(level, "ja");
       expect(cards.every((c) => c.term && c.hint && /^[\x20-\x7e…āīūēō]+$/.test(c.hint)), level).toBe(true);
     }
+  });
+});
+
+describe("the base language (what meanings are in)", () => {
+  it("is the learner's choice, unless it's the language being learned", () => {
+    expect(baseLanguageFor("fr", "es")).toBe("es");
+    expect(baseLanguageFor("fr", "en")).toBe("en");
+    expect(baseLanguageFor("es", "es")).toBe("en");
+    expect(baseLanguageFor("en", "en")).toBe("es");
+    expect(baseLanguageFor("en", "es")).toBe("es");
+  });
+
+  it("is English without a choice, or Spanish for learners of English", () => {
+    expect(baseLanguageFor("ja")).toBe("en");
+    expect(baseLanguageFor("en")).toBe("es");
+  });
+
+  it("gives lesson cards their meaning in it", () => {
+    const node = getNode("a1-u1-l1");
+    const [first] = node.items;
+    expect(getNodeCards(node, "fr", "es")[0]).toMatchObject({ term: first.fr, meaning: first.es });
+    expect(getNodeCards(node, "fr", "en")[0]).toMatchObject({ term: first.fr, meaning: first.en });
+    expect(getNodeCards(node, "es", "es")[0]).toMatchObject({ term: first.es, meaning: first.en });
+    expect(getLevelCards("A1", "de", "es").every((card) => card.meaning)).toBe(true);
   });
 });

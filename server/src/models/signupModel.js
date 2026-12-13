@@ -10,13 +10,19 @@ const newToken = () => crypto.randomBytes(32).toString("base64url");
 // Saves a sign-up until its email is confirmed and returns the token for the
 // link; the database only keeps its hash. Expired sign-ups are cleared on the
 // way.
-export const createPendingSignup = async ({ username, email, passwordHash }) => {
+export const createPendingSignup = async ({
+  username,
+  email,
+  passwordHash,
+  baseLanguage = "en",
+}) => {
   const token = newToken();
   await pool.query("DELETE FROM pending_signups WHERE expires_at < NOW()");
   await pool.query(
-    `INSERT INTO pending_signups (email, username, password_hash, token_hash, expires_at)
-     VALUES (?, ?, ?, ?, NOW() + INTERVAL ? HOUR)`,
-    [email, username, passwordHash, hashToken(token), SIGNUP_TTL_HOURS],
+    `INSERT INTO pending_signups
+       (email, username, password_hash, base_language, token_hash, expires_at)
+     VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL ? HOUR)`,
+    [email, username, passwordHash, baseLanguage, hashToken(token), SIGNUP_TTL_HOURS],
   );
   return token;
 };
@@ -62,7 +68,8 @@ export const confirmSignup = (token) =>
     // opened at once (or one link twice) wait for each other instead of
     // deadlocking, and the second sees what the first did.
     const [signups] = await conn.query(
-      `SELECT id, email, username, password_hash, token_hash, expires_at > NOW() AS live
+      `SELECT id, email, username, password_hash, base_language, token_hash,
+              expires_at > NOW() AS live
        FROM pending_signups WHERE email = ? ORDER BY id FOR UPDATE`,
       [found.email],
     );
@@ -80,8 +87,8 @@ export const confirmSignup = (token) =>
     let userId;
     try {
       const [result] = await conn.query(
-        "INSERT INTO users (username, email, password) VALUES (?, ?, ?)",
-        [signup.username, signup.email, signup.password_hash],
+        "INSERT INTO users (username, email, password, base_language) VALUES (?, ?, ?, ?)",
+        [signup.username, signup.email, signup.password_hash, signup.base_language],
       );
       userId = result.insertId;
     } catch (err) {
