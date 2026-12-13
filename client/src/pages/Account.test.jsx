@@ -5,8 +5,14 @@ import Account from "./Account";
 const auth = vi.hoisted(() => ({ user: null }));
 const api = vi.hoisted(() => ({ delete: vi.fn() }));
 const navigation = vi.hoisted(() => ({ reloadAt: vi.fn() }));
+const language = vi.hoisted(() => ({
+  targetLanguage: "fr",
+  shownBase: "en",
+  changeBaseLanguage: vi.fn(),
+}));
 
 vi.mock("../context/auth-context", () => ({ useAuth: () => auth }));
+vi.mock("../context/language-context", () => ({ useLanguage: () => language }));
 vi.mock("../services/api", () => ({ default: api, API_URL: "/api" }));
 vi.mock("../lib/navigation", () => navigation);
 // The badge shelf has its own tests (Badge.test.jsx).
@@ -31,6 +37,28 @@ const rejectWith = (status, data) =>
 beforeEach(() => {
   navigation.reloadAt.mockReset();
   api.delete.mockReset();
+  language.changeBaseLanguage.mockReset();
+  Object.assign(language, { targetLanguage: "fr", shownBase: "en" });
+});
+
+describe("Account: the language meanings are in", () => {
+  it("shows the current one and changes it", () => {
+    renderAccount(passwordUser);
+
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Español" }));
+
+    expect(language.changeBaseLanguage).toHaveBeenCalledWith("es");
+  });
+
+  it("can't be the language being learned, and says so", () => {
+    Object.assign(language, { targetLanguage: "es", shownBase: "en" });
+    renderAccount(passwordUser);
+
+    expect(screen.getByRole("radio", { name: "Español" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    expect(screen.getByText("Meanings are in English while you learn Spanish.")).toBeInTheDocument();
+  });
 });
 
 describe("Account: delete account", () => {

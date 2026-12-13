@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import api from "../services/api";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
-import { baseLanguageFor, getLanguage } from "../lib/languages";
+import { getLanguage } from "../lib/languages";
 import { getAutoPlay, setAutoPlay, speak } from "../lib/speech";
 import { shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
@@ -35,7 +35,7 @@ const defaultMode = (cards) =>
   MODES.find((mode) => mode.id !== "all" && mode.pick(cards).length > 0)?.id ?? "all";
 
 // Normalizes the deck sources to { id, term, meaning }:
-// term = language being learned, meaning = reference language.
+// term = language being learned, meaning = the learner's base language.
 // `session` is what the server needs to know which deck a session was.
 const toDeck = (deckId, data) => {
   if (deckId === "favorites") {
@@ -61,8 +61,9 @@ const toDeck = (deckId, data) => {
 // `ordered` keeps the cards in the order given (new words in deck order, the
 // review deck most urgent first) instead of shuffling them.
 function DeckSession({ deck, language, ordered = false }) {
+  const { baseLanguage } = useLanguage();
   const target = getLanguage(language);
-  const base = getLanguage(baseLanguageFor(language));
+  const base = getLanguage(baseLanguage);
   const arrange = ordered ? (list) => list : shuffle;
 
   const [cards, setCards] = useState(() => arrange(deck.cards));
@@ -376,7 +377,14 @@ const EMPTY = {
   }),
 };
 
+// The server puts the meanings in the learner's base language, so changing it
+// loads the deck again (a fresh page, as when the target language changes).
 function Flashcards() {
+  const { baseLanguage } = useLanguage();
+  return <FlashcardsPage key={baseLanguage} />;
+}
+
+function FlashcardsPage() {
   const { deckId } = useParams();
   const { targetLanguage } = useLanguage();
   // Not cached: every deck carries the learner's own review schedule now.

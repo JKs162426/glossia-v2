@@ -17,5 +17,15 @@ export const DEFAULT_LANGUAGE = "es";
 export const getLanguage = (code) =>
   LANGUAGES.find((l) => l.code === code) || LANGUAGES[1];
 
-// Explanations are in English unless English is what's being learned.
-export const baseLanguageFor = (target) => (target === "en" ? "es" : "en");
+// Languages a learner can learn from ("I speak"), each named in itself.
+export const BASE_LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "es", label: "Español" },
+];
+
+// The language meanings are in: the learner's choice, unless that's the
+// language they're learning, then the other one. Same rule as the server.
+export const baseLanguageFor = (target, preferred = "en") =>
+  preferred === target
+    ? BASE_LANGUAGES.find((l) => l.code !== target).code
+    : preferred;

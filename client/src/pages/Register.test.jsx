@@ -35,7 +35,7 @@ describe("Register", () => {
     expect(status).toHaveTextContent("Check your email");
     expect(status).toHaveTextContent("We sent it to ana@example.com");
     expect(status).toHaveTextContent("24 hours");
-    expect(auth.register).toHaveBeenCalledWith("ana_92", "ana@example.com", "Password123");
+    expect(auth.register).toHaveBeenCalledWith("ana_92", "ana@example.com", "Password123", "en");
     expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
   });
 

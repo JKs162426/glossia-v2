@@ -1,0 +1,55 @@
+import { test, expect } from "../fixtures.js";
+
+// "I speak": the language flashcard and lesson meanings are in.
+
+test("a learner of French switches the meanings to Spanish and back", async ({ page, user }) => {
+  const card = page.getByRole("button", { name: /Press space to reveal|^Answer:/ });
+  const iSpeak = page.getByRole("group", { name: "I speak" });
+
+  await page.goto("/flashcards");
+  await page.getByRole("button", { name: /change the language you're learning/ }).click();
+  await page.getByRole("option", { name: "French" }).click();
+
+  await test.step("the Greetings deck starts with Salut, meaning Hello", async () => {
+    await page.getByRole("link", { name: /Greetings/ }).click();
+    // A new learner gets the new cards in deck order.
+    await expect(card).toHaveAttribute("aria-label", "Salut. Press space to reveal");
+    await page.keyboard.press("Space");
+    await expect(card).toHaveAttribute("aria-label", "Answer: Hello");
+  });
+
+  await test.step("in Spanish, the same card means Hola", async () => {
+    await iSpeak.getByRole("radio", { name: "Español" }).check();
+    await expect(card).toHaveAttribute("aria-label", "Salut. Press space to reveal");
+    await page.keyboard.press("Space");
+    await expect(card).toHaveAttribute("aria-label", "Answer: Hola");
+    await expect(page.locator(".flashcard-face .badge", { hasText: "Spanish" })).toBeVisible();
+  });
+
+  await test.step("the choice is kept: Account shows it, and English brings Hello back", async () => {
+    await page.goto("/account");
+    // The Account page's own picker (the sidebar has one too).
+    const onAccount = page.locator(".account").getByRole("group", { name: "I speak" });
+    await expect(onAccount.getByRole("radio", { name: "Español" })).toBeChecked();
+    // Saved before leaving the page.
+    const saved = page.waitForResponse((r) => r.url().endsWith("/api/users/me") && r.ok());
+    await onAccount.getByRole("radio", { name: "English" }).check();
+    await saved;
+
+    await page.goto("/flashcards");
+    await page.getByRole("link", { name: /Greetings/ }).click();
+    await expect(card).toHaveAttribute("aria-label", "Salut. Press space to reveal");
+    await page.keyboard.press("Space");
+    await expect(card).toHaveAttribute("aria-label", "Answer: Hello");
+  });
+});
+
+test("Spanish can't be the base while learning Spanish", async ({ page, user }) => {
+  // New accounts learn Spanish.
+  await page.goto("/account");
+  const iSpeak = page.locator(".account").getByRole("group", { name: "I speak" });
+
+  await expect(iSpeak.getByRole("radio", { name: "English" })).toBeChecked();
+  await expect(iSpeak.getByRole("radio", { name: "Español" })).toBeDisabled();
+  await expect(iSpeak.getByText("Meanings are in English while you learn Spanish.")).toBeVisible();
+});

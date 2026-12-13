@@ -30,6 +30,10 @@
   color: var(--text-muted);
 }
 
+.sidebar-base {
+  margin-top: 14px;
+}
+
 .sidebar-label {
   display: block;
   font-size: 11px;

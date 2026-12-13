@@ -1,0 +1,97 @@
+.base-picker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.base-picker-label {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.base-picker-options {
+  display: inline-flex;
+  /* As wide as its two options, also inside a column (the sign-up form). */
+  align-self: flex-start;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--bg-secondary);
+}
+
+.base-picker-option {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+/* The radio stays in the page for keyboards and screen readers; the label is
+   what's drawn. */
+.base-picker-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.base-picker-option:hover {
+  color: var(--text-primary);
+}
+
+.base-picker-option.active {
+  color: var(--accent-cyan);
+  background-color: var(--accent-cyan-soft);
+}
+
+.base-picker-option:has(input:disabled) {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.base-picker-option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.base-picker-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* In the sidebar, under "Learning": the label looks like the sidebar's. */
+.base-picker.compact .base-picker-label {
+  margin-bottom: 0;
+  padding: 0 8px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+}
+
+.base-picker.compact .base-picker-options {
+  display: flex;
+  margin: 0 8px;
+}
+
+.base-picker.compact .base-picker-option {
+  flex: 1;
+  text-align: center;
+}
+
+.base-picker.compact .base-picker-note {
+  padding: 0 8px;
+}

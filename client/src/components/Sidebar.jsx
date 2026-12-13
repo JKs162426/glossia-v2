@@ -1,6 +1,8 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
+import { useLanguage } from "../context/language-context";
 import LanguageSelector from "./LanguageSelector";
+import BaseLanguagePicker from "./BaseLanguagePicker";
 import { Icon } from "./Icon";
 import "./Sidebar.css";
 
@@ -25,6 +27,7 @@ const activeIndex = (pathname) =>
 
 function Sidebar() {
   const { user, logout } = useAuth();
+  const { targetLanguage, shownBase, changeBaseLanguage } = useLanguage();
   const { pathname } = useLocation();
   const active = activeIndex(pathname);
   const initial = (user?.username || "?").charAt(0).toUpperCase();
@@ -58,9 +61,16 @@ function Sidebar() {
           <span className="sidebar-version">v2</span>
         </div>
 
+        {/* On phones the top bar has no room for "I speak": it's on Account. */}
         <div className="sidebar-lang">
           <span className="sidebar-label">Learning</span>
           <LanguageSelector />
+          <BaseLanguagePicker
+            className="compact sidebar-base"
+            value={shownBase}
+            onChange={changeBaseLanguage}
+            learning={targetLanguage}
+          />
         </div>
 
         <nav

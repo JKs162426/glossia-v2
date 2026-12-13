@@ -60,9 +60,17 @@
   color: #fff;
 }
 
-.danger-zone h2 {
+.danger-zone h2,
+.account-learning h2 {
   font-size: 18px;
   margin-bottom: 8px;
+}
+
+.account-hint {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 16px;
 }
 
 .danger-text {
