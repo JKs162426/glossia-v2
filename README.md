@@ -36,6 +36,9 @@ the first load can take up to a minute while the server wakes up.
   account starts once its email is confirmed with a link. Logging out ends
   the session on every device, a forgotten password is reset with a link sent
   by email, and the Account page deletes the account and all its data
+- **Profile avatar**: 12 drawings in Glossia's colors (a globe, a compass, a
+  comet…), picked on the Account page and shown there and in the menu. "Use
+  my initial" keeps the first letter of the username, the default
 - **Animations with a purpose**: unlocking the next lesson, right and wrong
   answers, rewards and the streak. All of them stop with the system's
   "reduce motion" setting.
@@ -259,8 +262,8 @@ Every push and pull request runs three jobs on GitHub Actions
 client/                React app (Vite)
   src/pages/           One component per screen (Home, Learn, Lesson, …)
   src/components/      Shared UI: Sidebar, Icon (own SVG set), AuthShell…
-  src/lib/             Pure logic: exercises, languages, icons, speech,
-                       path celebrations, streak memory
+  src/lib/             Pure logic: exercises, languages, icons, avatars,
+                       speech, path celebrations, streak memory
   src/hooks/           useApi (GET a path, optionally kept for the visit),
                        useCountUp (animated numbers)
   src/test/setup.js    Test setup (DOM matchers)
@@ -356,6 +359,9 @@ e2e/                   End-to-end tests (Playwright)
    Spanish deck's card with the same reference (`SPANISH_MEANING` in
    `models/categoryModel.js`); a content test checks every card has one.
    Favorites keep the meaning they were saved with.
+   The avatar is saved the same way (`PATCH /api/users/me` `{ avatar }`, an
+   id from `config/avatars.js` or `null` for the initial) and drawn as SVG by
+   `client/src/lib/avatars.js`; a client test checks both lists match.
 7. The dashboard reads it back in one call: `GET /api/stats/overview`, which
    runs 6 queries at once, the session check included (a test keeps it there:
    each one holds one of the pool's 10 connections).
