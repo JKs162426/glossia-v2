@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Account from "./Account";
 
-const auth = vi.hoisted(() => ({ user: null }));
-const api = vi.hoisted(() => ({ delete: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: null, setUser: vi.fn() }));
+const api = vi.hoisted(() => ({ delete: vi.fn(), patch: vi.fn() }));
 const navigation = vi.hoisted(() => ({ reloadAt: vi.fn() }));
 const language = vi.hoisted(() => ({
   targetLanguage: "fr",
@@ -37,8 +37,53 @@ const rejectWith = (status, data) =>
 beforeEach(() => {
   navigation.reloadAt.mockReset();
   api.delete.mockReset();
+  api.patch.mockReset();
+  auth.setUser.mockReset();
   language.changeBaseLanguage.mockReset();
   Object.assign(language, { targetLanguage: "fr", shownBase: "en" });
+});
+
+describe("Account: avatar", () => {
+  const avatarOf = (user, patch) => {
+    const update = patch.mock.calls.length && auth.setUser.mock.calls.at(-1)[0];
+    return update ? update(user).avatar : user.avatar;
+  };
+
+  it("shows the initial until an avatar is picked, then saves the last one picked", async () => {
+    renderAccount(passwordUser);
+    api.patch.mockResolvedValue({ data: { user: { ...passwordUser, avatar: "moon" } } });
+
+    expect(screen.getByRole("radio", { name: "Use my initial" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Comet" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Moon" }));
+    expect(screen.getByRole("radio", { name: "Moon" })).toBeChecked();
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalled());
+    expect(api.patch).toHaveBeenCalledTimes(1);
+    expect(api.patch).toHaveBeenCalledWith("/users/me", { avatar: "moon" });
+    await waitFor(() => expect(avatarOf(passwordUser, api.patch)).toBe("moon"));
+  });
+
+  it("goes back to the initial", async () => {
+    renderAccount({ ...passwordUser, avatar: "sun" });
+    api.patch.mockResolvedValue({ data: { user: { ...passwordUser, avatar: null } } });
+
+    expect(screen.getByRole("radio", { name: "Sun" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Use my initial" }));
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/users/me", { avatar: null }));
+  });
+
+  it("says so when saving fails, and shows the avatar still saved", async () => {
+    renderAccount({ ...passwordUser, avatar: "sun" });
+    api.patch.mockRejectedValue(rejectWith(500, { message: "Something went wrong" }));
+
+    fireEvent.click(screen.getByRole("radio", { name: "Leaf" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(screen.getByRole("radio", { name: "Sun" })).toBeChecked();
+    expect(auth.setUser).not.toHaveBeenCalled();
+  });
 });
 
 describe("Account: the language meanings are in", () => {

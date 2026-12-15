@@ -3,6 +3,7 @@ import { useAuth } from "../context/auth-context";
 import { useLanguage } from "../context/language-context";
 import LanguageSelector from "./LanguageSelector";
 import BaseLanguagePicker from "./BaseLanguagePicker";
+import { UserAvatar } from "./Avatar";
 import { Icon } from "./Icon";
 import "./Sidebar.css";
 
@@ -30,7 +31,6 @@ function Sidebar() {
   const { targetLanguage, shownBase, changeBaseLanguage } = useLanguage();
   const { pathname } = useLocation();
   const active = activeIndex(pathname);
-  const initial = (user?.username || "?").charAt(0).toUpperCase();
 
   return (
     <>
@@ -40,9 +40,7 @@ function Sidebar() {
         <div className="mobile-topbar-actions">
           <LanguageSelector />
           <Link className="icon-btn" to="/account" aria-label="Account" title="Account">
-            <span className="avatar avatar-sm" aria-hidden="true">
-              {initial}
-            </span>
+            <UserAvatar user={user} size="sm" />
           </Link>
           <button
             className="icon-btn"
@@ -103,9 +101,7 @@ function Sidebar() {
 
         <div className="sidebar-footer">
           <Link className="sidebar-user" to="/account" title="Account">
-            <div className="avatar" aria-hidden="true">
-              {initial}
-            </div>
+            <UserAvatar user={user} />
             <div className="sidebar-user-info">
               <p className="sidebar-username">{user?.username}</p>
               <p className="sidebar-email">{user?.email}</p>
