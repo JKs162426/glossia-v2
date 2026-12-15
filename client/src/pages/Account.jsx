@@ -1,16 +1,21 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api, { API_URL } from "../services/api";
 import { useAuth } from "../context/auth-context";
 import { useLanguage } from "../context/language-context";
 import { PasswordInput } from "../components/AuthShell";
 import { BadgeShelf } from "../components/Badge";
 import BaseLanguagePicker from "../components/BaseLanguagePicker";
+import AvatarPicker from "../components/AvatarPicker";
+import { UserAvatar } from "../components/Avatar";
 import { errorMessage } from "../lib/utils";
 import { reloadAt } from "../lib/navigation";
 import "./Account.css";
 
+// How long the avatar picker waits after a pick before saving it.
+export const AVATAR_SAVE_DELAY = 300;
+
 function Account() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const { targetLanguage, shownBase, changeBaseLanguage } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
@@ -18,6 +23,34 @@ function Account() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [needsGoogle, setNeedsGoogle] = useState(false);
+  // The avatar just picked, shown at once and saved once the learner stops
+  // for a moment (arrow keys pick each avatar they pass). undefined: nothing
+  // waiting. Only the latest request's answer counts.
+  const [picked, setPicked] = useState(undefined);
+  const [avatarError, setAvatarError] = useState("");
+  const latestSave = useRef(0);
+
+  useEffect(() => {
+    if (picked === undefined) return;
+    const timer = setTimeout(async () => {
+      const request = ++latestSave.current;
+      try {
+        const res = await api.patch("/users/me", { avatar: picked });
+        if (request !== latestSave.current) return;
+        setUser((u) => (u ? { ...u, avatar: res.data.user.avatar } : u));
+      } catch (err) {
+        if (request !== latestSave.current) return;
+        setAvatarError(errorMessage(err, "Couldn't save your avatar. Try again."));
+      }
+      setPicked((p) => (p === picked ? undefined : p));
+    }, AVATAR_SAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [picked, setUser]);
+
+  const pickAvatar = (avatar) => {
+    setAvatarError("");
+    setPicked(avatar);
+  };
 
   const cancel = () => {
     setConfirming(false);
@@ -52,9 +85,7 @@ function Account() {
       </header>
 
       <section className="card account-profile" aria-label="Profile">
-        <div className="avatar avatar-lg" aria-hidden="true">
-          {user.username.charAt(0).toUpperCase()}
-        </div>
+        <UserAvatar user={user} size="lg" />
         <div className="account-profile-info">
           <p className="account-username">{user.username}</p>
           <p className="account-email">{user.email}</p>
@@ -62,6 +93,21 @@ function Account() {
             {user.has_password ? "Signs in with email and password" : "Signs in with Google"}
           </p>
         </div>
+      </section>
+
+      <section className="card account-avatar" aria-labelledby="avatar-title">
+        <h2 id="avatar-title">Avatar</h2>
+        <p className="account-hint">Shown in the menu and on this page.</p>
+        <AvatarPicker
+          value={picked !== undefined ? picked : (user.avatar ?? null)}
+          onChange={pickAvatar}
+          username={user.username}
+        />
+        {avatarError && (
+          <p className="alert alert-error account-avatar-error" role="alert">
+            {avatarError}
+          </p>
+        )}
       </section>
 
       <section className="card account-learning" aria-labelledby="learning-title">

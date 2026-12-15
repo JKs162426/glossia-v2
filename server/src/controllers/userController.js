@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import {
   updateTargetLanguage,
-  updateBaseLanguage,
+  updateProfile as saveProfile,
   findUserById,
   findPasswordHash,
   deleteUser,
@@ -19,10 +19,11 @@ export const setLanguage = async (req, res) => {
   res.json({ user: publicUser(user) });
 };
 
-// The profile settings a learner can change. For now, the language they
-// learn from.
+// The profile settings a learner can change: the language they learn from
+// and their avatar. Only the ones sent change.
 export const updateProfile = async (req, res) => {
-  await updateBaseLanguage(req.user.id, req.body.baseLanguage);
+  const { baseLanguage, avatar } = req.body;
+  await saveProfile(req.user.id, { baseLanguage, avatar });
   const user = await findUserById(req.user.id);
   res.json({ user: publicUser(user) });
 };

@@ -108,6 +108,7 @@ describe("GET /api/auth/me", () => {
       email: user.email,
       target_language: "es",
       base_language: "en",
+      avatar: null,
       has_password: true,
     });
   });
