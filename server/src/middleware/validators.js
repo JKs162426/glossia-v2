@@ -1,5 +1,6 @@
 import { body, param, query } from "express-validator";
 import { BASE_LANGUAGES, LANGUAGE_CODES } from "../config/languages.js";
+import { AVATARS } from "../config/avatars.js";
 import { QUALITIES } from "../services/spacedRepetition.js";
 import { getNode } from "../services/curriculumService.js";
 
@@ -96,7 +97,18 @@ export const deleteAccountValidators = [
 
 export const languageBodyValidator = [languageIn(body("language"))];
 
-export const updateProfileValidators = [baseLanguage()];
+// PATCH /api/users/me: each field is optional, but something must change.
+// avatar null goes back to the initial.
+export const updateProfileValidators = [
+  body()
+    .custom((profile) => profile?.baseLanguage !== undefined || profile?.avatar !== undefined)
+    .withMessage("Nothing to change"),
+  baseLanguage().optional(),
+  body("avatar")
+    .optional({ values: "undefined" })
+    .custom((avatar) => avatar === null || AVATARS.includes(avatar))
+    .withMessage("Unknown avatar"),
+];
 
 export const languageQueryValidator = [languageIn(query("language"))];
 
