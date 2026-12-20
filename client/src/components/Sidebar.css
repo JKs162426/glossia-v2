@@ -168,6 +168,12 @@
   color: var(--text-primary);
 }
 
+/* A picked avatar draws its own circle (components/Avatar.jsx). */
+.avatar.avatar-art {
+  background: none;
+  overflow: hidden;
+}
+
 .avatar {
   width: 36px;
   height: 36px;

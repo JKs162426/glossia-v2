@@ -111,3 +111,22 @@ test("the badges page fits a 390 px phone screen", async ({ page, user }) => {
 
   await expectPhoneLayout(page);
 });
+
+test("Account fits a 390 px phone screen, and the picked avatar shows in the top bar", async ({
+  page,
+  user,
+}) => {
+  await page.goto("/account");
+  const picker = page.getByRole("group", { name: "Avatar" });
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/users/me") && r.ok());
+  await picker.getByRole("radio", { name: "Moon" }).check();
+  await saved;
+
+  await expect(page.locator(".mobile-topbar .avatar svg")).toBeVisible();
+  await expectPhoneLayout(page);
+  for (const option of await picker.locator(".avatar-option").all()) {
+    const box = await option.boundingBox();
+    expect(box.height, "avatar option height").toBeGreaterThanOrEqual(MIN_TAP_SIZE);
+    expect(box.width, "avatar option width").toBeGreaterThanOrEqual(MIN_TAP_SIZE);
+  }
+});

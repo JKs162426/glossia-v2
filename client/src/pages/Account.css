@@ -61,7 +61,8 @@
 }
 
 .danger-zone h2,
-.account-learning h2 {
+.account-learning h2,
+.account-avatar h2 {
   font-size: 18px;
   margin-bottom: 8px;
 }
@@ -116,4 +117,8 @@
   .danger-actions .btn {
     width: 100%;
   }
+}
+
+.account-avatar-error {
+  margin-top: 16px;
 }

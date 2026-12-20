@@ -4,7 +4,7 @@ import pool from "../config/db.js";
 // has_password tells the client whether deleting the account asks for the
 // password or for a fresh Google sign-in.
 const PUBLIC_FIELDS =
-  "id, username, email, target_language, base_language, created_at, token_version, " +
+  "id, username, email, target_language, base_language, avatar, created_at, token_version, " +
   "password IS NOT NULL AS has_password";
 
 // password is NULL for accounts created through Google sign-in.
@@ -76,6 +76,15 @@ export const updateTargetLanguage = async (userId, language) => {
   ]);
 };
 
-export const updateBaseLanguage = async (userId, baseLanguage) => {
-  await pool.query("UPDATE users SET base_language = ? WHERE id = ?", [baseLanguage, userId]);
+// The profile fields that are set in `changes` ({ baseLanguage, avatar });
+// the others stay as they are. avatar null means the initial.
+export const updateProfile = async (userId, { baseLanguage, avatar }) => {
+  const fields = { base_language: baseLanguage, avatar };
+  const set = Object.entries(fields).filter(([, value]) => value !== undefined);
+  if (!set.length) return;
+  // The column names come from `fields`, never from the request.
+  await pool.query(
+    `UPDATE users SET ${set.map(([column]) => `${column} = ?`).join(", ")} WHERE id = ?`,
+    [...set.map(([, value]) => value), userId],
+  );
 };

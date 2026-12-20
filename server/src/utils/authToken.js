@@ -52,5 +52,6 @@ export const publicUser = (user) => ({
   email: user.email,
   target_language: user.target_language || "es",
   base_language: user.base_language || "en",
+  avatar: user.avatar ?? null,
   has_password: Boolean(user.has_password ?? user.password),
 });

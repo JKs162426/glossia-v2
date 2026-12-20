@@ -82,6 +82,7 @@ describe("publicUser", () => {
       email: "ana@example.com",
       target_language: "es",
       base_language: "en",
+      avatar: null,
       has_password: true,
     });
   });
