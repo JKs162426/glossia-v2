@@ -451,9 +451,17 @@ e2e/                   End-to-end tests (Playwright)
 
 ### Adding a lesson
 
-Add an entry to a unit's `lessons` in `curriculum.js` with the word in all 9
-languages (plus its pinyin and romaji). The server checks at startup that no
-level repeats a word in the same language.
+Add an entry to a unit's `lessons` in `curriculum.js`. English and Spanish
+are required on every word; the other languages are optional (with pinyin
+and romaji for Chinese and Japanese). The server checks at startup
+(`checkContent` in `curriculumService.js`) that every word has English and
+Spanish and that no level repeats a word in the same language.
+
+A language is offered only while every word of every level has it.
+`GET /api/learn/languages` lists each one with `available`, and
+`GET /api/learn/path` says whether the one asked for is. A language missing
+words shows "Coming soon": its lessons answer 409, and its learners keep
+their progress (`lesson_progress` isn't touched).
 
 ### Adding a language
 
