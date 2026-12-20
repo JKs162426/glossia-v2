@@ -1,9 +1,11 @@
 import {
   buildPath,
   computeStatuses,
+  getLanguages,
   getLevelCards,
   getNode,
   getNodeCards,
+  isLanguageAvailable,
   nextNodeAfter,
 } from "../services/curriculumService.js";
 import { baseLanguageFor } from "../config/languages.js";
@@ -21,10 +23,14 @@ import { getStreak } from "../models/statsModel.js";
 import { awardNewBadges } from "../models/badgeModel.js";
 import { hourIn } from "../middleware/localDay.js";
 
-// Loads the node and refuses access while it's still locked for this user.
+// Loads the node and refuses access while it's still locked for this user,
+// or while the language is missing words ("Coming soon").
 const loadPlayableNode = async (userId, lessonId, language) => {
   const node = getNode(lessonId);
   if (!node) return { error: [404, "Lesson not found"] };
+  if (!isLanguageAvailable(language)) {
+    return { error: [409, "Lessons in this language are coming soon"] };
+  }
 
   const progress = await getLessonProgress(userId, language);
   const status = computeStatuses(new Set(progress.keys())).get(node.id);
@@ -34,11 +40,17 @@ const loadPlayableNode = async (userId, lessonId, language) => {
   return { node, progress, status };
 };
 
+// Which languages have lessons. The selector shows the others as "Coming soon".
+export const listLanguages = (req, res) => {
+  res.json({ languages: getLanguages() });
+};
+
 export const getPath = async (req, res) => {
   const { language } = req.query;
   const progress = await getLessonProgress(req.user.id, language);
   res.json({
     language,
+    available: isLanguageAvailable(language),
     baseLanguage: baseLanguageFor(language, req.user.baseLanguage),
     levels: buildPath(progress),
   });

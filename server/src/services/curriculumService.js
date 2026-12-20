@@ -153,3 +153,20 @@ export const checkContent = (levels) => {
 };
 
 checkContent(LEVELS);
+
+// The languages that can be learned: every word of every level has them.
+// English and Spanish always do (checkContent); a language missing any word
+// shows "Coming soon" instead, and its learners keep their progress.
+export const languagesWithContent = (levels) => {
+  const items = levels.flatMap((level) =>
+    level.units.flatMap((unit) => unit.lessons.flatMap((lesson) => lesson.items)),
+  );
+  return new Set(LANGUAGE_CODES.filter((lang) => items.every((item) => hasWord(item, lang))));
+};
+
+const available = languagesWithContent(LEVELS);
+
+export const isLanguageAvailable = (code) => available.has(code);
+
+export const getLanguages = () =>
+  LANGUAGE_CODES.map((code) => ({ code, available: isLanguageAvailable(code) }));

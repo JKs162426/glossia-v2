@@ -4,6 +4,8 @@ import {
   buildPath,
   checkContent,
   computeStatuses,
+  getLanguages,
+  languagesWithContent,
   findCurrentNode,
   getLevelCards,
   getNode,
@@ -182,6 +184,27 @@ describe("checkContent (run at startup)", () => {
       level("A2", [word("hello", "hola"), word("bye", "adiós")]),
     ];
     expect(() => checkContent(levels)).not.toThrow();
+  });
+});
+
+describe("languages with content", () => {
+  const lesson = (items) => ({ id: "A1", units: [{ title: "U", lessons: [{ title: "L", items }] }] });
+
+  it("counts a language only when every word has it", () => {
+    const levels = [
+      lesson([{ en: "hello", es: "hola", fr: "bonjour", de: "hallo" }]),
+      { ...lesson([{ en: "bye", es: "adiós", fr: "au revoir", de: " " }]), id: "A2" },
+    ];
+    expect([...languagesWithContent(levels)]).toEqual(["en", "es", "fr"]);
+  });
+
+  it("ignores levels without lessons, like B1 and B2 for now", () => {
+    const levels = [lesson([{ en: "hello", es: "hola", fr: "bonjour" }]), { id: "B1", units: [] }];
+    expect(languagesWithContent(levels).has("fr")).toBe(true);
+  });
+
+  it("has all 9 languages available today, in the usual order", () => {
+    expect(getLanguages()).toEqual(LANGUAGE_CODES.map((code) => ({ code, available: true })));
   });
 });
 
