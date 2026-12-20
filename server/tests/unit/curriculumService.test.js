@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
+import { LEVELS } from "../../src/data/curriculum.js";
 import {
   buildPath,
+  checkContent,
   computeStatuses,
+  getLanguages,
+  languagesWithContent,
   findCurrentNode,
   getLevelCards,
   getNode,
@@ -130,11 +134,77 @@ describe("curriculum content", () => {
     expect(es.hint).toBeUndefined();
   });
 
+  it("passes the startup content check", () => {
+    expect(() => checkContent(LEVELS)).not.toThrow();
+  });
+
   it("has every word of the path in Japanese with its romaji", () => {
     for (const level of ["A1", "A2"]) {
       const cards = getLevelCards(level, "ja");
       expect(cards.every((c) => c.term && c.hint && /^[\x20-\x7e…āīūēō]+$/.test(c.hint)), level).toBe(true);
     }
+  });
+});
+
+describe("checkContent (run at startup)", () => {
+  // One level with one lesson holding the given words.
+  const level = (id, items) => ({
+    id,
+    units: [{ title: "Unit", lessons: [{ title: "Lesson", items }] }],
+  });
+  const word = (en, es, more = {}) => ({ en, es, ...more });
+
+  it("requires English and Spanish on every word", () => {
+    expect(() => checkContent([level("A1", [word("hello", undefined)])])).toThrow(
+      'Missing es for "hello" in A1, "Lesson"',
+    );
+    expect(() => checkContent([level("B1", [word(undefined, "hola")])])).toThrow(
+      'Missing en for "hola" in B1, "Lesson"',
+    );
+  });
+
+  it("counts a blank or non-text word as missing", () => {
+    expect(() => checkContent([level("A1", [word("hello", "  ")])])).toThrow("Missing es");
+    expect(() => checkContent([level("A1", [word(42, "hola")])])).toThrow("Missing en");
+  });
+
+  it("lets the other languages be missing", () => {
+    const items = [word("hello", "hola", { fr: "bonjour" }), word("bye", "adiós")];
+    expect(() => checkContent([level("B1", items)])).not.toThrow();
+  });
+
+  it("refuses the same word twice in a level, whatever its case", () => {
+    const items = [word("hello", "hola"), word("hi", "Hola")];
+    expect(() => checkContent([level("A1", items)])).toThrow('Duplicate es word "Hola" in A1');
+  });
+
+  it("allows the same word in different levels, and doesn't compare missing words", () => {
+    const levels = [
+      level("A1", [word("hello", "hola")]),
+      level("A2", [word("hello", "hola"), word("bye", "adiós")]),
+    ];
+    expect(() => checkContent(levels)).not.toThrow();
+  });
+});
+
+describe("languages with content", () => {
+  const lesson = (items) => ({ id: "A1", units: [{ title: "U", lessons: [{ title: "L", items }] }] });
+
+  it("counts a language only when every word has it", () => {
+    const levels = [
+      lesson([{ en: "hello", es: "hola", fr: "bonjour", de: "hallo" }]),
+      { ...lesson([{ en: "bye", es: "adiós", fr: "au revoir", de: " " }]), id: "A2" },
+    ];
+    expect([...languagesWithContent(levels)]).toEqual(["en", "es", "fr"]);
+  });
+
+  it("ignores levels without lessons, like B1 and B2 for now", () => {
+    const levels = [lesson([{ en: "hello", es: "hola", fr: "bonjour" }]), { id: "B1", units: [] }];
+    expect(languagesWithContent(levels).has("fr")).toBe(true);
+  });
+
+  it("has all 9 languages available today, in the usual order", () => {
+    expect(getLanguages()).toEqual(LANGUAGE_CODES.map((code) => ({ code, available: true })));
   });
 });
 

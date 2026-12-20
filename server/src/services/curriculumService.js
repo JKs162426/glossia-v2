@@ -1,5 +1,5 @@
 import { LEVELS } from "../data/curriculum.js";
-import { LANGUAGE_CODES, baseLanguageFor } from "../config/languages.js";
+import { BASE_LANGUAGES, LANGUAGE_CODES, baseLanguageFor } from "../config/languages.js";
 
 // How a word is read, for scripts a beginner can't sound out yet. Lessons
 // show it under the word.
@@ -116,15 +116,32 @@ export const nextNodeAfter = (id) => nodes[nodeIndex.get(id) + 1] || null;
 export const findCurrentNode = (completedIds) =>
   nodes.find((node) => !completedIds.has(node.id)) || null;
 
-// Defensive check at startup: a level must not contain the same word twice
-// in one language, or multiple-choice questions could have two right answers.
-const assertUniqueWords = () => {
-  for (const level of LEVELS) {
-    const items = level.units.flatMap((u) => u.lessons.flatMap((l) => l.items));
+const hasWord = (item, lang) => typeof item[lang] === "string" && item[lang].trim() !== "";
+
+// Checked at startup, so bad content stops the deploy instead of a lesson:
+// - every word has English and Spanish, the languages learners learn from
+//   (BASE_LANGUAGES). The other languages are optional;
+// - a level never has the same word twice in one language, or a
+//   multiple-choice question could have two right answers. Words without
+//   that language don't count.
+export const checkContent = (levels) => {
+  for (const level of levels) {
+    const lessons = level.units.flatMap((unit) => unit.lessons);
+    for (const lesson of lessons) {
+      for (const item of lesson.items) {
+        for (const lang of BASE_LANGUAGES) {
+          if (!hasWord(item, lang)) {
+            const word = item.en ?? item.es ?? "?";
+            throw new Error(`Missing ${lang} for "${word}" in ${level.id}, "${lesson.title}"`);
+          }
+        }
+      }
+    }
+
+    const items = lessons.flatMap((lesson) => lesson.items);
     for (const lang of LANGUAGE_CODES) {
       const seen = new Set();
-      for (const item of items) {
-        if (!item[lang]) throw new Error(`Missing ${lang} for "${item.en}"`);
+      for (const item of items.filter((word) => hasWord(word, lang))) {
         const key = item[lang].toLowerCase();
         if (seen.has(key)) {
           throw new Error(`Duplicate ${lang} word "${item[lang]}" in ${level.id}`);
@@ -135,4 +152,21 @@ const assertUniqueWords = () => {
   }
 };
 
-assertUniqueWords();
+checkContent(LEVELS);
+
+// The languages that can be learned: every word of every level has them.
+// English and Spanish always do (checkContent); a language missing any word
+// shows "Coming soon" instead, and its learners keep their progress.
+export const languagesWithContent = (levels) => {
+  const items = levels.flatMap((level) =>
+    level.units.flatMap((unit) => unit.lessons.flatMap((lesson) => lesson.items)),
+  );
+  return new Set(LANGUAGE_CODES.filter((lang) => items.every((item) => hasWord(item, lang))));
+};
+
+const available = languagesWithContent(LEVELS);
+
+export const isLanguageAvailable = (code) => available.has(code);
+
+export const getLanguages = () =>
+  LANGUAGE_CODES.map((code) => ({ code, available: isLanguageAvailable(code) }));

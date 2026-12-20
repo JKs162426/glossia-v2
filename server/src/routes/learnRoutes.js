@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  listLanguages,
   getPath,
   getLesson,
   startAttempt,
@@ -18,6 +19,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
+router.get("/languages", listLanguages);
 router.get("/path", languageQueryValidator, validate, getPath);
 router.get("/lessons/:lessonId", lessonParamValidators, validate, getLesson);
 router.post(
