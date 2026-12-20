@@ -1,4 +1,4 @@
-// Learning path content (CEFR A1–A2).
+// Learning path content (CEFR A1–A2; B1 and B2 have no lessons yet).
 // Each entry holds the same word/phrase in every supported language, so a
 // lesson works for whatever target language the learner picked. Nouns carry
 // their article because gender is part of learning the word.
@@ -370,5 +370,18 @@ export const LEVELS = [
         ],
       },
     ],
+  },
+  // B1 and B2 have no lessons yet: the path lists them as "coming soon".
+  {
+    id: "B1",
+    title: "Intermediate",
+    description: "Stories, opinions, plans and everyday problems.",
+    units: [],
+  },
+  {
+    id: "B2",
+    title: "Upper Intermediate",
+    description: "News, debates and longer conversations.",
+    units: [],
   },
 ];
