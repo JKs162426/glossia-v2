@@ -24,17 +24,23 @@ describe("checkTyped", () => {
     ["l’eau", "l'eau", "fr"],
     ["eat", "to eat", "en"],
   ])("accepts %j for %j (%s)", (input, expected, language) => {
-    expect(checkTyped(input, expected, language)).toEqual({ correct: true, note: null });
+    expect(checkTyped(input, expected, language)).toEqual({ correct: true });
   });
 
+  // Many keyboards make accents and ¿ ? hard to type: only the letters count.
   it.each([
     ["cafe", "el café", "es"],
     ["como estas", "¿cómo estás?", "es"],
-  ])("accepts %j for %j but points out the accents", (input, expected, language) => {
-    expect(checkTyped(input, expected, language)).toEqual({
-      correct: true,
-      note: "Watch the accents!",
-    });
+    ["Como estas?", "¿cómo estás?", "es"],
+    ["nino", "el niño", "es"],
+    ["uber", "über", "de"],
+  ])("accepts %j for %j without accents or question marks", (input, expected, language) => {
+    expect(checkTyped(input, expected, language)).toEqual({ correct: true });
+  });
+
+  it("still needs the right letters", () => {
+    expect(checkTyped("como esta", "¿cómo estás?", "es").correct).toBe(false);
+    expect(checkTyped("cafa", "el café", "es").correct).toBe(false);
   });
 
   it("rejects a different word, or one that only starts like the answer", () => {

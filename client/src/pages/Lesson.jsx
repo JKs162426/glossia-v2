@@ -256,8 +256,7 @@ function LessonRunner({ lesson }) {
     if (exercise.type === "type") {
       if (!typed.trim()) return;
       keepAnswer(typed);
-      const { correct, note } = checkTyped(typed, exercise.answer, lesson.language);
-      registerAnswer(correct, note);
+      registerAnswer(checkTyped(typed, exercise.answer, lesson.language).correct);
     } else if (selected !== null) {
       keepAnswer(selected);
       registerAnswer(selected === exercise.answer);
