@@ -13,7 +13,12 @@ the first load can take up to a minute while the server wakes up.
 
 ## Features
 
-- **Learning path** — A1 and A2 units with lessons that unlock in order
+- **Learning path** — A1 and A2 units with lessons that unlock in order.
+  Typed answers only need the right letters: case, accents, ¿ ? ¡ ! and a
+  missing article don't count against the learner, and the lesson then shows
+  how the word is written. Every word is shown with a capital first letter
+  (`client/src/lib/words.js`); it's stored and sent to the API as written in
+  the curriculum.
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
 - **Learn from English or Spanish** ("I speak"): lesson and flashcard
@@ -262,8 +267,8 @@ Every push and pull request runs three jobs on GitHub Actions
 client/                React app (Vite)
   src/pages/           One component per screen (Home, Learn, Lesson, …)
   src/components/      Shared UI: Sidebar, Icon (own SVG set), AuthShell…
-  src/lib/             Pure logic: exercises, languages, icons, avatars,
-                       speech, path celebrations, streak memory
+  src/lib/             Pure logic: exercises, words, languages, icons,
+                       avatars, speech, path celebrations, streak memory
   src/hooks/           useApi (GET a path, optionally kept for the visit),
                        useCountUp (animated numbers)
   src/test/setup.js    Test setup (DOM matchers)
