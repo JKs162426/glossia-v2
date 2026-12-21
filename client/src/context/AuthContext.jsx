@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api, { setUnauthorizedHandler } from "../services/api";
 import { AuthContext } from "./auth-context";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setStoredUser] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Every sign-in, log-out or edit goes through setUser, which marks the
+  // session as changed. The session check sent when the app opens can answer
+  // after such a change (the email link signs the learner in while it's still
+  // out, without the cookie yet), and its answer is then out of date.
+  const changed = useRef(false);
+  const setUser = useCallback((next) => {
+    changed.current = true;
+    setStoredUser(next);
+  }, []);
 
   // The server is the source of truth: ask it who we are instead of trusting
   // a user object cached in localStorage. /auth/session answers user: null
@@ -20,7 +30,7 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setUser]);
 
   useEffect(() => {
     // Clean up data stored by the previous localStorage-based auth.
@@ -30,15 +40,18 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => setUser(null));
     api
       .get("/auth/session")
-      .then((res) => setUser(res.data.user))
-      .catch(() => setUser(null))
+      .then((res) => !changed.current && setStoredUser(res.data.user))
+      .catch(() => !changed.current && setStoredUser(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [setUser]);
 
-  const login = useCallback(async (email, password) => {
-    const res = await api.post("/auth/login", { email, password });
-    setUser(res.data.user);
-  }, []);
+  const login = useCallback(
+    async (email, password) => {
+      const res = await api.post("/auth/login", { email, password });
+      setUser(res.data.user);
+    },
+    [setUser],
+  );
 
   // Signing up starts no session: the account is created when the emailed
   // link is opened (VerifyEmail). Returns the server's "check your email".
@@ -53,11 +66,11 @@ export function AuthProvider({ children }) {
     } finally {
       setUser(null);
     }
-  }, []);
+  }, [setUser]);
 
   const value = useMemo(
     () => ({ user, loading, login, register, logout, refreshUser, setUser }),
-    [user, loading, login, register, logout, refreshUser],
+    [user, loading, login, register, logout, refreshUser, setUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
