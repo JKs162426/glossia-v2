@@ -98,6 +98,8 @@ function Learn() {
   // cleared from history, so a reload or "back" doesn't replay the animation.
   const [justCompleted] = useState(() => location.state?.justCompleted ?? null);
   const celebration = celebrationFor(data?.levels, justCompleted);
+  // B1 and B2 have no lessons yet; the level tabs will show them as "Coming soon".
+  const levels = data?.levels.filter((level) => level.status !== "coming_soon");
 
   useEffect(() => {
     if (justCompleted) navigate(location.pathname, { replace: true, state: null });
@@ -138,7 +140,7 @@ function Learn() {
         </div>
       )}
 
-      {data?.levels.map((level) => {
+      {levels?.map((level) => {
         const pct = Math.round((level.completed / level.total) * 100);
         return (
           <section key={level.id} className="level" aria-labelledby={`level-${level.id}`}>

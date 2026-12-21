@@ -463,6 +463,14 @@ A language is offered only while every word of every level has it.
 words shows "Coming soon": its lessons answer 409, and its learners keep
 their progress (`lesson_progress` isn't touched).
 
+Each level in `GET /api/learn/path` has a `status`: `open`, `locked` (every
+lesson in it is still locked) or `coming_soon` (no lessons yet, like B1 and
+B2). The lessons of a locked level also carry their `words` (term in the
+language being learned, meaning in the learner's base language), so learners
+can see what's ahead; the words come from `curriculum.js`, and the lessons
+still answer 403 until they unlock. To start a level, add its units to its
+entry in `LEVELS`.
+
 ### Adding a language
 
 1. Add it to `LANGUAGE_CODES` in `server/src/config/languages.js` and to

@@ -52,7 +52,7 @@ export const getPath = async (req, res) => {
     language,
     available: isLanguageAvailable(language),
     baseLanguage: baseLanguageFor(language, req.user.baseLanguage),
-    levels: buildPath(progress),
+    levels: buildPath(progress, language, req.user.baseLanguage),
   });
 };
 

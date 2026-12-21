@@ -80,15 +80,15 @@ describe("computeStatuses (sequential unlocking)", () => {
 });
 
 describe("buildPath", () => {
-  it("returns A1 and A2 with their progress counts", () => {
-    const levels = buildPath(progressFor(a1.slice(0, 2)));
-    expect(levels.map((level) => level.id)).toEqual(["A1", "A2"]);
+  it("returns A1, A2, B1 and B2 with their progress counts", () => {
+    const levels = buildPath(progressFor(a1.slice(0, 2)), "fr", "en");
+    expect(levels.map((level) => level.id)).toEqual(["A1", "A2", "B1", "B2"]);
     expect(levels[0]).toMatchObject({ completed: 2, total: a1.length });
     expect(levels[1]).toMatchObject({ completed: 0, total: a2.length });
   });
 
   it("gives each node its status, best stars and word count", () => {
-    const [first, second, third] = buildPath(progressFor(order.slice(0, 2), 2))[0]
+    const [first, second, third] = buildPath(progressFor(order.slice(0, 2), 2), "fr", "en")[0]
       .units[0].nodes;
     expect(first).toMatchObject({ id: order[0], status: "completed", stars: 2 });
     expect(second).toMatchObject({ status: "completed", stars: 2 });
@@ -96,9 +96,72 @@ describe("buildPath", () => {
     expect(first.wordCount).toBe(getNode(order[0]).items.length);
   });
 
-  it("doesn't send the words themselves (they are loaded per lesson)", () => {
-    const node = buildPath(new Map())[0].units[0].nodes[0];
-    expect(node).not.toHaveProperty("items");
+  it("doesn't send the words of an open level (they are loaded per lesson)", () => {
+    const nodes = buildPath(new Map(), "fr", "en")[0].units.flatMap((unit) => unit.nodes);
+    for (const node of nodes) {
+      expect(node).not.toHaveProperty("items");
+      expect(node).not.toHaveProperty("words");
+    }
+  });
+});
+
+describe("buildPath level status and previews", () => {
+  const lessonsOf = (level) =>
+    level.units.flatMap((unit) => unit.nodes).filter((node) => node.type === "lesson");
+
+  it("marks B1 and B2 as coming soon, with no units", () => {
+    const [, , b1, b2] = buildPath(new Map(), "fr", "en");
+    for (const level of [b1, b2]) {
+      expect(level).toMatchObject({ status: "coming_soon", completed: 0, total: 0, units: [] });
+    }
+  });
+
+  it("opens A1 and locks A2 for a new learner", () => {
+    const [a1Level, a2Level] = buildPath(new Map(), "fr", "en");
+    expect(a1Level.status).toBe("open");
+    expect(a2Level.status).toBe("locked");
+  });
+
+  it("keeps A2 locked until the last A1 checkpoint is done", () => {
+    const [, almost] = buildPath(progressFor(a1.slice(0, -1)), "fr", "en");
+    expect(almost.status).toBe("locked");
+    const [, opened] = buildPath(progressFor(a1), "fr", "en");
+    expect(opened.status).toBe("open");
+    expect(lessonsOf(opened)[0]).not.toHaveProperty("words");
+  });
+
+  it("previews a locked level's words: term in the target, meaning in the base language", () => {
+    const a2Level = buildPath(new Map(), "fr", "es")[1];
+    const lessons = lessonsOf(a2Level);
+    expect(lessons.length).toBeGreaterThan(0);
+    for (const lesson of lessons) {
+      expect(lesson.status).toBe("locked");
+      expect(lesson.words).toEqual(getNodeCards(getNode(lesson.id), "fr", "es"));
+      expect(lesson.words).toHaveLength(lesson.wordCount);
+    }
+    const first = getNode(lessons[0].id).items[0];
+    expect(lessons[0].words[0]).toMatchObject({ term: first.fr, meaning: first.es });
+  });
+
+  it("gives meanings in English when the learner is learning Spanish", () => {
+    const lesson = lessonsOf(buildPath(new Map(), "es", "es")[1])[0];
+    const first = getNode(lesson.id).items[0];
+    expect(lesson.words[0]).toMatchObject({ term: first.es, meaning: first.en });
+  });
+
+  it("adds a reading hint for Japanese and Chinese previews", () => {
+    const lesson = lessonsOf(buildPath(new Map(), "ja", "en")[1])[0];
+    const first = getNode(lesson.id).items[0];
+    expect(lesson.words[0]).toEqual({ term: first.ja, meaning: first.en, hint: first.romaji });
+  });
+
+  it("doesn't repeat the words on checkpoints", () => {
+    const a2Level = buildPath(new Map(), "fr", "en")[1];
+    const checkpoints = a2Level.units
+      .flatMap((unit) => unit.nodes)
+      .filter((n) => n.type === "checkpoint");
+    expect(checkpoints.length).toBeGreaterThan(0);
+    for (const node of checkpoints) expect(node).not.toHaveProperty("words");
   });
 });
 

@@ -81,10 +81,22 @@ export const computeStatuses = (completedIds) => {
   return statuses;
 };
 
-export const buildPath = (progressById) => {
+// A level is "coming_soon" with no lessons, "locked" while every node in it
+// is locked, otherwise "open". Locked levels add each lesson's words, so the
+// learner can see what's ahead; they come from the same curriculum file the
+// lessons use, and the lessons themselves still answer 403 until unlocked.
+const levelStatus = (level, statuses) => {
+  const ids = level.units.flatMap((unit) => unit.nodes.map((node) => node.id));
+  if (ids.length === 0) return "coming_soon";
+  return ids.every((id) => statuses.get(id) === "locked") ? "locked" : "open";
+};
+
+export const buildPath = (progressById, language, preferred) => {
   const statuses = computeStatuses(new Set(progressById.keys()));
 
   return levels.map((level) => {
+    const status = levelStatus(level, statuses);
+
     const units = level.units.map((unit) => ({
       id: unit.id,
       title: unit.title,
@@ -96,6 +108,8 @@ export const buildPath = (progressById) => {
         wordCount: node.items.length,
         status: statuses.get(node.id),
         stars: progressById.get(node.id)?.stars || 0,
+        ...(status === "locked" &&
+          node.type === "lesson" && { words: getNodeCards(node, language, preferred) }),
       })),
     }));
     const all = units.flatMap((unit) => unit.nodes);
@@ -104,6 +118,7 @@ export const buildPath = (progressById) => {
       id: level.id,
       title: level.title,
       description: level.description,
+      status,
       completed: all.filter((node) => node.status === "completed").length,
       total: all.length,
       units,

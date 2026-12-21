@@ -21,7 +21,7 @@ export const getOverview = async (req, res) => {
       getLessonProgress(userId, language),
     ]);
 
-  const levels = buildPath(progress);
+  const levels = buildPath(progress, language, req.user.baseLanguage);
   const current = findCurrentNode(new Set(progress.keys()));
 
   res.json({
@@ -30,12 +30,10 @@ export const getOverview = async (req, res) => {
     week: lastSevenDays(activity.rows, activity.today),
     recentFavorites,
     recentSessions,
-    levels: levels.map(({ id, title, completed, total }) => ({
-      id,
-      title,
-      completed,
-      total,
-    })),
+    // Only levels with lessons: the dashboard shows progress bars.
+    levels: levels
+      .filter((level) => level.status !== "coming_soon")
+      .map(({ id, title, completed, total }) => ({ id, title, completed, total })),
     nextLesson: current && {
       id: current.id,
       type: current.type,
