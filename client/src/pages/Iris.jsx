@@ -4,6 +4,7 @@ import api from "../services/api";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
+import { capitalize } from "../lib/words";
 import { errorMessage } from "../lib/utils";
 import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
@@ -286,7 +287,7 @@ function IrisAnswer({ message, language }) {
       {word && (
         <div className="iris-word">
           <span className="iris-word-text">
-            <strong lang={language}>{word.term}</strong> · {word.meaning}
+            <strong lang={language}>{capitalize(word.term)}</strong> · {capitalize(word.meaning)}
           </span>
           <SpeakButton text={word.term} language={language} className="icon-btn" size={18} />
           {saved === "saved" ? (
@@ -300,7 +301,7 @@ function IrisAnswer({ message, language }) {
               onClick={save}
               disabled={saved === "saving"}
             >
-              <Icon name="star" size={16} /> Save “{word.term}”
+              <Icon name="star" size={16} /> Save “{capitalize(word.term)}”
             </button>
           )}
           {saved === "error" && (

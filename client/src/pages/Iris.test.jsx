@@ -167,7 +167,8 @@ describe("Iris", () => {
     api.post.mockResolvedValue({ data: {} });
     renderIris();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save “bonjour”" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save “Bonjour”" }));
+    // Saved as Iris wrote it: only the screen shows the capital.
     expect(api.post).toHaveBeenCalledWith("/favorites", {
       word: "bonjour",
       translation: "hello",
@@ -183,7 +184,7 @@ describe("Iris", () => {
     api.post.mockRejectedValue({ response: { status: 409, data: {} } });
     renderIris();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save “merci”" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save “Merci”" }));
     expect(await screen.findByRole("link", { name: "Saved" })).toBeInTheDocument();
   });
 
@@ -212,7 +213,8 @@ describe("Iris's answers are untrusted text", () => {
 
     expect(within(log()).getByText(sneaky)).toBeInTheDocument();
     expect(within(log()).getByText("<b>bold?</b>")).toBeInTheDocument();
-    expect(within(log()).getByText("<i>mot</i>")).toBeInTheDocument();
+    // Shown with its first letter capitalized, like every word.
+    expect(within(log()).getByText("<I>mot</i>")).toBeInTheDocument();
     expect(container.querySelector("img, script, b, i, a[href^='javascript']")).toBeNull();
   });
 

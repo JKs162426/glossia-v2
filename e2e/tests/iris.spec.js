@@ -84,10 +84,11 @@ test("after a lesson, Iris talks about its words and saves one to the favorites"
     { language: "es", text: "How do I use “hola” in a real conversation?", lessonId: "a1-u1-l1" },
   ]);
 
-  await page.getByRole("button", { name: "Save “gracias”" }).click();
+  await page.getByRole("button", { name: "Save “Gracias”" }).click();
   await page.getByRole("link", { name: "Saved" }).click();
   await expect(page).toHaveURL(/\/favorites$/);
-  await expect(page.getByText("gracias", { exact: true })).toBeVisible();
+  // Saved as Iris wrote it, shown with a capital like every word.
+  await expect(page.getByText("Gracias", { exact: true })).toBeVisible();
 });
 
 test("on a phone, the chat fits the screen", async ({ page, user }) => {

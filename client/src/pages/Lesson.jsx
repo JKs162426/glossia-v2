@@ -5,6 +5,7 @@ import { useCountUp } from "../hooks/useCountUp";
 import api from "../services/api";
 import { getLanguage } from "../lib/languages";
 import { checkTyped } from "../lib/exercises";
+import { capitalize } from "../lib/words";
 import { canSpeakLanguage, speak, voicesLoaded } from "../lib/speech";
 import { errorMessage, shuffle } from "../lib/utils";
 import Loader from "../components/Loader";
@@ -68,8 +69,8 @@ function MatchExercise({ pairs, language, baseLanguage, onDone }) {
             onClick={() => select("left", p.term)}
             disabled={matched.includes(p.term)}
           >
-            {p.term}
-            {p.hint && <small>{p.hint}</small>}
+            {capitalize(p.term)}
+            {p.hint && <small>{capitalize(p.hint)}</small>}
           </button>
         ))}
       </div>
@@ -82,7 +83,7 @@ function MatchExercise({ pairs, language, baseLanguage, onDone }) {
             disabled={matched.includes(p.term)}
             lang={baseLanguage}
           >
-            {p.meaning}
+            {capitalize(p.meaning)}
           </button>
         ))}
       </div>
@@ -369,14 +370,16 @@ function LessonRunner({ lesson }) {
         {exercise.type === "choice" && (
           <div className="prompt-card">
             <SpeakButton text={exercise.card.term} language={lesson.language} className="speak-btn" size={22} />
-            <span className="prompt-text">{exercise.card.term}</span>
-            {exercise.card.hint && <span className="prompt-hint">{exercise.card.hint}</span>}
+            <span className="prompt-text">{capitalize(exercise.card.term)}</span>
+            {exercise.card.hint && (
+              <span className="prompt-hint">{capitalize(exercise.card.hint)}</span>
+            )}
           </div>
         )}
         {(exercise.type === "reverse" || exercise.type === "type") && (
           <div className="prompt-card">
             <span className="prompt-text" lang={lesson.baseLanguage}>
-              “{exercise.card.meaning}”
+              “{capitalize(exercise.card.meaning)}”
             </span>
           </div>
         )}
@@ -390,7 +393,7 @@ function LessonRunner({ lesson }) {
               label="Listen"
             />
             {/* The voice went missing after the lesson started: show the word. */}
-            {!canHear && <span className="prompt-text">{exercise.card.term}</span>}
+            {!canHear && <span className="prompt-text">{capitalize(exercise.card.term)}</span>}
           </div>
         )}
 
@@ -411,7 +414,7 @@ function LessonRunner({ lesson }) {
                   lang={exercise.type === "choice" ? lesson.baseLanguage : lesson.language}
                 >
                   <kbd>{i + 1}</kbd>
-                  <span>{option}</span>
+                  <span>{capitalize(option)}</span>
                 </button>
               );
             })}
@@ -464,14 +467,14 @@ function LessonRunner({ lesson }) {
                 )}
                 {!feedback.correct && exercise.card && (
                   <span>
-                    Answer: {exercise.answer}
+                    Answer: {capitalize(exercise.answer)}
                     {exercise.card.hint && exercise.answer === exercise.card.term
-                      ? ` (${exercise.card.hint})`
+                      ? ` (${capitalize(exercise.card.hint)})`
                       : ""}
                   </span>
                 )}
                 {feedback.correct && exercise.type === "type" && (
-                  <span>{exercise.answer}</span>
+                  <span>{capitalize(exercise.answer)}</span>
                 )}
                 {feedback.note && <span>{feedback.note}</span>}
               </>

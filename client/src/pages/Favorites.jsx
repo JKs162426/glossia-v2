@@ -5,6 +5,7 @@ import api from "../services/api";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
+import { capitalize } from "../lib/words";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { SpeakButton } from "../components/SpeakButton";
@@ -31,7 +32,7 @@ function Favorites() {
       await api.delete(`/favorites/${favorite.id}`);
     } catch {
       setData((list) => [favorite, ...list]);
-      setDeleteError(`Couldn't remove “${favorite.word}”. Try again.`);
+      setDeleteError(`Couldn't remove “${capitalize(favorite.word)}”. Try again.`);
     }
   };
 
@@ -126,8 +127,8 @@ function Favorites() {
                     <span className="favorite-lang">
                       <LanguageMark code={lang.code} size="sm" /> {lang.label}
                     </span>
-                    <h3 lang={fav.language}>{fav.word}</h3>
-                    <p>{fav.translation}</p>
+                    <h3 lang={fav.language}>{capitalize(fav.word)}</h3>
+                    <p>{capitalize(fav.translation)}</p>
                     <div className="favorite-actions">
                       <SpeakButton
                         text={fav.word}
@@ -138,7 +139,7 @@ function Favorites() {
                       <button
                         className="btn btn-sm btn-danger"
                         onClick={() => deleteFavorite(fav)}
-                        aria-label={`Remove ${fav.word} from favorites`}
+                        aria-label={`Remove ${capitalize(fav.word)} from favorites`}
                       >
                         <Icon name="trash" size={16} /> Remove
                       </button>
