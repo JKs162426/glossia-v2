@@ -31,19 +31,11 @@ const withoutArticle = (text, language) => {
   return text;
 };
 
-// Lenient typing check: ignores case, punctuation and a missing article.
-// Missing accents are accepted but reported so the learner notices them.
+// Lenient typing check: ignores case, punctuation (so "como estas" needs no
+// ¿ or ?), a missing article and missing accents, which many keyboards make
+// hard to type. Only the letters have to be right; the lesson then shows how
+// the word is written.
 export function checkTyped(input, expected, language) {
-  const typed = clean(input);
-  const target = clean(expected);
-  const variants = [target, withoutArticle(target, language)];
-
-  if (variants.includes(typed) || variants.includes(withoutArticle(typed, language))) {
-    return { correct: true, note: null };
-  }
-  const plain = (s) => stripAccents(withoutArticle(s, language));
-  if (plain(typed) === plain(target)) {
-    return { correct: true, note: "Watch the accents!" };
-  }
-  return { correct: false, note: null };
+  const plain = (text) => stripAccents(withoutArticle(clean(text), language));
+  return { correct: plain(input) === plain(expected) };
 }

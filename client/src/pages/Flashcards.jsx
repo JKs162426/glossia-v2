@@ -6,6 +6,7 @@ import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
 import { getAutoPlay, setAutoPlay, speak } from "../lib/speech";
 import { shuffle } from "../lib/utils";
+import { capitalize } from "../lib/words";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { SpeakButton } from "../components/SpeakButton";
@@ -82,11 +83,11 @@ function DeckSession({ deck, language, ordered = false }) {
   const finished = index >= cards.length;
   const card = cards[index];
   const front = showTermFirst
-    ? { text: card?.term, lang: target }
-    : { text: card?.meaning, lang: base };
+    ? { text: capitalize(card?.term), lang: target }
+    : { text: capitalize(card?.meaning), lang: base };
   const back = showTermFirst
-    ? { text: card?.meaning, lang: base }
-    : { text: card?.term, lang: target };
+    ? { text: capitalize(card?.meaning), lang: base }
+    : { text: capitalize(card?.term), lang: target };
 
   // Turning a card over says its word in the language being learned.
   const flip = useCallback(() => {
@@ -187,8 +188,8 @@ function DeckSession({ deck, language, ordered = false }) {
             <ul>
               {missed.map((m) => (
                 <li key={m.id}>
-                  <strong>{m.term}</strong>
-                  <span>{m.meaning}</span>
+                  <strong>{capitalize(m.term)}</strong>
+                  <span>{capitalize(m.meaning)}</span>
                 </li>
               ))}
             </ul>
@@ -266,7 +267,7 @@ function DeckSession({ deck, language, ordered = false }) {
           >
             <div className="flashcard-face flashcard-back">
               <span className="badge">{back.lang.label}</span>
-              <h2 lang={back.lang.code}>{showTermFirst ? leaving.card.meaning : leaving.card.term}</h2>
+              <h2 lang={back.lang.code}>{capitalize(showTermFirst ? leaving.card.meaning : leaving.card.term)}</h2>
             </div>
           </div>
         )}

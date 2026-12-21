@@ -4,6 +4,7 @@ import { useAuth } from "../context/auth-context";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
+import { capitalize } from "../lib/words";
 import { rememberStreak, streakIncrease } from "../lib/streakMemory";
 import { xpLevel } from "../lib/xpLevel";
 import Loader from "../components/Loader";
@@ -289,8 +290,8 @@ function Home() {
                   {data.recentFavorites.map((f) => (
                     <div key={f.id} className="favorite-chip">
                       <LanguageMark code={f.language} size="sm" />
-                      <strong>{f.word}</strong>
-                      <span>{f.translation}</span>
+                      <strong>{capitalize(f.word)}</strong>
+                      <span>{capitalize(f.translation)}</span>
                     </div>
                   ))}
                 </div>
