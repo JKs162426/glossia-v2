@@ -1,6 +1,7 @@
 import { API_URL } from "../services/api";
 import { PASSWORD_RULES } from "../lib/passwordRules";
 import { Icon } from "./Icon";
+import { useI18n } from "../i18n/i18n-context";
 import "./AuthShell.css";
 
 export function AuthShell({ subtitle, children }) {
@@ -20,10 +21,11 @@ export function AuthShell({ subtitle, children }) {
 }
 
 export function GoogleButton() {
+  const { t } = useI18n();
   return (
     <>
       <div className="auth-divider">
-        <span>or</span>
+        <span>{t("auth.or")}</span>
       </div>
       {/* A plain link: the API redirects to Google and back. */}
       <a className="btn btn-secondary btn-block" href={`${API_URL}/auth/google`}>
@@ -33,7 +35,7 @@ export function GoogleButton() {
           <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
           <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
         </svg>
-        Continue with Google
+        {t("auth.google")}
       </a>
     </>
   );
@@ -41,13 +43,14 @@ export function GoogleButton() {
 
 // The checklist under a new password; each rule turns green once it's met.
 export function PasswordRules({ id, password }) {
+  const { t } = useI18n();
   return (
     <ul id={id} className="password-rules">
       {PASSWORD_RULES.map((rule) => {
         const met = rule.test(password);
         return (
-          <li key={rule.label} className={met ? "met" : ""}>
-            <Icon name={met ? "check" : "ring"} size={12} /> {rule.label}
+          <li key={rule.key} className={met ? "met" : ""}>
+            <Icon name={met ? "check" : "ring"} size={12} /> {t(rule.key)}
           </li>
         );
       })}
@@ -56,6 +59,7 @@ export function PasswordRules({ id, password }) {
 }
 
 export function PasswordInput({ show, onToggle, ...props }) {
+  const { t } = useI18n();
   return (
     <div className="password-field">
       <input className="input" type={show ? "text" : "password"} {...props} />
@@ -63,9 +67,9 @@ export function PasswordInput({ show, onToggle, ...props }) {
         type="button"
         className="password-toggle"
         onClick={onToggle}
-        aria-label={show ? "Hide password" : "Show password"}
+        aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")}
       >
-        {show ? "Hide" : "Show"}
+        {show ? t("auth.hide") : t("auth.show")}
       </button>
     </div>
   );

@@ -24,17 +24,22 @@ test("a learner of French switches the meanings to Spanish and back", async ({ p
     await page.keyboard.press("Space");
     await expect(card).toHaveAttribute("aria-label", "Answer: Hola");
     await expect(page.locator(".flashcard-face .badge", { hasText: "Spanish" })).toBeVisible();
+    // The interface follows "I speak" too.
+    await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Tarjetas");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
   });
 
   await test.step("the choice is kept: Account shows it, and English brings Hello back", async () => {
     await page.goto("/account");
-    // The Account page's own picker (the sidebar has one too).
-    const onAccount = page.locator(".account").getByRole("group", { name: "I speak" });
+    // The Account page's own picker (the sidebar has one too), in Spanish.
+    const onAccount = page.locator(".account").getByRole("group", { name: "Hablo" });
     await expect(onAccount.getByRole("radio", { name: "Español" })).toBeChecked();
     // Saved before leaving the page.
     const saved = page.waitForResponse((r) => r.url().endsWith("/api/users/me") && r.ok());
     await onAccount.getByRole("radio", { name: "English" }).check();
     await saved;
+    await expect(page.getByRole("navigation", { name: "Main" })).toContainText("Flashcards");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
     await page.goto("/flashcards");
     await page.getByRole("link", { name: /Greetings/ }).click();

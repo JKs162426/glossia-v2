@@ -30,6 +30,30 @@ async function expectNoViolations(page, { except = [] } = {}) {
   expect(problems, "accessibility problems").toEqual([]);
 }
 
+// Before signing in, the interface follows the browser's language.
+test.describe("logged out, browser in Spanish", () => {
+  test.use({ locale: "es-MX" });
+
+  test("login page", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expectNoViolations(page);
+  });
+
+  test("register page", async ({ page }) => {
+    await page.goto("/register");
+    await expect(page.getByRole("button", { name: "Crear cuenta" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("forgot password page", async ({ page }) => {
+    await page.goto("/forgot-password");
+    await expect(page.getByRole("button", { name: "Enviar el enlace" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+});
+
 test.describe("logged out", () => {
   test("login page", async ({ page }) => {
     await page.goto("/login");

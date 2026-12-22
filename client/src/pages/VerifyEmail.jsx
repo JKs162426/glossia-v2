@@ -5,6 +5,7 @@ import { useAuth } from "../context/auth-context";
 import { AuthShell } from "../components/AuthShell";
 import Loader from "../components/Loader";
 import { errorMessage } from "../lib/utils";
+import { useI18n } from "../i18n/i18n-context";
 
 // The emailed link is /verify-email#token=…
 const tokenFromHash = () => new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
@@ -21,10 +22,9 @@ const confirmOnce = (token) => {
 function VerifyEmail() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [token] = useState(tokenFromHash);
-  const [error, setError] = useState(
-    token ? "" : "This link is incomplete. Sign up again to get a new one.",
-  );
+  const [error, setError] = useState(() => (token ? "" : t("verify.incomplete")));
 
   useEffect(() => {
     // Out of the address bar and the history once read.
@@ -40,22 +40,23 @@ function VerifyEmail() {
         setUser(res.data.user);
         navigate("/", { replace: true });
       },
-      (err) => !cancelled && setError(errorMessage(err, "Couldn't reach the server. Try again.")),
+      (err) => !cancelled && setError(errorMessage(err, t("errors.network"))),
     );
     return () => {
       cancelled = true;
     };
-  }, [token, setUser, navigate]);
+  }, [token, setUser, navigate, t]);
 
-  if (!error) return <Loader label="Confirming your email…" fullscreen />;
+  if (!error) return <Loader label={t("verify.confirming")} fullscreen />;
 
   return (
-    <AuthShell subtitle="Confirm your email">
+    <AuthShell subtitle={t("verify.subtitle")}>
       <div className="alert alert-error" role="alert">
         <p>{error}</p>
       </div>
       <p className="auth-link">
-        <Link to="/register">Sign up again</Link> · <Link to="/login">Log in</Link>
+        <Link to="/register">{t("verify.signUpAgain")}</Link> ·{" "}
+        <Link to="/login">{t("auth.logIn")}</Link>
       </p>
     </AuthShell>
   );

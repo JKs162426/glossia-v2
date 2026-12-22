@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { BASE_LANGUAGES, getLanguage } from "../lib/languages";
+import { BASE_LANGUAGES } from "../lib/languages";
+import { useI18n } from "../i18n/i18n-context";
 import "./BaseLanguagePicker.css";
 
 // "I speak: English / Español", the language lesson and flashcard meanings
@@ -8,13 +9,14 @@ import "./BaseLanguagePicker.css";
 // `learning`: the language being learned, when there is one. It can't be the
 // base too, so that option is disabled and `value` should be the base in
 // effect (baseLanguageFor), with a note saying why.
-function BaseLanguagePicker({ value, onChange, learning, label = "I speak", className = "" }) {
+function BaseLanguagePicker({ value, onChange, learning, label, className = "" }) {
   const name = useId();
+  const { t, languageName } = useI18n();
   const locked = BASE_LANGUAGES.some((l) => l.code === learning);
 
   return (
     <fieldset className={`base-picker ${className}`}>
-      <legend className="base-picker-label">{label}</legend>
+      <legend className="base-picker-label">{label ?? t("base.label")}</legend>
       <div className="base-picker-options">
         {BASE_LANGUAGES.map((option) => (
           <label
@@ -36,7 +38,7 @@ function BaseLanguagePicker({ value, onChange, learning, label = "I speak", clas
       </div>
       {locked && (
         <p className="base-picker-note">
-          Meanings are in {getLanguage(value).label} while you learn {getLanguage(learning).label}.
+          {t("base.note", { base: languageName(value), learning: languageName(learning) })}
         </p>
       )}
     </fieldset>
