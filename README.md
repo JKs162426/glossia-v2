@@ -267,6 +267,7 @@ Every push and pull request runs three jobs on GitHub Actions
 client/                React app (Vite)
   src/pages/           One component per screen (Home, Learn, Lesson, …)
   src/components/      Shared UI: Sidebar, Icon (own SVG set), AuthShell…
+  src/i18n/            Interface text in English and Spanish, t() and the provider
   src/lib/             Pure logic: exercises, words, languages, icons,
                        avatars, speech, path celebrations, streak memory
   src/hooks/           useApi (GET a path, optionally kept for the visit),
@@ -490,6 +491,29 @@ entry in `LEVELS`.
 4. If it's easy to type on any keyboard, add it to `TYPEABLE` in
    `exerciseService.js` (and its articles to `ARTICLES`); if not, lessons use
    choices and matching only.
+
+### Interface text (English and Spanish)
+
+The interface is shown in the learner's "I speak" language: once signed in,
+the choice in the picker (it switches as soon as it's clicked, and it's
+English while learning Spanish, like the meanings); before signing in, the
+browser's language, or English. `<html lang>` follows it.
+
+The text lives in `client/src/i18n/messages/en.js` and `es.js`, one key per
+message. Components read it with `useI18n()`:
+
+- `t("nav.learn")`, and `t("base.note", { base, learning })` for placeholders
+  written `{name}`. Numbers in placeholders are written the locale's way.
+- Counts use plural forms, picked with `Intl.PluralRules`:
+  `{ one: "{count} day", other: "{count} days" }`.
+- `rich(key, { email: <strong>…</strong> })` when a placeholder is an element.
+- `languageName("fr")`: "French" or "Francés", from `Intl.DisplayNames`.
+
+To add text, add its key to both files: a test fails when a key, a
+placeholder or a plural form is missing in one of them. Without a provider
+(most component tests) the interface is in English. So far the menu and the
+sign-in pages are translated; the other pages, the server's messages and the
+emails come next.
 
 ## Deployment
 
