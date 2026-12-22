@@ -1,4 +1,7 @@
-function Loader({ label = "Loading…", fullscreen = false }) {
+import { useI18n } from "../i18n/i18n-context";
+
+function Loader({ label, fullscreen = false }) {
+  const { t } = useI18n();
   return (
     <div
       className={`page-loader ${fullscreen ? "fullscreen" : ""}`}
@@ -6,7 +9,7 @@ function Loader({ label = "Loading…", fullscreen = false }) {
       aria-live="polite"
     >
       <div className="spinner" />
-      <span>{label}</span>
+      <span>{label ?? t("common.loading")}</span>
     </div>
   );
 }
