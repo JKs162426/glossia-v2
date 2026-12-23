@@ -5,8 +5,7 @@ import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
 import { outbox } from "../../src/services/mailer.js";
 import { createPasswordReset } from "../../src/models/passwordResetModel.js";
-import { FORGOT_PASSWORD_MESSAGE } from "../../src/controllers/authController.js";
-import { INVALID_RESET_LINK } from "../../src/middleware/validators.js";
+import { apiMessage, MESSAGES } from "../../src/config/messages.js";
 import { createTestUser, uniqueUser } from "./helpers.js";
 
 const NEW_PASSWORD = "BrandNew456";
@@ -49,7 +48,7 @@ describe("POST /api/auth/forgot-password", () => {
 
     expect(toUnknown.status).toBe(202);
     expect(toUser.status).toBe(202);
-    expect(toUnknown.body).toEqual({ message: FORGOT_PASSWORD_MESSAGE });
+    expect(toUnknown.body).toEqual(apiMessage("reset_link_sent"));
     expect(toUser.body).toEqual(toUnknown.body);
 
     const mail = await emailTo(user.email);
@@ -102,7 +101,7 @@ describe("POST /api/auth/reset-password", () => {
     expect((await reset(token)).status).toBe(200);
     const again = await reset(token, "Another789");
     expect(again.status).toBe(400);
-    expect(again.body.message).toBe(INVALID_RESET_LINK);
+    expect(again.body.message).toBe(MESSAGES.reset_link_invalid);
     expect((await login(user.email, "Another789")).status).toBe(401);
   });
 
@@ -116,7 +115,7 @@ describe("POST /api/auth/reset-password", () => {
 
     const res = await reset(token);
     expect(res.status).toBe(400);
-    expect(res.body.message).toBe(INVALID_RESET_LINK);
+    expect(res.body.message).toBe(MESSAGES.reset_link_invalid);
     expect((await login(user.email, user.password)).status).toBe(200);
   });
 
@@ -124,7 +123,7 @@ describe("POST /api/auth/reset-password", () => {
     for (const token of ["A".repeat(43), "short", "", null]) {
       const res = await reset(token);
       expect(res.status, String(token)).toBe(400);
-      expect(res.body.message).toBe(INVALID_RESET_LINK);
+      expect(res.body.message).toBe(MESSAGES.reset_link_invalid);
     }
   });
 

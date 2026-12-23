@@ -4,6 +4,7 @@ import {
   getWordsByCategory,
 } from "../models/categoryModel.js";
 import { baseLanguageFor } from "../config/languages.js";
+import { apiMessage } from "../config/messages.js";
 
 export const listCategories = async (req, res) => {
   res.json(await getAllCategories(req.query.language));
@@ -19,7 +20,7 @@ const statusOf = (nextReviewDate, today) =>
 export const getCategoryDeck = async (req, res) => {
   const category = await getCategoryById(req.params.id);
   if (!category) {
-    return res.status(404).json({ message: "Category not found" });
+    return res.status(404).json(apiMessage("category_not_found"));
   }
 
   const { language } = req.query;

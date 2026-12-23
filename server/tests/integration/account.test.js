@@ -6,6 +6,7 @@ import pool from "../../src/config/db.js";
 import config from "../../src/config/env.js";
 import { AUTH_COOKIE } from "../../src/utils/authToken.js";
 import { createTestUser, setCookie } from "./helpers.js";
+import { apiMessage } from "../../src/config/messages.js";
 
 // Wrong passwords count towards a 10-per-15-minutes limit; this file makes 3.
 const deleteAccount = (cookie, body = {}) =>
@@ -46,7 +47,7 @@ describe("DELETE /api/users/me", () => {
 
     const wrong = await deleteAccount(user.cookie, { password: "WrongPassword1" });
     expect(wrong.status).toBe(403);
-    expect(wrong.body).toEqual({ message: "Incorrect password" });
+    expect(wrong.body).toEqual(apiMessage("password_incorrect"));
 
     expect((await deleteAccount(user.cookie)).status).toBe(403);
     expect(await userExists(user.id)).toBe(true);
@@ -89,10 +90,7 @@ describe("DELETE /api/users/me", () => {
     const res = await deleteAccount(cookieSignedInAgo(user, 11), { password: "Anything123" });
 
     expect(res.status).toBe(403);
-    expect(res.body).toEqual({
-      message: "Sign in with Google again to delete your account.",
-      reauth: true,
-    });
+    expect(res.body).toEqual({ ...apiMessage("google_reauth"), reauth: true });
     expect(await userExists(user.id)).toBe(true);
   });
 

@@ -20,10 +20,10 @@ import {
   findLatestPendingSignup,
   renewPendingSignup,
 } from "../models/signupModel.js";
-import { INVALID_RESET_LINK } from "../middleware/validators.js";
 import { sendMail } from "../services/mailer.js";
 import { redact, reportError } from "../services/errorReporter.js";
 import { readSession } from "../middleware/auth.js";
+import { apiMessage } from "../config/messages.js";
 import {
   confirmEmail,
   passwordChangedEmail,
@@ -46,25 +46,9 @@ const afterAnswer = async (what, work) => {
   }
 };
 
-export const FORGOT_PASSWORD_MESSAGE =
-  "If there's an account with that email, we've sent it a link to choose a new password.";
-
 // Compared against when the email doesn't exist, so a failed login takes the
 // same time either way and can't be used to discover registered emails.
 const DUMMY_HASH = bcrypt.hashSync("glossia-timing-guard", BCRYPT_ROUNDS);
-
-// Sign-up answers this whether the email is new or already has an account,
-// so it can't be used to find out which emails are registered.
-export const SIGNUP_MESSAGE =
-  "Check your email: we sent a link to finish creating your account.";
-
-export const INVALID_SIGNUP_LINK =
-  "This link is invalid or has expired. Sign up again to get a new one.";
-
-export const EMAIL_NOT_SENT = "We couldn't send the email right now. Try again in a few minutes.";
-
-export const EMAIL_NOT_CONFIRMED =
-  "Confirm your email to log in. Open the link we sent you, or ask for a new one.";
 
 const sendConfirmation = async ({ email, username, token }) => {
   // In the fragment (#), like reset links: never sent to a server or logged.
@@ -100,24 +84,24 @@ const startSignup = async ({ username, email, password, baseLanguage }) => {
 export const register = async (req, res) => {
   const { username, email, password, baseLanguage = "en" } = req.body;
   if (await usernameExists(username)) {
-    return res.status(409).json({ message: "Username already taken" });
+    return res.status(409).json(apiMessage("username_taken"));
   }
 
-  res.status(202).json({ message: SIGNUP_MESSAGE });
+  // The same answer whether the email is new or already has an account, so
+  // it can't be used to find out which emails are registered.
+  res.status(202).json(apiMessage("signup_sent"));
   await afterAnswer("Sign-up", () => startSignup({ username, email, password, baseLanguage }));
 };
 
 // Opens the account of the emailed link and signs the learner in.
 export const verifyEmail = async (req, res) => {
   const { userId, error } = await confirmSignup(req.body.token);
-  if (error === "invalid") return res.status(400).json({ message: INVALID_SIGNUP_LINK });
+  if (error === "invalid") return res.status(400).json(apiMessage("signup_link_invalid"));
   if (error === "email_taken") {
-    return res.status(400).json({ message: "This email already has an account. Log in instead." });
+    return res.status(400).json(apiMessage("email_has_account"));
   }
   if (error === "username_taken") {
-    return res.status(409).json({
-      message: "Someone took that username before you confirmed. Sign up again with another one.",
-    });
+    return res.status(409).json(apiMessage("username_taken_before_confirm"));
   }
 
   const user = await findUserById(userId);
@@ -145,9 +129,9 @@ export const login = async (req, res) => {
 
   // Only someone with the sign-up's password learns the email isn't confirmed.
   if (signup) {
-    return res.status(403).json({ message: EMAIL_NOT_CONFIRMED, code: "email_not_confirmed" });
+    return res.status(403).json(apiMessage("email_not_confirmed"));
   }
-  if (!user) return res.status(401).json({ message: "Invalid email or password" });
+  if (!user) return res.status(401).json(apiMessage("login_failed"));
 
   setAuthCookie(res, user);
   res.json({ user: publicUser(user) });
@@ -158,7 +142,7 @@ export const login = async (req, res) => {
 export const resendConfirmation = async (req, res) => {
   const { email, password } = req.body;
   const { signup } = await checkPassword(email, password);
-  if (!signup) return res.status(401).json({ message: "Invalid email or password" });
+  if (!signup) return res.status(401).json(apiMessage("login_failed"));
 
   const token = await renewPendingSignup(signup.id);
   try {
@@ -166,9 +150,9 @@ export const resendConfirmation = async (req, res) => {
   } catch (err) {
     // The mailer logged and reported it, without the address.
     if (!err.reported) throw err;
-    return res.status(503).json({ message: EMAIL_NOT_SENT });
+    return res.status(503).json(apiMessage("email_not_sent"));
   }
-  res.status(202).json({ message: "We sent you a new link. Check your email." });
+  res.status(202).json(apiMessage("confirmation_resent"));
 };
 
 // Bumps the user's token_version so this token, and every other one issued
@@ -188,7 +172,7 @@ export const logout = async (req, res) => {
   if (payload) await revokeSessions(payload.id, payload.ver ?? 0);
 
   clearAuthCookie(res);
-  res.json({ message: "Logged out" });
+  res.json(apiMessage("logged_out"));
 };
 
 const sendResetLink = async (email) => {
@@ -205,7 +189,7 @@ const sendResetLink = async (email) => {
 // its timing tells whether the email has an account. Google accounts get a
 // link too: it lets them add a password.
 export const forgotPassword = async (req, res) => {
-  res.status(202).json({ message: FORGOT_PASSWORD_MESSAGE });
+  res.status(202).json(apiMessage("reset_link_sent"));
   await afterAnswer("Password reset", () => sendResetLink(req.body.email));
 };
 
@@ -216,10 +200,10 @@ export const resetPassword = async (req, res) => {
   // Hashed only for a valid token: bcrypt is slow on purpose, and made-up
   // tokens shouldn't be able to keep the server busy.
   const userId = await resetPasswordWithToken(token, () => bcrypt.hash(password, BCRYPT_ROUNDS));
-  if (!userId) return res.status(400).json({ message: INVALID_RESET_LINK });
+  if (!userId) return res.status(400).json(apiMessage("reset_link_invalid"));
 
   clearAuthCookie(res);
-  res.json({ message: "Password updated" });
+  res.json(apiMessage("password_updated"));
 
   await afterAnswer("Password changed email", async () => {
     const user = await findUserById(userId);
@@ -251,7 +235,7 @@ export const getMe = async (req, res) => {
   const user = await findUserById(req.user.id);
   if (!user) {
     clearAuthCookie(res);
-    return res.status(401).json({ message: "Account no longer exists" });
+    return res.status(401).json(apiMessage("account_gone"));
   }
   res.json({ user: publicUser(user) });
 };

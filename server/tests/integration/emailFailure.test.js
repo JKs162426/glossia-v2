@@ -3,11 +3,7 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import app from "../../src/app.js";
 import { outbox } from "../../src/services/mailer.js";
-import {
-  EMAIL_NOT_SENT,
-  FORGOT_PASSWORD_MESSAGE,
-  SIGNUP_MESSAGE,
-} from "../../src/controllers/authController.js";
+import { apiMessage } from "../../src/config/messages.js";
 import { createPendingSignup } from "../../src/models/signupModel.js";
 import { createTestUser, uniqueUser } from "./helpers.js";
 
@@ -41,7 +37,7 @@ describe("when an email can't be sent", () => {
     const res = await request(app).post("/api/auth/forgot-password").send({ email: user.email });
 
     expect(res.status).toBe(202);
-    expect(res.body).toEqual({ message: FORGOT_PASSWORD_MESSAGE });
+    expect(res.body).toEqual(apiMessage("reset_link_sent"));
     const lines = await failures();
     expect(lines).toEqual(["Email failed to send (password_reset): Connection timeout"]);
     expect(lines.join("\n")).not.toContain(user.email);
@@ -52,7 +48,7 @@ describe("when an email can't be sent", () => {
     const res = await request(app).post("/api/auth/register").send(user);
 
     expect(res.status).toBe(202);
-    expect(res.body).toEqual({ message: SIGNUP_MESSAGE });
+    expect(res.body).toEqual(apiMessage("signup_sent"));
     expect(await failures()).toEqual([
       "Email failed to send (signup_confirmation): Connection timeout",
     ]);
@@ -71,7 +67,7 @@ describe("when an email can't be sent", () => {
       .send({ email: user.email, password: user.password });
 
     expect(res.status).toBe(503);
-    expect(res.body).toEqual({ message: EMAIL_NOT_SENT });
+    expect(res.body).toEqual(apiMessage("email_not_sent"));
     expect(await failures()).toEqual([
       "Email failed to send (signup_confirmation): Connection timeout",
     ]);

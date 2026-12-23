@@ -15,6 +15,7 @@ import {
 } from "../models/irisQuotaModel.js";
 import { getNode } from "../services/curriculumService.js";
 import { askIris, isIrisEnabled, lessonContext } from "../services/irisService.js";
+import { apiMessage } from "../config/messages.js";
 
 // The lesson the learner came from (?lesson= / lessonId, after a lesson), or
 // else the one they finished last. Its meanings are in the learner's base
@@ -34,20 +35,16 @@ const remainingToday = ({ user, project }) =>
     Math.min(config.gemini.dailyLimit - user, config.gemini.projectDailyLimit - project),
   );
 
-// Every limit answers 429 with the same shape: { message, code, remaining }.
+// Every limit answers 429 with the same shape: { code, message, remaining }.
 const LIMITS = {
   user_daily: {
-    code: "iris_daily_limit",
-    message: () =>
-      `You've asked Iris ${config.gemini.dailyLimit} questions today. Come back tomorrow for more.`,
+    body: () => apiMessage("iris_daily_limit", { limit: config.gemini.dailyLimit }),
   },
   project_daily: {
-    code: "iris_project_limit",
-    message: () => "Iris has answered all the questions she can for today. Come back tomorrow.",
+    body: () => apiMessage("iris_project_limit"),
   },
   burst: {
-    code: "iris_too_fast",
-    message: () => "Wait a moment before asking Iris again.",
+    body: () => apiMessage("iris_too_fast"),
     retryAfter: () => config.gemini.minIntervalSeconds,
   },
 };
@@ -74,7 +71,7 @@ export const sendMessage = async (req, res) => {
   const day = quotaDay();
 
   if (!isIrisEnabled()) {
-    return res.status(503).json({ message: "Iris isn't available yet." });
+    return res.status(503).json(apiMessage("iris_unavailable"));
   }
 
   // Everything the call needs is read first, so nothing but the call itself
@@ -95,8 +92,7 @@ export const sendMessage = async (req, res) => {
     const limit = LIMITS[err.reason];
     if (limit.retryAfter) res.set("Retry-After", String(limit.retryAfter()));
     return res.status(429).json({
-      message: limit.message(),
-      code: limit.code,
+      ...limit.body(),
       remaining: remainingToday(await getUsage(userId, day)),
     });
   }
