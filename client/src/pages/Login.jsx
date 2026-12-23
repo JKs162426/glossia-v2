@@ -4,29 +4,30 @@ import api from "../services/api";
 import { useAuth } from "../context/auth-context";
 import { AuthShell, GoogleButton, PasswordInput } from "../components/AuthShell";
 import { errorMessage } from "../lib/utils";
-
-const OAUTH_ERRORS = {
-  google: "Google sign-in failed or was cancelled. Please try again.",
-};
+import { useI18n } from "../i18n/i18n-context";
 
 function Login() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(OAUTH_ERRORS[params.get("error")] || "");
+  const [error, setError] = useState(() =>
+    params.get("error") === "google" ? t("login.googleFailed") : "",
+  );
   // The sign-up's email isn't confirmed yet: offer a new link.
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [resent, setResent] = useState("");
   const [resending, setResending] = useState(false);
   // Set by the Account page after deleting the account, and by the reset
   // password page after a new password.
-  const notice = params.get("deleted") === "1"
-    ? "Your account and all its data were deleted."
-    : params.get("reset") === "1"
-      ? "Your password was changed. Log in with the new one."
-      : "";
+  const notice =
+    params.get("deleted") === "1"
+      ? t("login.deleted")
+      : params.get("reset") === "1"
+        ? t("login.passwordChanged")
+        : "";
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -42,7 +43,7 @@ function Login() {
       await login(form.email.trim(), form.password);
     } catch (err) {
       setUnconfirmed(err.response?.data?.code === "email_not_confirmed");
-      setError(errorMessage(err, "Couldn't reach the server. Try again."));
+      setError(errorMessage(err, t("errors.network")));
       setSubmitting(false);
     }
   };
@@ -58,14 +59,14 @@ function Login() {
       setUnconfirmed(false);
       setResent(data.message);
     } catch (err) {
-      setError(errorMessage(err, "Couldn't reach the server. Try again."));
+      setError(errorMessage(err, t("errors.network")));
     } finally {
       setResending(false);
     }
   };
 
   return (
-    <AuthShell subtitle="Your language learning companion">
+    <AuthShell subtitle={t("login.subtitle")}>
       {error && (
         <div className="alert alert-error" role="alert">
           <p>{error}</p>
@@ -77,7 +78,7 @@ function Login() {
                 onClick={resendLink}
                 disabled={resending}
               >
-                {resending ? "Sending…" : "Send a new link"}
+                {resending ? t("common.sending") : t("login.sendNewLink")}
               </button>
             </p>
           )}
@@ -96,14 +97,14 @@ function Login() {
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t("auth.email")}</label>
           <input
             id="email"
             name="email"
             type="email"
             className="input"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             value={form.email}
             onChange={handleChange}
             required
@@ -111,12 +112,12 @@ function Login() {
           />
         </div>
         <div className="field">
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t("auth.password")}</label>
           <PasswordInput
             id="password"
             name="password"
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={t("login.passwordPlaceholder")}
             value={form.password}
             onChange={handleChange}
             required
@@ -124,7 +125,7 @@ function Login() {
             onToggle={() => setShowPassword((s) => !s)}
           />
           <Link className="auth-forgot" to="/forgot-password" state={{ email: form.email.trim() }}>
-            Forgot password?
+            {t("login.forgot")}
           </Link>
         </div>
         <button
@@ -132,14 +133,14 @@ function Login() {
           type="submit"
           disabled={submitting || !form.email || !form.password}
         >
-          {submitting ? "Logging in…" : "Log in"}
+          {submitting ? t("login.submitting") : t("auth.logIn")}
         </button>
       </form>
 
       <GoogleButton />
 
       <p className="auth-link">
-        Don't have an account? <Link to="/register">Create one</Link>
+        {t("login.noAccount")} <Link to="/register">{t("login.createOne")}</Link>
       </p>
     </AuthShell>
   );

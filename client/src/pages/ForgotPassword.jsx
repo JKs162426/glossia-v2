@@ -3,9 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import api from "../services/api";
 import { AuthShell } from "../components/AuthShell";
 import { errorMessage } from "../lib/utils";
+import { useI18n } from "../i18n/i18n-context";
 
 function ForgotPassword() {
   const location = useLocation();
+  const { t } = useI18n();
   // The login page passes along whatever was typed in its email field.
   const [email, setEmail] = useState(location.state?.email || "");
   const [submitting, setSubmitting] = useState(false);
@@ -20,24 +22,22 @@ function ForgotPassword() {
       const { data } = await api.post("/auth/forgot-password", { email: email.trim() });
       setSent(data.message);
     } catch (err) {
-      setError(errorMessage(err, "Couldn't reach the server. Try again."));
+      setError(errorMessage(err, t("errors.network")));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <AuthShell subtitle="Reset your password">
+    <AuthShell subtitle={t("forgot.subtitle")}>
       {sent ? (
         <div className="alert alert-success" role="status">
           <p>{sent}</p>
-          <p>The link works for 30 minutes. If it doesn't arrive, check your spam folder.</p>
+          <p>{t("forgot.linkLife")}</p>
         </div>
       ) : (
         <>
-          <p className="auth-intro">
-            Enter the email of your account and we'll send you a link to choose a new password.
-          </p>
+          <p className="auth-intro">{t("forgot.intro")}</p>
           {error && (
             <p className="alert alert-error" role="alert">
               {error}
@@ -45,14 +45,14 @@ function ForgotPassword() {
           )}
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             <div className="field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">{t("auth.email")}</label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 className="input"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={t("auth.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoFocus
@@ -63,14 +63,14 @@ function ForgotPassword() {
               type="submit"
               disabled={submitting || !email.trim()}
             >
-              {submitting ? "Sending…" : "Send reset link"}
+              {submitting ? t("common.sending") : t("forgot.submit")}
             </button>
           </form>
         </>
       )}
 
       <p className="auth-link">
-        Remembered it? <Link to="/login">Back to log in</Link>
+        {t("forgot.remembered")} <Link to="/login">{t("auth.backToLogIn")}</Link>
       </p>
     </AuthShell>
   );

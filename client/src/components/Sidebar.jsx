@@ -5,17 +5,18 @@ import LanguageSelector from "./LanguageSelector";
 import BaseLanguagePicker from "./BaseLanguagePicker";
 import { UserAvatar } from "./Avatar";
 import { Icon } from "./Icon";
+import { useI18n } from "../i18n/i18n-context";
 import "./Sidebar.css";
 
 // Iris sits in the middle, the same place on a phone and on a computer, and
 // is drawn to stand out (`featured`): raised and larger in the phone's bottom
 // bar, with a gradient frame in the sidebar.
 const navItems = [
-  { path: "/", label: "Dashboard", icon: "home" },
-  { path: "/learn", label: "Learn", icon: "path" },
-  { path: "/iris", label: "Iris", icon: "sparkles", featured: true },
-  { path: "/flashcards", label: "Flashcards", icon: "cards" },
-  { path: "/favorites", label: "Favorites", icon: "star" },
+  { path: "/", label: "nav.dashboard", icon: "home" },
+  { path: "/learn", label: "nav.learn", icon: "path" },
+  { path: "/iris", label: "nav.iris", icon: "sparkles", featured: true },
+  { path: "/flashcards", label: "nav.flashcards", icon: "cards" },
+  { path: "/favorites", label: "nav.favorites", icon: "star" },
 ];
 
 // Position of the current page in the nav (-1 if none), matched like NavLink.
@@ -30,6 +31,7 @@ function Sidebar() {
   const { user, logout } = useAuth();
   const { targetLanguage, shownBase, changeBaseLanguage } = useLanguage();
   const { pathname } = useLocation();
+  const { t } = useI18n();
   const active = activeIndex(pathname);
 
   return (
@@ -39,14 +41,19 @@ function Sidebar() {
         <span className="sidebar-logo-text gradient-text">Glossia</span>
         <div className="mobile-topbar-actions">
           <LanguageSelector />
-          <Link className="icon-btn" to="/account" aria-label="Account" title="Account">
+          <Link
+            className="icon-btn"
+            to="/account"
+            aria-label={t("nav.account")}
+            title={t("nav.account")}
+          >
             <UserAvatar user={user} size="sm" />
           </Link>
           <button
             className="icon-btn"
             onClick={logout}
-            aria-label="Log out"
-            title="Log out"
+            aria-label={t("nav.logOut")}
+            title={t("nav.logOut")}
           >
             <Icon name="logout" />
           </button>
@@ -61,7 +68,7 @@ function Sidebar() {
 
         {/* On phones the top bar has no room for "I speak": it's on Account. */}
         <div className="sidebar-lang">
-          <span className="sidebar-label">Learning</span>
+          <span className="sidebar-label">{t("nav.learning")}</span>
           <LanguageSelector />
           <BaseLanguagePicker
             className="compact sidebar-base"
@@ -73,7 +80,7 @@ function Sidebar() {
 
         <nav
           className="sidebar-nav"
-          aria-label="Main"
+          aria-label={t("nav.main")}
           style={{ "--active": active, "--count": navItems.length }}
         >
           {/* One marker for the whole nav, so it can slide to the current page. */}
@@ -94,13 +101,13 @@ function Sidebar() {
               ) : (
                 <Icon name={item.icon} className="nav-icon" />
               )}
-              <span className="nav-label">{item.label}</span>
+              <span className="nav-label">{t(item.label)}</span>
             </NavLink>
           ))}
         </nav>
 
         <div className="sidebar-footer">
-          <Link className="sidebar-user" to="/account" title="Account">
+          <Link className="sidebar-user" to="/account" title={t("nav.account")}>
             <UserAvatar user={user} />
             <div className="sidebar-user-info">
               <p className="sidebar-username">{user?.username}</p>
@@ -108,7 +115,7 @@ function Sidebar() {
             </div>
           </Link>
           <button className="logout-btn" onClick={logout}>
-            <Icon name="logout" size={18} /> Log out
+            <Icon name="logout" size={18} /> {t("nav.logOut")}
           </button>
         </div>
       </aside>

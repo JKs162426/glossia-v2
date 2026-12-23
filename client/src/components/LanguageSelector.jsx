@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../context/language-context";
 import { LANGUAGES, getLanguage } from "../lib/languages";
 import { Icon, LanguageMark } from "./Icon";
+import { useI18n } from "../i18n/i18n-context";
 import "./LanguageSelector.css";
 
 function LanguageSelector() {
   const { targetLanguage, changeLanguage } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
+  const { t, languageName } = useI18n();
   const current = getLanguage(targetLanguage);
 
   useEffect(() => {
@@ -38,17 +40,17 @@ function LanguageSelector() {
         aria-expanded={open}
         // Starts with the visible text ("Es Spanish"; on phones only "Es"),
         // so voice control users can say what they see.
-        aria-label={`${current.mark} ${current.label} — change the language you're learning`}
+        aria-label={t("language.change", { mark: current.mark, name: languageName(current.code) })}
       >
         {/* The space keeps "Es" and "Spanish" two words for assistive tech
             (on screen, the gap between them comes from CSS). */}
         <LanguageMark code={current.code} />{" "}
-        <span className="lang-trigger-label">{current.label}</span>
+        <span className="lang-trigger-label">{languageName(current.code)}</span>
         <Icon name="chevron-down" size={16} className="lang-arrow" />
       </button>
 
       {open && (
-        <ul className="lang-dropdown" role="listbox" aria-label="Language to learn">
+        <ul className="lang-dropdown" role="listbox" aria-label={t("language.toLearn")}>
           {LANGUAGES.map((lang) => (
             <li key={lang.code}>
               <button
@@ -58,7 +60,7 @@ function LanguageSelector() {
                 onClick={() => handleSelect(lang.code)}
               >
                 <LanguageMark code={lang.code} size="sm" />
-                <span>{lang.label}</span>
+                <span>{languageName(lang.code)}</span>
                 {lang.code === targetLanguage && (
                   <Icon name="check" size={16} className="lang-check" />
                 )}
