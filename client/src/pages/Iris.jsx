@@ -5,7 +5,7 @@ import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { getLanguage } from "../lib/languages";
 import { capitalize } from "../lib/words";
-import { errorMessage } from "../lib/utils";
+import { useI18n } from "../i18n/i18n-context";
 import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
 import { SpeakButton } from "../components/SpeakButton";
@@ -58,6 +58,7 @@ function Iris() {
 }
 
 function IrisChat({ language, lessonId, initial }) {
+  const { errorText } = useI18n();
   const languageLabel = getLanguage(language).label;
   const [messages, setMessages] = useState(initial.messages);
   const [remaining, setRemaining] = useState(initial.remaining);
@@ -101,7 +102,7 @@ function IrisChat({ language, lessonId, initial }) {
       setSendError(
         err.code === "ECONNABORTED"
           ? "Iris took too long to answer. Try again."
-          : errorMessage(err, "Couldn't reach Iris. Try again."),
+          : errorText(err, "Couldn't reach Iris. Try again."),
       );
     } finally {
       setSending(false);

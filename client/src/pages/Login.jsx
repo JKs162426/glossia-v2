@@ -3,12 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/auth-context";
 import { AuthShell, GoogleButton, PasswordInput } from "../components/AuthShell";
-import { errorMessage } from "../lib/utils";
 import { useI18n } from "../i18n/i18n-context";
 
 function Login() {
   const { login } = useAuth();
-  const { t } = useI18n();
+  const { t, errorText, serverText } = useI18n();
   const [params] = useSearchParams();
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +42,7 @@ function Login() {
       await login(form.email.trim(), form.password);
     } catch (err) {
       setUnconfirmed(err.response?.data?.code === "email_not_confirmed");
-      setError(errorMessage(err, t("errors.network")));
+      setError(errorText(err, t("errors.network")));
       setSubmitting(false);
     }
   };
@@ -57,9 +56,9 @@ function Login() {
       });
       setError("");
       setUnconfirmed(false);
-      setResent(data.message);
+      setResent(serverText(data));
     } catch (err) {
-      setError(errorMessage(err, t("errors.network")));
+      setError(errorText(err, t("errors.network")));
     } finally {
       setResending(false);
     }

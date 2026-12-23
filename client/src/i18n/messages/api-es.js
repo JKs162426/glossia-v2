@@ -1,0 +1,105 @@
+// The API's messages in Spanish, by the code the server sends with each one
+// (server/src/config/messages.js). In English the app shows the server's own
+// text. Same placeholders as the server's; a test checks no code is missing.
+export default {
+  // Validation
+  invalid_value: "Hay un dato que no es válido.",
+  email_required: "Escribe tu correo.",
+  email_invalid: "El correo no tiene un formato válido.",
+  email_too_long: "El correo es demasiado largo.",
+  language_unsupported: "Ese idioma no está disponible.",
+  base_language_invalid: "Puedes aprender desde inglés o español.",
+  password_too_short: "La contraseña debe tener al menos 8 caracteres.",
+  password_too_long: "La contraseña puede tener como máximo 72 caracteres.",
+  password_needs_letter: "La contraseña debe tener al menos una letra.",
+  password_needs_number: "La contraseña debe tener al menos un número.",
+  password_required: "Escribe tu contraseña.",
+  password_invalid: "La contraseña no es válida.",
+  credentials_invalid: "El correo o la contraseña no son correctos.",
+  username_required: "Escribe un nombre de usuario.",
+  username_length: "El nombre de usuario debe tener entre 3 y 30 caracteres.",
+  username_chars: "El nombre de usuario solo puede tener letras, números y guiones bajos.",
+  nothing_to_change: "No hay nada que cambiar.",
+  avatar_unknown: "Ese avatar no existe.",
+  id_invalid: "El identificador no es válido.",
+  word_required: "Falta la palabra.",
+  word_too_long: "La palabra debe tener menos de 255 caracteres.",
+  translation_required: "Falta la traducción.",
+  translation_too_long: "La traducción debe tener menos de 255 caracteres.",
+  deck_unknown: "Ese mazo no existe.",
+  deck_conflict: "Una sesión es de un tema o de repaso, no de los dos.",
+  results_invalid: "Faltan los resultados de las tarjetas.",
+  grade_invalid: "La calificación no es válida.",
+  grade_required: "Cada tarjeta necesita una calificación.",
+  lesson_id_invalid: "La lección no es válida.",
+  lesson_unknown: "Esa lección no existe.",
+  iris_message_required: "Escribe un mensaje.",
+  iris_message_too_long: "Los mensajes pueden tener hasta {max} caracteres.",
+  iris_message_text_only: "Los mensajes solo pueden tener texto.",
+  can_speak_invalid: "canSpeak debe ser true o false.",
+  attempt_invalid: "El intento no es válido.",
+  answers_invalid: "Las respuestas deben ser una lista.",
+  answer_invalid: "Una respuesta no es válida.",
+
+  // Rate limits
+  too_many_logins: "Demasiados intentos de entrar. Inténtalo de nuevo en 15 minutos.",
+  too_many_attempts: "Demasiados intentos. Inténtalo de nuevo en 15 minutos.",
+  too_many_requests_wait: "Demasiadas solicitudes. Inténtalo de nuevo en 15 minutos.",
+  too_many_email_requests:
+    "Demasiadas solicitudes para este correo. Inténtalo de nuevo en una hora.",
+  too_many_emails: "Demasiados correos a esta dirección. Inténtalo de nuevo en una hora.",
+  too_many_accounts: "Se crearon demasiadas cuentas. Inténtalo más tarde.",
+  too_many_requests: "Demasiadas solicitudes. Ve más despacio.",
+  iris_rate_limit: "Son muchas preguntas a la vez. Espera un minuto y vuelve a preguntar.",
+
+  // Requests and sessions
+  route_not_found: "No se encontró esa ruta.",
+  invalid_json: "La solicitud no es válida.",
+  body_too_large: "La solicitud es demasiado grande.",
+  server_error: "Algo salió mal.",
+  not_authenticated: "Inicia sesión para continuar.",
+  session_invalid: "Tu sesión no es válida o caducó.",
+
+  // Accounts
+  username_taken: "Ese nombre de usuario ya está en uso.",
+  signup_sent: "Revisa tu correo: te enviamos un enlace para terminar de crear tu cuenta.",
+  signup_link_invalid: "Este enlace no es válido o caducó. Regístrate de nuevo para recibir otro.",
+  email_has_account: "Este correo ya tiene una cuenta. Entra con él.",
+  username_taken_before_confirm:
+    "Alguien eligió ese nombre de usuario antes de que confirmaras. Regístrate de nuevo con otro.",
+  email_not_confirmed:
+    "Confirma tu correo para entrar. Abre el enlace que te enviamos o pide uno nuevo.",
+  login_failed: "El correo o la contraseña no son correctos.",
+  email_not_sent: "No pudimos enviar el correo ahora. Inténtalo de nuevo en unos minutos.",
+  confirmation_resent: "Te enviamos un enlace nuevo. Revisa tu correo.",
+  logged_out: "Cerraste sesión.",
+  reset_link_sent:
+    "Si hay una cuenta con ese correo, le enviamos un enlace para elegir una contraseña nueva.",
+  reset_link_invalid: "Este enlace no es válido o caducó. Pide uno nuevo.",
+  password_updated: "Contraseña actualizada.",
+  account_gone: "La cuenta ya no existe.",
+  password_incorrect: "La contraseña no es correcta.",
+  google_reauth: "Vuelve a entrar con Google para eliminar tu cuenta.",
+
+  // Learning
+  category_not_found: "No se encontró ese tema.",
+  cards_not_in_deck: "Estas tarjetas no son de este mazo.",
+  favorite_exists: "Ya está en tus favoritos.",
+  favorite_not_found: "No se encontró ese favorito.",
+  favorite_removed: "Se quitó de favoritos.",
+  lesson_not_found: "No se encontró la lección.",
+  lesson_coming_soon: "Las lecciones de este idioma llegarán pronto.",
+  lesson_locked: "Termina las lecciones anteriores para desbloquear esta.",
+  attempt_gone: "Esta lección caducó. Empiézala de nuevo para guardar tu progreso.",
+  result_mismatch: "Este resultado no corresponde a la lección.",
+
+  // Iris
+  iris_unavailable: "Iris todavía no está disponible.",
+  iris_daily_limit: "Hoy le hiciste {limit} preguntas a Iris. Vuelve mañana para hacer más.",
+  iris_project_limit: "Iris ya respondió todas las preguntas que puede por hoy. Vuelve mañana.",
+  iris_too_fast: "Espera un momento antes de volver a preguntarle a Iris.",
+  iris_busy: "Iris está recibiendo muchas preguntas ahora. Inténtalo de nuevo en un minuto.",
+  iris_down: "Iris no está disponible ahora. Inténtalo más tarde.",
+  iris_failed: "Iris no pudo responder. Inténtalo de nuevo.",
+  iris_could_not_answer: "Iris no pudo responder eso. Prueba a preguntarlo de otra forma.",
+};

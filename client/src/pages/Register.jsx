@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
 import { AuthShell, GoogleButton, PasswordInput, PasswordRules } from "../components/AuthShell";
 import BaseLanguagePicker from "../components/BaseLanguagePicker";
-import { errorMessage } from "../lib/utils";
 import { meetsPasswordRules } from "../lib/passwordRules";
 import { useI18n } from "../i18n/i18n-context";
 import { browserLocale } from "../i18n/translate";
@@ -12,7 +11,7 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
 
 function Register() {
   const { register } = useAuth();
-  const { t, rich } = useI18n();
+  const { t, rich, errorText, serverText } = useI18n();
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   // A first guess for "I speak": the browser's language, if it's Spanish.
   const [baseLanguage, setBaseLanguage] = useState(browserLocale);
@@ -35,11 +34,15 @@ function Register() {
     setError("");
     setSubmitting(true);
     try {
-      setSent(
-        await register(form.username.trim(), form.email.trim(), form.password, baseLanguage),
+      const data = await register(
+        form.username.trim(),
+        form.email.trim(),
+        form.password,
+        baseLanguage,
       );
+      setSent(serverText(data));
     } catch (err) {
-      setError(errorMessage(err, t("errors.network")));
+      setError(errorText(err, t("errors.network")));
     } finally {
       setSubmitting(false);
     }

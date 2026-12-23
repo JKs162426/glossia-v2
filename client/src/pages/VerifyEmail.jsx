@@ -4,7 +4,6 @@ import api from "../services/api";
 import { useAuth } from "../context/auth-context";
 import { AuthShell } from "../components/AuthShell";
 import Loader from "../components/Loader";
-import { errorMessage } from "../lib/utils";
 import { useI18n } from "../i18n/i18n-context";
 
 // The emailed link is /verify-email#token=…
@@ -22,7 +21,7 @@ const confirmOnce = (token) => {
 function VerifyEmail() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, errorText } = useI18n();
   const [token] = useState(tokenFromHash);
   const [error, setError] = useState(() => (token ? "" : t("verify.incomplete")));
 
@@ -40,12 +39,12 @@ function VerifyEmail() {
         setUser(res.data.user);
         navigate("/", { replace: true });
       },
-      (err) => !cancelled && setError(errorMessage(err, t("errors.network"))),
+      (err) => !cancelled && setError(errorText(err, t("errors.network"))),
     );
     return () => {
       cancelled = true;
     };
-  }, [token, setUser, navigate, t]);
+  }, [token, setUser, navigate, t, errorText]);
 
   if (!error) return <Loader label={t("verify.confirming")} fullscreen />;
 

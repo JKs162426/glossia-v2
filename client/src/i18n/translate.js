@@ -1,11 +1,16 @@
 import { createElement, Fragment } from "react";
 import en from "./messages/en";
 import es from "./messages/es";
+import apiEs from "./messages/api-es";
 
 // The interface languages: the same two a learner can learn from ("I speak").
 export const MESSAGES = { en, es };
 export const LOCALES = Object.keys(MESSAGES);
 export const DEFAULT_LOCALE = "en";
+
+// The API's messages by code, for interface languages other than English
+// (in English the server's own text is shown).
+export const API_MESSAGES = { es: apiEs };
 
 export const isLocale = (code) => LOCALES.includes(code);
 
@@ -29,10 +34,23 @@ const show = (value, locale) => (typeof value === "number" ? value.toLocaleStrin
 
 // translate("es", "base.note", { base: "Inglés", learning: "Español" }). Placeholders look like
 // {name}; one without a value is left as it is, so it shows up in tests.
-export function translate(locale, key, vars = {}) {
-  return lookup(locale, key, vars).replace(/\{(\w+)\}/g, (match, name) =>
+const fill = (text, vars, locale) =>
+  text.replace(/\{(\w+)\}/g, (match, name) =>
     name in vars ? String(show(vars[name], locale)) : match,
   );
+
+export function translate(locale, key, vars = {}) {
+  return fill(lookup(locale, key, vars), vars, locale);
+}
+
+// The text of an API answer ({ code, message, params }) in the interface
+// language: the translation of its code, or the server's own message (English,
+// or a code without a translation), or `fallback` when the answer has no
+// message (no answer at all, or an error page from a proxy).
+export function serverText(locale, data, fallback) {
+  const text = data?.code && API_MESSAGES[locale]?.[data.code];
+  if (text) return fill(text, data.params ?? {}, locale);
+  return (typeof data?.message === "string" && data.message) || fallback;
 }
 
 // Like translate, but placeholders can be elements:
