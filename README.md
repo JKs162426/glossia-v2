@@ -268,6 +268,7 @@ client/                React app (Vite)
   src/pages/           One component per screen (Home, Learn, Lesson, …)
   src/components/      Shared UI: Sidebar, Icon (own SVG set), AuthShell…
   src/i18n/            Interface text in English and Spanish, t() and the provider
+                       (api-es.js: the server's messages in Spanish)
   src/lib/             Pure logic: exercises, words, languages, icons,
                        avatars, speech, path celebrations, streak memory
   src/hooks/           useApi (GET a path, optionally kept for the visit),
@@ -280,6 +281,7 @@ server/
   src/services/        Pure logic: curriculum (path order, unlocking),
                        scoring (stars, XP), activity (streak, week),
                        Iris (prompt, Gemini call, answer checks)
+  src/config/messages.js  Every message the API sends, by code
   src/data/            Lesson content in all 9 languages
   src/db/              Migration runner (npm run migrate)
   db/migrations/       Versioned SQL schema and seed data
@@ -400,9 +402,9 @@ e2e/                   End-to-end tests (Playwright)
    `{ reply, word }` with valid types and lengths is rejected, never shown
    raw, and the client renders it as plain text. Saving a word is always
    the learner's click, through the favorites API.
-6. Every limit answers 429 with `{ message, code, remaining }`
-   (`iris_daily_limit`, `iris_project_limit`, `iris_too_fast` with
-   `Retry-After`, `iris_rate_limit`).
+6. Every limit answers 429 with `{ code, message, remaining }`
+   (`iris_daily_limit` with `params: { limit }`, `iris_project_limit`,
+   `iris_too_fast` with `Retry-After`, `iris_rate_limit`).
 
 ### Auth & security
 
@@ -511,9 +513,22 @@ message. Components read it with `useI18n()`:
 
 To add text, add its key to both files: a test fails when a key, a
 placeholder or a plural form is missing in one of them. Without a provider
-(most component tests) the interface is in English. So far the menu and the
-sign-in pages are translated; the other pages, the server's messages and the
-emails come next.
+(most component tests) the interface is in English. So far the menu, the
+sign-in pages and the server's messages are translated; the other pages and
+the emails come next.
+
+**Server messages.** Every message the API sends is in
+`server/src/config/messages.js`, by code, and every answer that carries one
+is `{ code, message }`, plus `params` when the text has placeholders
+(`{ code: "iris_message_too_long", message: "…up to 500 characters", params:
+{ max: 500 } }`). Controllers answer with `apiMessage("login_failed")`, and
+validators name the code: `.withMessage("email_required")`. The English text
+is the message; in Spanish the client shows its own text for the code, from
+`client/src/i18n/messages/api-es.js`. Pages show them with `errorText(err,
+fallback)` for a failed request and `serverText(data)` for a confirmation;
+`fallback` covers a request with no answer. A server test fails when the code
+uses a code `messages.js` doesn't have, and a client test fails when
+`api-es.js` misses a code or a placeholder.
 
 ## Deployment
 
