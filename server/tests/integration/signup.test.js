@@ -4,11 +4,7 @@ import bcrypt from "bcryptjs";
 import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
 import { outbox } from "../../src/services/mailer.js";
-import {
-  EMAIL_NOT_CONFIRMED,
-  INVALID_SIGNUP_LINK,
-  SIGNUP_MESSAGE,
-} from "../../src/controllers/authController.js";
+import { apiMessage, MESSAGES } from "../../src/config/messages.js";
 import { createPendingSignup } from "../../src/models/signupModel.js";
 import { AUTH_COOKIE } from "../../src/utils/authToken.js";
 import { createTestUser, setCookie, uniqueUser } from "./helpers.js";
@@ -58,7 +54,7 @@ describe("signing up", () => {
     const res = await register(user);
 
     expect(res.status).toBe(202);
-    expect(res.body).toEqual({ message: SIGNUP_MESSAGE });
+    expect(res.body).toEqual(apiMessage("signup_sent"));
     const mail = await emailTo(user.email, /Confirm your email/);
     expect(mail.text).toContain(`Hi ${user.username},`);
     expect(mail.text).toMatch(/works for 24 hours/);
@@ -81,7 +77,7 @@ describe("signing up", () => {
     const res = await register({ ...uniqueUser(), email: existing.email.toUpperCase() });
 
     expect(res.status).toBe(202);
-    expect(res.body).toEqual({ message: SIGNUP_MESSAGE });
+    expect(res.body).toEqual(apiMessage("signup_sent"));
     const mail = await emailTo(existing.email, /Someone tried to sign up/);
     expect(mail.text).toContain(`Hi ${existing.username},`);
     expect(mail.text).toMatch(/\/login/);
@@ -135,7 +131,7 @@ describe("POST /api/auth/verify-email", () => {
 
     const again = await verify(token);
     expect(again.status).toBe(400);
-    expect(again.body).toEqual({ message: INVALID_SIGNUP_LINK });
+    expect(again.body).toEqual(apiMessage("signup_link_invalid"));
     expect(setCookie(again, AUTH_COOKIE)).toBeUndefined();
   });
 
@@ -149,7 +145,7 @@ describe("POST /api/auth/verify-email", () => {
     for (const bad of [token, "A".repeat(43), "too-short", undefined]) {
       const res = await verify(bad);
       expect(res.status, String(bad)).toBe(400);
-      expect(res.body.message).toBe(INVALID_SIGNUP_LINK);
+      expect(res.body.message).toBe(MESSAGES.signup_link_invalid);
     }
     expect(await userRow(email)).toBeUndefined();
   });
@@ -179,7 +175,7 @@ describe("POST /api/auth/verify-email", () => {
     // The other link stopped working when the email got its account.
     const late = await verify(other.token);
     expect(late.status).toBe(400);
-    expect(late.body.message).toBe(INVALID_SIGNUP_LINK);
+    expect(late.body.message).toBe(MESSAGES.signup_link_invalid);
   });
 
   it("is refused when the email got an account meanwhile, e.g. with Google", async () => {
@@ -212,13 +208,13 @@ describe("logging in before confirming", () => {
 
     const right = await login(signup.email, signup.password);
     expect(right.status).toBe(403);
-    expect(right.body).toEqual({ message: EMAIL_NOT_CONFIRMED, code: "email_not_confirmed" });
+    expect(right.body).toEqual(apiMessage("email_not_confirmed"));
     expect(setCookie(right, AUTH_COOKIE)).toBeUndefined();
 
     // A wrong password is answered like an unknown email.
     const wrong = await login(signup.email, "WrongPassword1");
     expect(wrong.status).toBe(401);
-    expect(wrong.body).toEqual({ message: "Invalid email or password" });
+    expect(wrong.body).toEqual(apiMessage("login_failed"));
   });
 
   it("checks the latest sign-up's password for that email", async () => {
@@ -258,7 +254,7 @@ describe("POST /api/auth/resend-confirmation", () => {
     ]) {
       const res = await resend(email, password);
       expect(res.status).toBe(401);
-      expect(res.body).toEqual({ message: "Invalid email or password" });
+      expect(res.body).toEqual(apiMessage("login_failed"));
     }
     expect(outbox).toEqual([]);
   });

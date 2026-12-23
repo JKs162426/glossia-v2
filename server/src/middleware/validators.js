@@ -4,49 +4,49 @@ import { AVATARS } from "../config/avatars.js";
 import { QUALITIES } from "../services/spacedRepetition.js";
 import { getNode } from "../services/curriculumService.js";
 
+// Each .withMessage is a code from config/messages.js (validate.js sends
+// its text), or { code, params } for a text with placeholders.
 const email = () =>
   body("email")
     .trim()
     .notEmpty()
-    .withMessage("Email is required")
+    .withMessage("email_required")
     .isEmail()
-    .withMessage("Invalid email format")
+    .withMessage("email_invalid")
     .isLength({ max: 100 })
-    .withMessage("Email is too long")
+    .withMessage("email_too_long")
     .toLowerCase();
 
 const languageIn = (field) =>
-  field.isIn(LANGUAGE_CODES).withMessage("Unsupported language");
+  field.isIn(LANGUAGE_CODES).withMessage("language_unsupported");
 
 // "I speak": the language lessons and flashcards are explained in.
 const baseLanguage = () =>
-  body("baseLanguage").isIn(BASE_LANGUAGES).withMessage("You can learn from English or Spanish");
+  body("baseLanguage").isIn(BASE_LANGUAGES).withMessage("base_language_invalid");
 
 // The rules for a password someone chooses (registering or resetting it).
 const newPassword = () =>
   body("password")
     .isString()
     .isLength({ min: 8 })
-    .withMessage("Password must be at least 8 characters")
+    .withMessage("password_too_short")
     // bcrypt silently ignores everything after 72 bytes
     .isLength({ max: 72 })
-    .withMessage("Password must be at most 72 characters")
+    .withMessage("password_too_long")
     .matches(/[a-zA-Z]/)
-    .withMessage("Password must contain at least one letter")
+    .withMessage("password_needs_letter")
     .matches(/\d/)
-    .withMessage("Password must contain at least one number");
-
-export const INVALID_RESET_LINK = "This link is invalid or has expired. Ask for a new one.";
+    .withMessage("password_needs_number");
 
 export const registerValidators = [
   body("username")
     .trim()
     .notEmpty()
-    .withMessage("Username is required")
+    .withMessage("username_required")
     .isLength({ min: 3, max: 30 })
-    .withMessage("Username must be 3–30 characters")
+    .withMessage("username_length")
     .matches(/^[a-zA-Z0-9_]+$/)
-    .withMessage("Username can only contain letters, numbers and underscores"),
+    .withMessage("username_chars"),
   email(),
   newPassword(),
   baseLanguage().optional(),
@@ -58,20 +58,20 @@ export const forgotPasswordValidators = [email()];
 export const verifyEmailValidators = [
   body("token")
     .isString()
-    .withMessage("This link is invalid or has expired. Sign up again to get a new one.")
+    .withMessage("signup_link_invalid")
     .bail()
     .matches(/^[A-Za-z0-9_-]{43}$/)
-    .withMessage("This link is invalid or has expired. Sign up again to get a new one."),
+    .withMessage("signup_link_invalid"),
 ];
 
 export const resetPasswordValidators = [
   // 32 random bytes in base64url (passwordResetModel.js).
   body("token")
     .isString()
-    .withMessage(INVALID_RESET_LINK)
+    .withMessage("reset_link_invalid")
     .bail()
     .matches(/^[A-Za-z0-9_-]{43}$/)
-    .withMessage(INVALID_RESET_LINK),
+    .withMessage("reset_link_invalid"),
   newPassword(),
 ];
 
@@ -80,9 +80,9 @@ export const loginValidators = [
   body("password")
     .isString()
     .notEmpty()
-    .withMessage("Password is required")
+    .withMessage("password_required")
     .isLength({ max: 72 })
-    .withMessage("Invalid credentials"),
+    .withMessage("credentials_invalid"),
 ];
 
 // Google accounts send no password.
@@ -90,9 +90,9 @@ export const deleteAccountValidators = [
   body("password")
     .optional()
     .isString()
-    .withMessage("Invalid password")
+    .withMessage("password_invalid")
     .isLength({ max: 72 })
-    .withMessage("Invalid password"),
+    .withMessage("password_invalid"),
 ];
 
 export const languageBodyValidator = [languageIn(body("language"))];
@@ -102,12 +102,12 @@ export const languageBodyValidator = [languageIn(body("language"))];
 export const updateProfileValidators = [
   body()
     .custom((profile) => profile?.baseLanguage !== undefined || profile?.avatar !== undefined)
-    .withMessage("Nothing to change"),
+    .withMessage("nothing_to_change"),
   baseLanguage().optional(),
   body("avatar")
     .optional({ values: "undefined" })
     .custom((avatar) => avatar === null || AVATARS.includes(avatar))
-    .withMessage("Unknown avatar"),
+    .withMessage("avatar_unknown"),
 ];
 
 export const languageQueryValidator = [languageIn(query("language"))];
@@ -117,7 +117,7 @@ export const optionalLanguageQueryValidator = [
 ];
 
 export const idParamValidator = [
-  param("id").isInt({ min: 1 }).withMessage("Invalid id").toInt(),
+  param("id").isInt({ min: 1 }).withMessage("id_invalid").toInt(),
 ];
 
 export const favoriteValidators = [
@@ -125,16 +125,16 @@ export const favoriteValidators = [
     .isString()
     .trim()
     .notEmpty()
-    .withMessage("Word is required")
+    .withMessage("word_required")
     .isLength({ max: 255 })
-    .withMessage("Word must be under 255 characters"),
+    .withMessage("word_too_long"),
   body("translation")
     .isString()
     .trim()
     .notEmpty()
-    .withMessage("Translation is required")
+    .withMessage("translation_required")
     .isLength({ max: 255 })
-    .withMessage("Translation must be under 255 characters"),
+    .withMessage("translation_too_long"),
   languageIn(body("language")),
 ];
 
@@ -148,25 +148,25 @@ export const flashcardSessionValidators = [
   body("deck")
     .optional({ values: "null" })
     .isIn(["review"])
-    .withMessage("Unknown deck")
+    .withMessage("deck_unknown")
     .bail()
     .custom((_deck, { req }) => !req.body.categoryId)
-    .withMessage("A session is either a topic deck or the review deck"),
+    .withMessage("deck_conflict"),
   body("results")
     .isArray({ min: 1, max: 200 })
-    .withMessage("Results must be a non-empty list"),
+    .withMessage("results_invalid"),
   body("results.*.word").isString().trim().notEmpty().isLength({ max: 255 }),
-  body("results.*.quality").optional().isInt().toInt().isIn(QUALITIES).withMessage("Invalid grade"),
+  body("results.*.quality").optional().isInt().toInt().isIn(QUALITIES).withMessage("grade_invalid"),
   body("results.*.correct").optional().isBoolean().toBoolean(),
   body("results.*")
     .custom((result) => result.quality !== undefined || result.correct !== undefined)
-    .withMessage("Each card needs a grade"),
+    .withMessage("grade_required"),
 ];
 
 const lessonId = () =>
   param("lessonId")
     .matches(/^a[12]-u\d+-(l\d+|test)$/)
-    .withMessage("Invalid lesson id");
+    .withMessage("lesson_id_invalid");
 
 export const lessonParamValidators = [lessonId(), languageIn(query("language"))];
 
@@ -176,7 +176,7 @@ const existingLesson = (field) =>
     .optional({ values: "null" })
     .isString()
     .custom((id) => Boolean(getNode(id)))
-    .withMessage("Unknown lesson");
+    .withMessage("lesson_unknown");
 
 export const IRIS_MESSAGE_MAX = 500;
 
@@ -189,24 +189,24 @@ export const irisMessageValidators = [
   languageIn(body("language")),
   body("text")
     .isString()
-    .withMessage("Write a message")
+    .withMessage("iris_message_required")
     .trim()
     .notEmpty()
-    .withMessage("Write a message")
+    .withMessage("iris_message_required")
     .isLength({ max: IRIS_MESSAGE_MAX })
-    .withMessage(`Messages can be up to ${IRIS_MESSAGE_MAX} characters`)
+    .withMessage({ code: "iris_message_too_long", params: { max: IRIS_MESSAGE_MAX } })
     // Text only: no control characters (line breaks and tabs are fine).
     .not()
     // eslint-disable-next-line no-control-regex -- these characters are what it rejects
     .matches(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/)
-    .withMessage("Messages can only contain text"),
+    .withMessage("iris_message_text_only"),
   existingLesson(body("lessonId")),
 ];
 
 export const lessonAttemptValidators = [
   lessonId(),
   languageIn(body("language")),
-  body("canSpeak").optional().isBoolean({ strict: true }).withMessage("canSpeak must be true or false"),
+  body("canSpeak").optional().isBoolean({ strict: true }).withMessage("can_speak_invalid"),
 ];
 
 // An answer is what the learner picked or typed, or, for a match, the list
@@ -221,11 +221,11 @@ const isAnswer = (value) =>
 export const lessonCompleteValidators = [
   lessonId(),
   languageIn(body("language")),
-  body("attemptId").isInt({ min: 1 }).withMessage("Invalid attempt").toInt(),
+  body("attemptId").isInt({ min: 1 }).withMessage("attempt_invalid").toInt(),
   body("answers")
     .isArray({ min: 1, max: 20 })
-    .withMessage("Answers must be a list")
+    .withMessage("answers_invalid")
     .bail()
     .custom((answers) => answers.every(isAnswer))
-    .withMessage("Invalid answer"),
+    .withMessage("answer_invalid"),
 ];

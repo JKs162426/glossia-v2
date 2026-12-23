@@ -6,7 +6,3 @@ export function shuffle(list) {
   }
   return copy;
 }
-
-export function errorMessage(error, fallback = "Something went wrong") {
-  return error?.response?.data?.message || fallback;
-}

@@ -8,6 +8,7 @@ import {
 } from "../models/userModel.js";
 import { getBadges } from "../models/badgeModel.js";
 import { clearAuthCookie, publicUser } from "../utils/authToken.js";
+import { apiMessage } from "../config/messages.js";
 
 // A Google account has no password to confirm with, so it must have signed
 // in with Google this recently instead.
@@ -35,15 +36,12 @@ export const deleteAccount = async (req, res) => {
   if (hash) {
     const { password } = req.body;
     if (!password || !(await bcrypt.compare(password, hash))) {
-      return res.status(403).json({ message: "Incorrect password" });
+      return res.status(403).json(apiMessage("password_incorrect"));
     }
   } else {
     const secondsSinceSignIn = Date.now() / 1000 - req.user.signedInAt;
     if (secondsSinceSignIn > GOOGLE_REAUTH_SECONDS) {
-      return res.status(403).json({
-        message: "Sign in with Google again to delete your account.",
-        reauth: true,
-      });
+      return res.status(403).json({ ...apiMessage("google_reauth"), reauth: true });
     }
   }
 

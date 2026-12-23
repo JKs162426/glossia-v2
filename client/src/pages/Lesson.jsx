@@ -7,7 +7,8 @@ import { getLanguage } from "../lib/languages";
 import { checkTyped } from "../lib/exercises";
 import { capitalize } from "../lib/words";
 import { canSpeakLanguage, speak, voicesLoaded } from "../lib/speech";
-import { errorMessage, shuffle } from "../lib/utils";
+import { shuffle } from "../lib/utils";
+import { useI18n } from "../i18n/i18n-context";
 import Loader from "../components/Loader";
 import { Icon } from "../components/Icon";
 import { StreakFlame } from "../components/StreakFlame";
@@ -186,6 +187,7 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
 
 function LessonRunner({ lesson }) {
   const navigate = useNavigate();
+  const { errorText } = useI18n();
   const language = getLanguage(lesson.language);
 
   // Built by the server, which grades the answers sent at the end.
@@ -200,7 +202,7 @@ function LessonRunner({ lesson }) {
   const [combo, setCombo] = useState(0); // right answers in a row
   const [finished, setFinished] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
+  const [saveError, setSaveError] = useState(null); // the failed request
   const [result, setResult] = useState(null);
   const inputRef = useRef(null);
   // The first answer to each exercise, by id: what was picked or typed, or
@@ -220,7 +222,7 @@ function LessonRunner({ lesson }) {
 
   const saveResult = useCallback(async () => {
     setSaving(true);
-    setSaveError("");
+    setSaveError(null);
     try {
       const res = await api.post(`/learn/lessons/${lesson.id}/complete`, {
         language: lesson.language,
@@ -229,7 +231,7 @@ function LessonRunner({ lesson }) {
       });
       setResult(res.data);
     } catch (err) {
-      setSaveError(errorMessage(err, "Couldn't save your progress."));
+      setSaveError(err);
     } finally {
       setSaving(false);
     }
@@ -322,7 +324,7 @@ function LessonRunner({ lesson }) {
           lesson={lesson}
           result={result}
           saving={saving}
-          saveError={saveError}
+          saveError={saveError && errorText(saveError, "Couldn't save your progress.")}
           onRetrySave={saveResult}
           accuracy={result?.score ?? accuracy}
         />
@@ -505,6 +507,7 @@ function LessonRunner({ lesson }) {
 // keeps them to grade the answers. A POST, since each visit creates one.
 function useLessonAttempt(lessonId, language) {
   const key = `${lessonId}-${language}`;
+  const { errorText } = useI18n();
   const [state, setState] = useState({ key: null, data: null, error: null });
 
   useEffect(() => {
@@ -520,9 +523,7 @@ function useLessonAttempt(lessonId, language) {
       )
       .then(
         (res) => !cancelled && setState({ key, data: res.data, error: null }),
-        (err) =>
-          !cancelled &&
-          setState({ key, data: null, error: errorMessage(err, "Couldn't load this lesson") }),
+        (err) => !cancelled && setState({ key, data: null, error: err }),
       );
     return () => {
       cancelled = true;
@@ -530,7 +531,10 @@ function useLessonAttempt(lessonId, language) {
   }, [key, lessonId, language]);
 
   const loading = state.key !== key;
-  return { data: loading ? null : state.data, error: loading ? null : state.error, loading };
+  // The error is translated here, so changing the language doesn't start a new attempt.
+  const error =
+    !loading && state.error ? errorText(state.error, "Couldn't load this lesson") : null;
+  return { data: loading ? null : state.data, error, loading };
 }
 
 function Lesson() {

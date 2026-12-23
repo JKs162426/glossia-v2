@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
   // link is opened (VerifyEmail). Returns the server's "check your email".
   const register = useCallback(async (username, email, password, baseLanguage) => {
     const res = await api.post("/auth/register", { username, email, password, baseLanguage });
-    return res.data.message;
+    return res.data;
   }, []);
 
   const logout = useCallback(async () => {

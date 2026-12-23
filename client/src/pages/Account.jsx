@@ -7,7 +7,7 @@ import { BadgeShelf } from "../components/Badge";
 import BaseLanguagePicker from "../components/BaseLanguagePicker";
 import AvatarPicker from "../components/AvatarPicker";
 import { UserAvatar } from "../components/Avatar";
-import { errorMessage } from "../lib/utils";
+import { useI18n } from "../i18n/i18n-context";
 import { reloadAt } from "../lib/navigation";
 import "./Account.css";
 
@@ -16,6 +16,7 @@ export const AVATAR_SAVE_DELAY = 300;
 
 function Account() {
   const { user, setUser } = useAuth();
+  const { errorText } = useI18n();
   const { targetLanguage, shownBase, changeBaseLanguage } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
@@ -27,7 +28,7 @@ function Account() {
   // for a moment (arrow keys pick each avatar they pass). undefined: nothing
   // waiting. Only the latest request's answer counts.
   const [picked, setPicked] = useState(undefined);
-  const [avatarError, setAvatarError] = useState("");
+  const [avatarError, setAvatarError] = useState(null); // the failed request
   const latestSave = useRef(0);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ function Account() {
         setUser((u) => (u ? { ...u, avatar: res.data.user.avatar } : u));
       } catch (err) {
         if (request !== latestSave.current) return;
-        setAvatarError(errorMessage(err, "Couldn't save your avatar. Try again."));
+        setAvatarError(err);
       }
       setPicked((p) => (p === picked ? undefined : p));
     }, AVATAR_SAVE_DELAY);
@@ -48,7 +49,7 @@ function Account() {
   }, [picked, setUser]);
 
   const pickAvatar = (avatar) => {
-    setAvatarError("");
+    setAvatarError(null);
     setPicked(avatar);
   };
 
@@ -70,7 +71,7 @@ function Account() {
       reloadAt("/login?deleted=1");
     } catch (err) {
       setNeedsGoogle(Boolean(err.response?.data?.reauth));
-      setError(errorMessage(err, "Couldn't delete your account. Try again."));
+      setError(errorText(err, "Couldn't delete your account. Try again."));
       setSubmitting(false);
     }
   };
@@ -105,7 +106,7 @@ function Account() {
         />
         {avatarError && (
           <p className="alert alert-error account-avatar-error" role="alert">
-            {avatarError}
+            {errorText(avatarError, "Couldn't save your avatar. Try again.")}
           </p>
         )}
       </section>

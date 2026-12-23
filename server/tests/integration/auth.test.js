@@ -3,7 +3,7 @@ import request from "supertest";
 import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
 import { AUTH_COOKIE } from "../../src/utils/authToken.js";
-import { SIGNUP_MESSAGE } from "../../src/controllers/authController.js";
+import { apiMessage } from "../../src/config/messages.js";
 import { createTestUser, setCookie, uniqueUser } from "./helpers.js";
 
 // POST /register allows 10 requests per hour per IP; this file makes 5.
@@ -17,7 +17,7 @@ describe("POST /api/auth/register", () => {
     const res = await register(user);
 
     expect(res.status).toBe(202);
-    expect(res.body).toEqual({ message: SIGNUP_MESSAGE });
+    expect(res.body).toEqual(apiMessage("signup_sent"));
     expect(setCookie(res, AUTH_COOKIE)).toBeUndefined();
   });
 
@@ -60,7 +60,7 @@ describe("POST /api/auth/login", () => {
 
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.status).toBe(401);
-    expect(wrongPassword.body).toEqual({ message: "Invalid email or password" });
+    expect(wrongPassword.body).toEqual(apiMessage("login_failed"));
     expect(unknownEmail.body).toEqual(wrongPassword.body);
     expect(setCookie(wrongPassword, AUTH_COOKIE)).toBeUndefined();
   });
@@ -70,7 +70,7 @@ describe("POST /api/auth/login", () => {
     const user = await createTestUser({ google: true });
     const res = await login({ email: user.email, password: "Anything123" });
     expect(res.status).toBe(401);
-    expect(res.body).toEqual({ message: "Invalid email or password" });
+    expect(res.body).toEqual(apiMessage("login_failed"));
     expect(setCookie(res, AUTH_COOKIE)).toBeUndefined();
   });
 

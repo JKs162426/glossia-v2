@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import request from "supertest";
+import { apiMessage } from "../../src/config/messages.js";
 
 // Gemini is never called for real: generateContent is a mock each test sets.
 // `failBeforeSend` makes the client fail before any request leaves.
@@ -251,8 +252,9 @@ describe("Iris: the daily quota", () => {
     const res = await ask(user);
     expect(res.status).toBe(429);
     expect(res.body).toEqual({
-      message: "You've asked Iris 2 questions today. Come back tomorrow for more.",
       code: "iris_daily_limit",
+      message: "You've asked Iris 2 questions today. Come back tomorrow for more.",
+      params: { limit: 2 },
       remaining: 0,
     });
     expect(generateContent).toHaveBeenCalledTimes(2);
@@ -451,7 +453,7 @@ describe("Iris: when Gemini fails or answers badly", () => {
       const res = await ask(user);
       warn.mockRestore();
       expect(res.status).toBe(502);
-      expect(res.body).toEqual({ message: "Iris couldn't answer that. Try asking another way." });
+      expect(res.body).toEqual(apiMessage("iris_could_not_answer"));
       await expectKeptAndNothingSaved(user);
     });
   }

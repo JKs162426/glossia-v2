@@ -11,6 +11,7 @@ import { withTransaction } from "../config/db.js";
 import { getStreak } from "../models/statsModel.js";
 import { awardNewBadges } from "../models/badgeModel.js";
 import { baseLanguageFor } from "../config/languages.js";
+import { apiMessage } from "../config/messages.js";
 
 // At most this many cards in one "due for review" session.
 const REVIEW_SESSION_SIZE = 50;
@@ -32,7 +33,7 @@ export const createSession = async (req, res) => {
   const deck = req.body.deck === "review" ? "review" : categoryId ? "category" : "favorites";
 
   if (categoryId && !(await getCategoryById(categoryId))) {
-    return res.status(404).json({ message: "Category not found" });
+    return res.status(404).json(apiMessage("category_not_found"));
   }
 
   // Each answered card must be in the deck, once: XP is one per card, so
@@ -46,7 +47,7 @@ export const createSession = async (req, res) => {
         : await getReviewableTerms(userId, language);
   const words = results.map((r) => r.word);
   if (new Set(words).size !== words.length || !words.every((word) => terms.has(word))) {
-    return res.status(400).json({ message: "These cards aren't in this deck" });
+    return res.status(400).json(apiMessage("cards_not_in_deck"));
   }
 
   // The learner grades the cards themselves, so the server can't check the

@@ -2,12 +2,11 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import api from "../services/api";
 import { AuthShell } from "../components/AuthShell";
-import { errorMessage } from "../lib/utils";
 import { useI18n } from "../i18n/i18n-context";
 
 function ForgotPassword() {
   const location = useLocation();
-  const { t } = useI18n();
+  const { t, errorText, serverText } = useI18n();
   // The login page passes along whatever was typed in its email field.
   const [email, setEmail] = useState(location.state?.email || "");
   const [submitting, setSubmitting] = useState(false);
@@ -20,9 +19,9 @@ function ForgotPassword() {
     setSubmitting(true);
     try {
       const { data } = await api.post("/auth/forgot-password", { email: email.trim() });
-      setSent(data.message);
+      setSent(serverText(data));
     } catch (err) {
-      setError(errorMessage(err, t("errors.network")));
+      setError(errorText(err, t("errors.network")));
     } finally {
       setSubmitting(false);
     }

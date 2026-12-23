@@ -22,20 +22,21 @@ import { withTransaction } from "../config/db.js";
 import { getStreak } from "../models/statsModel.js";
 import { awardNewBadges } from "../models/badgeModel.js";
 import { hourIn } from "../middleware/localDay.js";
+import { apiMessage } from "../config/messages.js";
 
 // Loads the node and refuses access while it's still locked for this user,
 // or while the language is missing words ("Coming soon").
 const loadPlayableNode = async (userId, lessonId, language) => {
   const node = getNode(lessonId);
-  if (!node) return { error: [404, "Lesson not found"] };
+  if (!node) return { error: [404, "lesson_not_found"] };
   if (!isLanguageAvailable(language)) {
-    return { error: [409, "Lessons in this language are coming soon"] };
+    return { error: [409, "lesson_coming_soon"] };
   }
 
   const progress = await getLessonProgress(userId, language);
   const status = computeStatuses(new Set(progress.keys())).get(node.id);
   if (status === "locked") {
-    return { error: [403, "Finish the previous lessons to unlock this one"] };
+    return { error: [403, "lesson_locked"] };
   }
   return { node, progress, status };
 };
@@ -76,7 +77,7 @@ export const getLesson = async (req, res) => {
     req.params.lessonId,
     language,
   );
-  if (error) return res.status(error[0]).json({ message: error[1] });
+  if (error) return res.status(error[0]).json(apiMessage(error[1]));
 
   const base = req.user.baseLanguage;
   res.json({
@@ -92,7 +93,7 @@ export const startAttempt = async (req, res) => {
   const { language, canSpeak = false } = req.body;
   const userId = req.user.id;
   const { node, error } = await loadPlayableNode(userId, req.params.lessonId, language);
-  if (error) return res.status(error[0]).json({ message: error[1] });
+  if (error) return res.status(error[0]).json(apiMessage(error[1]));
 
   // The exercises keep the meanings in the learner's base language as it is
   // now: changing it mid-lesson doesn't change this attempt.
@@ -108,24 +109,23 @@ export const startAttempt = async (req, res) => {
   res.status(201).json({ ...lessonInfo(node, language, base), attemptId, exercises });
 };
 
-const ATTEMPT_GONE = "This lesson has expired. Start it again to save your progress.";
-
 // Finishes an attempt: grades the learner's first answer to each exercise
 // against the exercises the server built, then saves the score and the XP.
 export const completeLesson = async (req, res) => {
   const { language, attemptId, answers } = req.body;
   const userId = req.user.id;
   const { node, error } = await loadPlayableNode(userId, req.params.lessonId, language);
-  if (error) return res.status(error[0]).json({ message: error[1] });
+  if (error) return res.status(error[0]).json(apiMessage(error[1]));
 
   // All or nothing: the attempt, progress, words and XP are saved together.
   const outcome = await withTransaction(async (conn) => {
     const attempt = await lockAttempt(conn, { id: attemptId, userId, lessonId: node.id, language });
-    if (!attempt || (attempt.expired && !attempt.completed)) return { status: 404, body: { message: ATTEMPT_GONE } };
+    if (!attempt || (attempt.expired && !attempt.completed))
+      return { status: 404, body: apiMessage("attempt_gone") };
     // Already saved (a retry after a lost response): same answer, no new XP.
     if (attempt.completed) return { status: 200, body: attempt.result };
     if (answers.length !== attempt.exercises.length) {
-      return { status: 400, body: { message: "This result doesn't match the lesson" } };
+      return { status: 400, body: apiMessage("result_mismatch") };
     }
 
     const right = gradeAnswers(attempt.exercises, answers, language).filter(Boolean).length;

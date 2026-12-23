@@ -4,6 +4,7 @@ import {
   getFavoritesByUser,
   deleteFavorite,
 } from "../models/favoritesModel.js";
+import { apiMessage } from "../config/messages.js";
 
 export const getFavorites = async (req, res) => {
   res.json(await getFavoritesByUser(req.user.id, req.query.language));
@@ -16,7 +17,7 @@ export const createFavorite = async (req, res) => {
   if (existing) {
     return res
       .status(409)
-      .json({ message: "Already in your favorites", id: existing.id });
+      .json({ ...apiMessage("favorite_exists"), id: existing.id });
   }
 
   let id;
@@ -26,7 +27,7 @@ export const createFavorite = async (req, res) => {
     // Saved twice at once (a double click): the unique key keeps one.
     if (err.code !== "ER_DUP_ENTRY") throw err;
     const saved = await findFavorite(req.user.id, word, language);
-    return res.status(409).json({ message: "Already in your favorites", id: saved?.id });
+    return res.status(409).json({ ...apiMessage("favorite_exists"), id: saved?.id });
   }
   res.status(201).json({ id, word, translation, language });
 };
@@ -34,7 +35,7 @@ export const createFavorite = async (req, res) => {
 export const removeFavorite = async (req, res) => {
   const affected = await deleteFavorite(req.params.id, req.user.id);
   if (!affected) {
-    return res.status(404).json({ message: "Favorite not found" });
+    return res.status(404).json(apiMessage("favorite_not_found"));
   }
-  res.json({ message: "Favorite removed" });
+  res.json(apiMessage("favorite_removed"));
 };

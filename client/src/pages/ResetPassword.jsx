@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
 import { AuthShell, PasswordInput, PasswordRules } from "../components/AuthShell";
-import { errorMessage } from "../lib/utils";
 import { meetsPasswordRules } from "../lib/passwordRules";
 import { reloadAt } from "../lib/navigation";
 import { useI18n } from "../i18n/i18n-context";
@@ -11,7 +10,7 @@ import { useI18n } from "../i18n/i18n-context";
 const tokenFromHash = () => new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
 
 function ResetPassword() {
-  const { t } = useI18n();
+  const { t, errorText } = useI18n();
   const [token] = useState(tokenFromHash);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +33,7 @@ function ResetPassword() {
       // A fresh page: every session, this browser's included, just ended.
       reloadAt("/login?reset=1");
     } catch (err) {
-      setError(errorMessage(err, t("errors.network")));
+      setError(errorText(err, t("errors.network")));
       setSubmitting(false);
     }
   };

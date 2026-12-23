@@ -25,9 +25,10 @@ beforeEach(() => {
 
 describe("Register", () => {
   it("asks the learner to check their email once the sign-up is sent", async () => {
-    auth.register.mockResolvedValue(
-      "Check your email: we sent a link to finish creating your account.",
-    );
+    auth.register.mockResolvedValue({
+      code: "signup_sent",
+      message: "Check your email: we sent a link to finish creating your account.",
+    });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 

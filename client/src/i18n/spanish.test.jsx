@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { I18nContext, forLocale } from "./i18n-context";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 import ForgotPassword from "../pages/ForgotPassword";
 import Sidebar from "../components/Sidebar";
+import api from "../services/api";
 
 // The pages that already go through t(), shown in Spanish.
 
@@ -70,5 +71,41 @@ describe("in Spanish", () => {
     expect(screen.getAllByText("Francés").length).toBeGreaterThan(0);
     expect(screen.getByText("Aprendiendo")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Cerrar sesión/ }).length).toBe(2);
+  });
+
+  it("shows the server's errors in Spanish", async () => {
+    auth.login.mockRejectedValue({
+      response: {
+        status: 401,
+        data: { code: "login_failed", message: "Invalid email or password" },
+      },
+    });
+    inSpanish(<Login />);
+    fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "ana@example.com" } });
+    fireEvent.change(screen.getByLabelText("Contraseña", { exact: true }), {
+      target: { value: "Password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El correo o la contraseña no son correctos.",
+    );
+  });
+
+  it("shows the server's confirmations in Spanish", async () => {
+    api.post.mockResolvedValue({
+      data: {
+        code: "reset_link_sent",
+        message:
+          "If there's an account with that email, we've sent it a link to choose a new password.",
+      },
+    });
+    inSpanish(<ForgotPassword />);
+    fireEvent.change(screen.getByLabelText("Correo"), { target: { value: "ana@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar el enlace" }));
+    expect(
+      await screen.findByText(
+        "Si hay una cuenta con ese correo, le enviamos un enlace para elegir una contraseña nueva.",
+      ),
+    ).toBeInTheDocument();
   });
 });

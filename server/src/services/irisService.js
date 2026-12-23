@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import config from "../config/env.js";
 import { baseLanguageFor } from "../config/languages.js";
+import { MESSAGES } from "../config/messages.js";
 import { getNodeCards } from "./curriculumService.js";
 
 // How Iris is contained. Her instructions steer the model, but nothing here
@@ -176,18 +177,18 @@ export function answerText(response) {
   return text || null;
 }
 
-// Thrown when Iris can't answer; `status` and `message` go to the learner.
-// `sent` says whether the request had left for Gemini (see irisQuotaModel).
+// Thrown when Iris can't answer; `status` and the message of `code`
+// (config/messages.js) go to the learner. `sent` says whether the request
+// had left for Gemini (see irisQuotaModel).
 export class IrisError extends Error {
-  constructor(status, message, { sent }) {
-    super(message);
+  constructor(status, code, { sent }) {
+    super(MESSAGES[code]);
     this.status = status;
+    this.apiCode = code;
     this.expose = true;
     this.sent = sent;
   }
 }
-
-const COULD_NOT_ANSWER = "Iris couldn't answer that. Try asking another way.";
 
 let client;
 const getClient = () => {
@@ -229,7 +230,7 @@ export async function askIris({ language, baseLanguage, lesson, history, text })
   let sent = false;
   let response;
   try {
-    if (!isIrisEnabled()) throw new IrisError(503, "Iris isn't available yet.", { sent: false });
+    if (!isIrisEnabled()) throw new IrisError(503, "iris_unavailable", { sent: false });
     const request = buildRequest({ language, baseLanguage, lesson, history, text });
     const models = getClient().models;
     sent = true; // from here on, the request may reach Google
@@ -238,18 +239,16 @@ export async function askIris({ language, baseLanguage, lesson, history, text })
     if (err instanceof IrisError) throw err;
     // 429: the project's Gemini quota is used up for now.
     if (err.status === 429) {
-      throw new IrisError(503, "Iris is getting a lot of questions right now. Try again in a minute.", {
-        sent,
-      });
+      throw new IrisError(503, "iris_busy", { sent });
     }
     // 402: the Gemini project's prepaid credits are used up. Trying again
     // won't help until someone adds credits in AI Studio.
     if (err.status === 402) {
       console.error("Gemini billing: prepaid credits are used up. Add credits in AI Studio.");
-      throw new IrisError(503, "Iris isn't available right now. Try again later.", { sent });
+      throw new IrisError(503, "iris_down", { sent });
     }
     console.error("Gemini request failed:", err.status ?? "", err.message);
-    throw new IrisError(502, "Iris couldn't answer. Try again.", { sent });
+    throw new IrisError(502, "iris_failed", { sent });
   }
 
   const raw = answerText(response);
@@ -259,7 +258,7 @@ export async function askIris({ language, baseLanguage, lesson, history, text })
       "Iris answer rejected:",
       response?.promptFeedback?.blockReason ?? response?.candidates?.[0]?.finishReason ?? "no candidate",
     );
-    throw new IrisError(502, COULD_NOT_ANSWER, { sent: true });
+    throw new IrisError(502, "iris_could_not_answer", { sent: true });
   }
   return reply;
 }
