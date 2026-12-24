@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
-import { getLanguage } from "../lib/languages";
 import { capitalize } from "../lib/words";
 import { rememberStreak, streakIncrease } from "../lib/streakMemory";
 import { xpLevel } from "../lib/xpLevel";
@@ -11,33 +10,35 @@ import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { StreakFlame } from "../components/StreakFlame";
 import { BadgeShelf } from "../components/Badge";
+import { useI18n } from "../i18n/i18n-context";
 import "./Home.css";
 
-const greeting = () => {
+// The key of the greeting for the time of day.
+const greetingKey = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 19) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return "home.morning";
+  if (hour < 19) return "home.afternoon";
+  return "home.evening";
 };
 
-const weekdayFormat = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
-const fullDateFormat = new Intl.DateTimeFormat("en", {
-  weekday: "long",
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
 function WeeklyChart({ week }) {
+  const { t, locale } = useI18n();
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const fullDateFormat = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
   const max = Math.max(...week.map((d) => d.xp), 1);
   const total = week.reduce((sum, d) => sum + d.xp, 0);
 
   return (
     <div className="card">
       <h3 className="section-title">
-        This week <span className="chart-total">{total} XP</span>
+        {t("home.thisWeek")} <span className="chart-total">{total} XP</span>
       </h3>
-      <div className="week-chart" role="list" aria-label="XP earned per day this week">
+      <div className="week-chart" role="list" aria-label={t("home.weekChart")}>
         {week.map((d, i) => {
           const date = new Date(`${d.day}T00:00:00Z`);
           const isToday = i === week.length - 1;
@@ -58,7 +59,7 @@ function WeeklyChart({ week }) {
                 />
               </div>
               <span className={`week-label ${isToday ? "today" : ""}`}>
-                {isToday ? "Today" : weekdayFormat.format(date)}
+                {isToday ? t("common.today") : weekdayFormat.format(date)}
               </span>
             </div>
           );
@@ -70,22 +71,19 @@ function WeeklyChart({ week }) {
 
 // Spaced repetition: the flashcards due today in the learner's calendar.
 function ReviewCard({ due }) {
+  const { t } = useI18n();
   return (
     <div className="card review-card">
       <span className="icon-tile">
         <Icon name="repeat" size={22} />
       </span>
       <div className="review-card-text">
-        <h3>Review due</h3>
-        <p>
-          {due > 0
-            ? `You have ${due} ${due === 1 ? "word" : "words"} to review today.`
-            : "Nothing to review today. Cards you practice come back here when they're due."}
-        </p>
+        <h3>{t("home.reviewTitle")}</h3>
+        <p>{due > 0 ? t("home.reviewDue", { count: due }) : t("home.reviewNone")}</p>
       </div>
       {due > 0 && (
         <Link to="/flashcards/review" className="btn btn-primary">
-          Review now <Icon name="arrow-right" size={18} />
+          {t("home.reviewNow")} <Icon name="arrow-right" size={18} />
         </Link>
       )}
     </div>
@@ -93,6 +91,7 @@ function ReviewCard({ due }) {
 }
 
 function ContinueCard({ nextLesson, levels }) {
+  const { t } = useI18n();
   return (
     <div className="card continue-card">
       <div className="continue-main">
@@ -107,27 +106,23 @@ function ContinueCard({ nextLesson, levels }) {
               </span>
               {nextLesson.title}
             </h2>
-            <p>
-              {nextLesson.type === "checkpoint"
-                ? "Unit checkpoint — prove what you've learned."
-                : "Your next lesson is ready."}
-            </p>
+            <p>{nextLesson.type === "checkpoint" ? t("home.checkpoint") : t("home.nextReady")}</p>
             <Link to={`/learn/${nextLesson.id}`} className="btn btn-primary">
-              Continue learning <Icon name="arrow-right" size={18} />
+              {t("home.continue")} <Icon name="arrow-right" size={18} />
             </Link>
           </>
         ) : (
           <>
-            <span className="badge">All done</span>
+            <span className="badge">{t("home.allDone")}</span>
             <h2 className="continue-title">
               <span className="icon-tile">
                 <Icon name="trophy" size={22} />
               </span>
-              You finished A1 and A2!
+              {t("home.finished")}
             </h2>
-            <p>Keep your words fresh with flashcards.</p>
+            <p>{t("home.keepFresh")}</p>
             <Link to="/flashcards" className="btn btn-primary">
-              Practice flashcards <Icon name="arrow-right" size={18} />
+              {t("home.practiceFlashcards")} <Icon name="arrow-right" size={18} />
             </Link>
           </>
         )}
@@ -145,7 +140,7 @@ function ContinueCard({ nextLesson, levels }) {
               <div
                 className="progress"
                 role="progressbar"
-                aria-label={`${level.id} progress`}
+                aria-label={t("home.levelProgress", { level: level.id })}
                 aria-valuenow={pct}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -163,7 +158,7 @@ function ContinueCard({ nextLesson, levels }) {
 function Home() {
   const { user } = useAuth();
   const { targetLanguage } = useLanguage();
-  const language = getLanguage(targetLanguage);
+  const { t, rich, languageName } = useI18n();
   const { data, loading, error, reload } = useApi(
     `/stats/overview?language=${targetLanguage}`,
   );
@@ -179,27 +174,40 @@ function Home() {
   }, [data, userId]);
 
   const stats = data && [
-    { label: "Day streak", value: data.streak, icon: "flame", gain: streakGain },
+    { id: "streak", label: t("home.streak"), value: data.streak, icon: "flame", gain: streakGain },
     {
-      label: "Total XP",
+      id: "xp",
+      label: t("home.totalXp"),
       value: data.totalXp,
       icon: "bolt",
-      badge: `Level ${xpLevel(data.totalXp)}`,
+      badge: t("home.level", { level: xpLevel(data.totalXp) }),
     },
-    { label: `${language.label} words learned`, value: data.wordsLearned, icon: "book" },
-    { label: "Flashcards reviewed", value: data.flashcardsReviewed, icon: "cards" },
+    {
+      id: "words",
+      label: t("home.wordsLearned", {
+        language: languageName(targetLanguage, { inSentence: true }),
+      }),
+      value: data.wordsLearned,
+      icon: "book",
+    },
+    {
+      id: "flashcards",
+      label: t("home.flashcardsReviewed"),
+      value: data.flashcardsReviewed,
+      icon: "cards",
+    },
   ];
 
   return (
     <div className="page dashboard">
       <header className="page-header">
         <div>
-          <h1>
-            {greeting()}, {user?.username}!
-          </h1>
+          <h1>{t(greetingKey(), { name: user?.username })}</h1>
           <p>
-            You're learning <LanguageMark code={language.code} size="sm" className="lang-mark-inline" />{" "}
-            {language.label}. Ready for today's practice?
+            {rich("home.learning", {
+              mark: <LanguageMark code={targetLanguage} size="sm" className="lang-mark-inline" />,
+              language: languageName(targetLanguage),
+            })}
           </p>
         </div>
       </header>
@@ -209,7 +217,7 @@ function Home() {
         <div className="alert alert-error dashboard-error">
           {error}{" "}
           <button className="btn btn-sm btn-secondary" onClick={reload}>
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
@@ -222,7 +230,7 @@ function Home() {
 
           <div className="stats-grid">
             {stats.map((stat) => (
-              <div key={stat.label} className="card stat-card">
+              <div key={stat.id} className="card stat-card">
                 {stat.icon === "flame" ? (
                   <span className={`icon-tile stat-icon ${stat.value > 0 ? "stat-icon-fire" : ""}`}>
                     <StreakFlame active={stat.value > 0} size={22} />
@@ -247,10 +255,10 @@ function Home() {
 
             <div className="card">
               <h3 className="section-title">
-                Recent flashcards <Link to="/flashcards">Practice</Link>
+                {t("home.recentFlashcards")} <Link to="/flashcards">{t("common.practice")}</Link>
               </h3>
               {data.recentSessions.length === 0 ? (
-                <p className="empty-state">No sessions yet. Try a deck!</p>
+                <p className="empty-state">{t("home.noSessions")}</p>
               ) : (
                 <ul className="activity-list">
                   {data.recentSessions.map((s) => (
@@ -260,7 +268,7 @@ function Home() {
                       </span>
                       <span className="activity-main">
                         {s.category}
-                        <small>{getLanguage(s.language).label}</small>
+                        <small>{languageName(s.language)}</small>
                       </span>
                       <span className="activity-score">
                         {s.correct}/{s.total}
@@ -275,15 +283,18 @@ function Home() {
 
             <div className="card dashboard-wide">
               <h3 className="section-title">
-                Recent favorites <Link to="/favorites">See all ({data.favorites})</Link>
+                {t("home.recentFavorites")}{" "}
+                <Link to="/favorites">{t("home.seeAllCount", { count: data.favorites })}</Link>
               </h3>
               {data.recentFavorites.length === 0 ? (
                 <p className="empty-state">
-                  No favorites yet. Ask{" "}
-                  <Link to="/iris" className="inline-link">
-                    Iris
-                  </Link>{" "}
-                  about a word and save it here.
+                  {rich("home.noFavorites", {
+                    iris: (
+                      <Link to="/iris" className="inline-link">
+                        Iris
+                      </Link>
+                    ),
+                  })}
                 </p>
               ) : (
                 <div className="favorites-strip">

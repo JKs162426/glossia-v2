@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
-import { getLanguage } from "../lib/languages";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
+import { useI18n } from "../i18n/i18n-context";
 import "./CategorySelect.css";
 
-function DeckCard({ to, icon, name, count, emptyText = "No cards yet" }) {
+function DeckCard({ to, icon, name, count, emptyText }) {
+  const { t } = useI18n();
   const empty = count === 0;
   const content = (
     <>
@@ -15,7 +16,7 @@ function DeckCard({ to, icon, name, count, emptyText = "No cards yet" }) {
       </span>
       <h3>{name}</h3>
       <span className="deck-count">
-        {empty ? emptyText : `${count} ${count === 1 ? "card" : "cards"}`}
+        {empty ? (emptyText ?? t("decks.empty")) : t("decks.cards", { count })}
       </span>
     </>
   );
@@ -33,7 +34,7 @@ function DeckCard({ to, icon, name, count, emptyText = "No cards yet" }) {
 
 function CategorySelect() {
   const { targetLanguage } = useLanguage();
-  const language = getLanguage(targetLanguage);
+  const { t, rich, languageName } = useI18n();
   const categories = useApi(`/categories?language=${targetLanguage}`, { cache: true });
   const favorites = useApi(`/favorites?language=${targetLanguage}`);
   const due = useApi(`/flashcards/due?language=${targetLanguage}`);
@@ -42,11 +43,12 @@ function CategorySelect() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1>Flashcards</h1>
+          <h1>{t("decks.title")}</h1>
           <p>
-            Pick a deck to practice your{" "}
-            <LanguageMark code={language.code} size="sm" className="lang-mark-inline" />{" "}
-            {language.label} vocabulary.
+            {rich("decks.intro", {
+              mark: <LanguageMark code={targetLanguage} size="sm" className="lang-mark-inline" />,
+              language: languageName(targetLanguage, { inSentence: true }),
+            })}
           </p>
         </div>
       </header>
@@ -56,24 +58,24 @@ function CategorySelect() {
 
       {categories.data && (
         <>
-          <h2 className="section-title">Your decks</h2>
+          <h2 className="section-title">{t("decks.yours")}</h2>
           <div className="deck-grid deck-grid-personal">
             <DeckCard
               to="/flashcards/review"
               icon="repeat"
-              name="Due for review"
+              name={t("decks.review")}
               count={due.data?.total ?? 0}
-              emptyText="Nothing due today"
+              emptyText={t("decks.reviewEmpty")}
             />
             <DeckCard
               to="/flashcards/favorites"
               icon="star"
-              name="My favorites"
+              name={t("decks.favorites")}
               count={favorites.data?.length ?? 0}
             />
           </div>
 
-          <h2 className="section-title">Topics</h2>
+          <h2 className="section-title">{t("decks.topics")}</h2>
           <div className="deck-grid">
             {categories.data.map((cat) => (
               <DeckCard

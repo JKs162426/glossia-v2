@@ -6,6 +6,10 @@ import Login from "../pages/Login";
 import Register from "../pages/Register";
 import ForgotPassword from "../pages/ForgotPassword";
 import Sidebar from "../components/Sidebar";
+import Home from "../pages/Home";
+import Badges from "../pages/Badges";
+import CategorySelect from "../pages/CategorySelect";
+import { StreakCelebration } from "../components/StreakCelebration";
 import api from "../services/api";
 
 // The pages that already go through t(), shown in Spanish.
@@ -25,6 +29,57 @@ const language = vi.hoisted(() => ({
 vi.mock("../context/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("../context/language-context", () => ({ useLanguage: () => language }));
 vi.mock("../services/api", () => ({ default: { post: vi.fn() }, API_URL: "/api" }));
+// What each GET answers, by path.
+const responses = vi.hoisted(() => ({}));
+vi.mock("../hooks/useApi", () => ({
+  useApi: (path) => ({ data: responses[path], loading: false, error: null, reload: vi.fn() }),
+}));
+
+const BADGES = {
+  badges: [
+    {
+      id: "on-fire",
+      name: "On Fire",
+      description: "Practice 7 days in a row.",
+      icon: "flame",
+      earnedAt: "2026-12-03T15:00:00Z",
+    },
+    {
+      id: "night-owl",
+      name: "Night Owl",
+      description: "Finish a lesson between 11 PM and 4 AM.",
+      icon: "moon",
+      earnedAt: null,
+    },
+  ],
+};
+responses["/users/me/badges"] = BADGES;
+responses["/stats/overview?language=fr"] = {
+  streak: 3,
+  totalXp: 1250,
+  wordsLearned: 12,
+  flashcardsReviewed: 4,
+  reviewsDue: 2,
+  nextLesson: {
+    id: "a1-u1-l2",
+    level: "A1",
+    unitTitle: "First Words",
+    unitIcon: "chat",
+    title: "Introductions",
+    type: "lesson",
+  },
+  levels: [{ id: "A1", title: "Beginner", completed: 1, total: 10 }],
+  week: [{ day: "2026-12-24", xp: 20 }],
+  recentSessions: [],
+  recentFavorites: [],
+  favorites: 0,
+};
+responses["/categories?language=fr"] = [
+  { id: 1, name: "Greetings", icon: "chat", word_count: 1 },
+  { id: 2, name: "Food", icon: "food", word_count: 12 },
+];
+responses["/favorites?language=fr"] = [];
+responses["/flashcards/due?language=fr"] = { total: 0 };
 
 const inSpanish = (ui) =>
   render(
@@ -107,5 +162,44 @@ describe("in Spanish", () => {
         "Si hay una cuenta con ese correo, le enviamos un enlace para elegir una contraseña nueva.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the dashboard, with counts and language names the Spanish way", () => {
+    inSpanish(<Home />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /^¡Buen(os días|as tardes|as noches), ana!$/,
+    );
+    expect(screen.getByText(/Estás aprendiendo/)).toHaveTextContent(
+      "Estás aprendiendo Fr Francés. ¿Practicamos hoy?",
+    );
+    expect(screen.getByText("Tienes 2 palabras para repasar hoy.")).toBeInTheDocument();
+    expect(screen.getByText("Palabras de francés aprendidas")).toBeInTheDocument();
+    expect(screen.getByText("Días de racha")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Seguir aprendiendo/ })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Progreso de A1" })).toBeInTheDocument();
+  });
+
+  it("shows the badges, with their names and dates in Spanish", () => {
+    inSpanish(<Badges />);
+    expect(screen.getByRole("heading", { name: "Insignias", level: 1 })).toBeInTheDocument();
+    expect(screen.getByText("Has ganado 1 de 2.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "En racha" })).toBeInTheDocument();
+    expect(screen.getByText("Practica 7 días seguidos.")).toBeInTheDocument();
+    expect(screen.getByText(/^Ganada el \d+ dic 2026$/)).toBeInTheDocument();
+    expect(screen.getByText("Aún no la ganas")).toBeInTheDocument();
+  });
+
+  it("shows the decks, with one card and many", () => {
+    inSpanish(<CategorySelect />);
+    expect(screen.getByText(/vocabulario de/)).toHaveTextContent("vocabulario de Fr francés.");
+    expect(screen.getByText("1 tarjeta")).toBeInTheDocument();
+    expect(screen.getByText("12 tarjetas")).toBeInTheDocument();
+    expect(screen.getByText("Nada para hoy")).toBeInTheDocument();
+  });
+
+  it("celebrates the streak", () => {
+    inSpanish(<StreakCelebration days={3} />);
+    expect(screen.getByText(/días de racha/)).toHaveTextContent("¡3 días de racha!");
+    expect(screen.getByText("Mantuviste tu racha. ¡Nos vemos mañana!")).toBeInTheDocument();
   });
 });

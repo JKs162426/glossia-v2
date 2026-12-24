@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "../hooks/useApi";
-import { TOAST_MS, earnedBadges, earnedOn } from "../lib/badges";
+import { TOAST_MS, badgeText, earnedBadges, earnedOn } from "../lib/badges";
+import { useI18n } from "../i18n/i18n-context";
 import { Icon } from "./Icon";
 import "./Badge.css";
 
@@ -30,6 +31,7 @@ export function BadgeMedal({ badge, earned, size = "md" }) {
 // on /badges. `headingLevel` fits the page's outline.
 export function BadgeShelf({ className = "", headingLevel = 3 }) {
   const Heading = `h${headingLevel}`;
+  const { t, locale } = useI18n();
   const { data, error } = useApi("/users/me/badges");
   const earned = earnedBadges(data?.badges ?? []);
 
@@ -37,28 +39,27 @@ export function BadgeShelf({ className = "", headingLevel = 3 }) {
     <section className={`card badge-shelf ${className}`} aria-labelledby="badge-shelf-title">
       <Heading className="section-title" id="badge-shelf-title">
         <span>
-          Badges
+          {t("badges.title")}
           {data && (
             <span className="badge-shelf-count">
-              {earned.length} of {data.badges.length}
+              {t("badges.shelfCount", { earned: earned.length, total: data.badges.length })}
             </span>
           )}
         </span>
-        <Link to="/badges">See all</Link>
+        <Link to="/badges">{t("badges.seeAll")}</Link>
       </Heading>
-      {error && <p className="empty-state">Couldn't load your badges.</p>}
+      {error && <p className="empty-state">{t("badges.loadError")}</p>}
       {data &&
         (earned.length === 0 ? (
-          <p className="empty-state">
-            No badges yet. Finish lessons and review flashcards to earn them.
-          </p>
+          <p className="empty-state">{t("badges.none")}</p>
         ) : (
           <ul className="badge-shelf-list">
             {earned.map((badge) => (
               <li key={badge.id} className="badge-shelf-item">
                 <BadgeMedal badge={badge} earned size="sm" />
                 <span className="badge-tooltip">
-                  <strong>{badge.name}</strong> · {earnedOn(badge.earnedAt)}
+                  <strong>{badgeText(t, badge, "name")}</strong> ·{" "}
+                  {earnedOn(badge.earnedAt, locale)}
                 </span>
               </li>
             ))}
@@ -71,6 +72,7 @@ export function BadgeShelf({ className = "", headingLevel = 3 }) {
 // Announces the badges a lesson or flashcard session just earned. The live
 // region is always there, so screen readers read the toast when it appears.
 export function BadgeToast({ badges }) {
+  const { t } = useI18n();
   const [closed, setClosed] = useState(false);
   const [paused, setPaused] = useState(false);
   const show = badges?.length > 0 && !closed;
@@ -96,20 +98,20 @@ export function BadgeToast({ badges }) {
               <li key={badge.id} className="badge-toast-item">
                 <BadgeMedal badge={badge} earned size="sm" />
                 <span>
-                  <strong>You earned: {badge.name}!</strong>
-                  <small>{badge.description}</small>
+                  <strong>{t("badges.youEarned", { name: badgeText(t, badge, "name") })}</strong>
+                  <small>{badgeText(t, badge, "description")}</small>
                 </span>
               </li>
             ))}
           </ul>
           <Link to="/badges" className="badge-toast-link">
-            See your badges
+            {t("badges.seeYours")}
           </Link>
           <button
             type="button"
             className="icon-btn badge-toast-close"
             onClick={() => setClosed(true)}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <Icon name="close" size={18} />
           </button>

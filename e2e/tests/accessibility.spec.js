@@ -200,3 +200,47 @@ test.describe("logged in", () => {
     await expectNoViolations(page);
   });
 });
+
+// The same pages with "I speak" set to Spanish (learning French, since a
+// learner of Spanish sees the interface in English).
+test.describe("logged in, interface in Spanish", () => {
+  test.beforeEach(async ({ user, dbPool }) => {
+    await dbPool.query(
+      "UPDATE users SET base_language = 'es', target_language = 'fr' WHERE id = ?",
+      [user.id],
+    );
+  });
+
+  test("dashboard", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Palabras de francés aprendidas")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expectNoViolations(page);
+  });
+
+  test("lesson", async ({ page }) => {
+    await page.goto("/learn/a1-u1-l1");
+    await expect(page.getByRole("button", { name: "Comprobar" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("flashcard decks", async ({ page }) => {
+    await page.goto("/flashcards");
+    await expect(page.getByRole("heading", { name: "Tus mazos" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("badges", async ({ page }) => {
+    await page.goto("/badges");
+    await expect(page.getByRole("heading", { name: "Insignias", level: 1 })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("account, with the delete confirmation open", async ({ page, user }) => {
+    await page.goto("/account");
+    await expect(page.getByRole("heading", { name: "Cuenta", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Eliminar cuenta…" }).click();
+    await page.getByLabel("Escribe tu contraseña para confirmar").fill(user.password);
+    await expectNoViolations(page);
+  });
+});

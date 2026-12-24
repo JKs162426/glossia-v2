@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useCanSpeak } from "../hooks/useCanSpeak";
-import { getLanguage } from "../lib/languages";
 import { speak } from "../lib/speech";
 import { SpeakerIcon } from "./SpeakerIcon";
+import { useI18n } from "../i18n/i18n-context";
 import "./SpeakButton.css";
 
 // A "listen" button that says `text` in `language`. When the device has no
@@ -12,8 +12,9 @@ import "./SpeakButton.css";
 // "Listen to <word>" would give the answer away.
 export function SpeakButton({ text, language, size = 20, className = "", label }) {
   const available = useCanSpeak(language);
+  const { t, languageName } = useI18n();
   const [showNote, setShowNote] = useState(false);
-  const note = `No ${getLanguage(language).label} voice on this device`;
+  const note = t("speak.noVoice", { language: languageName(language, { inSentence: true }) });
 
   useEffect(() => {
     if (!showNote) return;
@@ -33,8 +34,8 @@ export function SpeakButton({ text, language, size = 20, className = "", label }
         type="button"
         className={`${className} ${available ? "" : "speak-unavailable"}`}
         onClick={onClick}
-        aria-label={available ? (label ?? `Listen to ${text}`) : note}
-        title={available ? "Listen" : note}
+        aria-label={available ? (label ?? t("speak.listenTo", { text })) : note}
+        title={available ? t("speak.listen") : note}
       >
         <SpeakerIcon text={text} size={size} />
       </button>

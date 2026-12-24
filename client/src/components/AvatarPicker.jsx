@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { AVATARS, getAvatar } from "../lib/avatars";
 import { AvatarArt } from "./Avatar";
+import { useI18n } from "../i18n/i18n-context";
 import "./AvatarPicker.css";
 
 // A grid of the preset avatars plus "Use my initial". Native radio buttons,
@@ -9,19 +10,21 @@ import "./AvatarPicker.css";
 // counts as the initial, as UserAvatar shows it.
 function AvatarPicker({ value, onChange, username }) {
   const name = useId();
-  const options = [{ id: null, label: "Use my initial" }, ...AVATARS];
+  const { t } = useI18n();
+  const options = [{ id: null }, ...AVATARS];
+  const labelOf = (option) => t(option.id ? `avatar.${option.id}` : "avatar.initial");
   const current = getAvatar(value) ? value : null;
 
   return (
     <fieldset className="avatar-picker">
-      <legend className="sr-only">Avatar</legend>
+      <legend className="sr-only">{t("account.avatar")}</legend>
       {options.map((option) => {
         const checked = current === option.id;
         return (
           <label
             key={option.id ?? "initial"}
             className={`avatar-option ${checked ? "checked" : ""}`}
-            title={option.label}
+            title={labelOf(option)}
           >
             <input
               type="radio"
@@ -36,7 +39,7 @@ function AvatarPicker({ value, onChange, username }) {
                 {(username || "?").charAt(0).toUpperCase()}
               </span>
             )}
-            <span className="sr-only">{option.label}</span>
+            <span className="sr-only">{labelOf(option)}</span>
           </label>
         );
       })}
