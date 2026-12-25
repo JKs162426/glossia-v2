@@ -328,4 +328,22 @@ export default {
   "lesson.check": "Check",
   "lesson.loadError": "Couldn't load this lesson",
   "lesson.preparing": "Preparing your lesson…",
+
+  // Learn: the path and its level tabs
+  "learn.title": "Learn {language} {mark}",
+  "learn.intro": "A guided path from your first words to everyday conversations.",
+  "learn.loading": "Loading your path…",
+  "learn.levels": "Levels",
+  "learn.tabProgress": "{completed} of {total} lessons done",
+  "learn.locked": "Locked",
+  "learn.comingSoon": "Coming soon",
+  "learn.soon": "Soon",
+  "learn.comingSoonTitle": "{level} is coming soon",
+  "learn.comingSoonText": "New lessons are on their way. Keep practicing in the meantime.",
+  "learn.unit": "Unit {number}",
+  "learn.nodeStart": "{title} — start",
+  "learn.nodeCompleted": "{title} — completed, practice again",
+  "learn.nodeLocked": "{title} — locked",
+  "learn.start": "Start",
+  "learn.finishFirst": "Finish the previous lessons first",
 };

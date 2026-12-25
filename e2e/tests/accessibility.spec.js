@@ -114,6 +114,13 @@ test.describe("logged in", () => {
     await expectNoViolations(page);
   });
 
+  test("learning path, on a level that's coming soon", async ({ page, user }) => {
+    await page.goto("/learn");
+    await page.getByRole("tab", { name: "B1 Coming soon" }).click();
+    await expect(page.getByRole("heading", { name: "B1 is coming soon" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
   test("lesson", async ({ page, user }) => {
     await page.goto("/learn/a1-u1-l1");
     await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
@@ -215,6 +222,13 @@ test.describe("logged in, interface in Spanish", () => {
     await page.goto("/");
     await expect(page.getByText("Palabras de francés aprendidas")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expectNoViolations(page);
+  });
+
+  test("learning path", async ({ page }) => {
+    await page.goto("/learn");
+    await expect(page.getByRole("tab", { name: "B1 Próximamente" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Hello!: empezar" })).toBeVisible();
     await expectNoViolations(page);
   });
 

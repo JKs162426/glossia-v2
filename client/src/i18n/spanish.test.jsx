@@ -9,6 +9,7 @@ import Sidebar from "../components/Sidebar";
 import Home from "../pages/Home";
 import Badges from "../pages/Badges";
 import CategorySelect from "../pages/CategorySelect";
+import Learn from "../pages/Learn";
 import { StreakCelebration } from "../components/StreakCelebration";
 import api from "../services/api";
 
@@ -79,6 +80,30 @@ responses["/categories?language=fr"] = [
   { id: 2, name: "Food", icon: "food", word_count: 12 },
 ];
 responses["/favorites?language=fr"] = [];
+const pathNode = (id, status) => ({
+  id,
+  type: "lesson",
+  status,
+  title: id,
+  wordCount: 6,
+  stars: 0,
+});
+responses["/learn/path?language=fr"] = {
+  levels: [
+    {
+      id: "A1",
+      title: "Beginner",
+      status: "open",
+      completed: 0,
+      total: 1,
+      units: [
+        { id: "a1-u1", title: "First Words", icon: "chat", nodes: [pathNode("Hello!", "current")] },
+      ],
+    },
+    { id: "A2", title: "Elementary", status: "locked", completed: 0, total: 0, units: [] },
+    { id: "B1", title: "Intermediate", status: "coming_soon", completed: 0, total: 0, units: [] },
+  ],
+};
 responses["/flashcards/due?language=fr"] = { total: 0 };
 
 const inSpanish = (ui) =>
@@ -195,6 +220,17 @@ describe("in Spanish", () => {
     expect(screen.getByText("1 tarjeta")).toBeInTheDocument();
     expect(screen.getByText("12 tarjetas")).toBeInTheDocument();
     expect(screen.getByText("Nada para hoy")).toBeInTheDocument();
+  });
+
+  it("shows Learn, with its level tabs", () => {
+    inSpanish(<Learn />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aprende francés Fr");
+    expect(screen.getByRole("tablist", { name: "Niveles" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "A1 0 de 1 lecciones hechas" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Bloqueado A2/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "B1 Próximamente" })).toBeInTheDocument();
+    expect(screen.getByText("Unidad 1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hello!: empezar" })).toBeInTheDocument();
   });
 
   it("celebrates the streak", () => {

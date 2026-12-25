@@ -329,4 +329,22 @@ export default {
   "lesson.check": "Comprobar",
   "lesson.loadError": "No se pudo cargar esta lección",
   "lesson.preparing": "Preparando tu lección…",
+
+  // Learn: the path and its level tabs
+  "learn.title": "Aprende {language} {mark}",
+  "learn.intro": "Un camino guiado desde tus primeras palabras hasta conversaciones cotidianas.",
+  "learn.loading": "Cargando tu camino…",
+  "learn.levels": "Niveles",
+  "learn.tabProgress": "{completed} de {total} lecciones hechas",
+  "learn.locked": "Bloqueado",
+  "learn.comingSoon": "Próximamente",
+  "learn.soon": "Pronto",
+  "learn.comingSoonTitle": "{level} llega pronto",
+  "learn.comingSoonText": "Hay lecciones nuevas en camino. Mientras tanto, sigue practicando.",
+  "learn.unit": "Unidad {number}",
+  "learn.nodeStart": "{title}: empezar",
+  "learn.nodeCompleted": "{title}: completada, practicar de nuevo",
+  "learn.nodeLocked": "{title}: bloqueada",
+  "learn.start": "Empezar",
+  "learn.finishFirst": "Termina primero las lecciones anteriores",
 };
