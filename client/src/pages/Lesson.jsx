@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLanguage } from "../context/language-context";
 import { useCountUp } from "../hooks/useCountUp";
 import api from "../services/api";
-import { getLanguage } from "../lib/languages";
 import { checkTyped } from "../lib/exercises";
 import { capitalize } from "../lib/words";
 import { canSpeakLanguage, speak, voicesLoaded } from "../lib/speech";
@@ -96,8 +95,9 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
   const navigate = useNavigate();
   const shownAccuracy = useCountUp(accuracy);
   const shownXp = useCountUp(result?.xp ?? 0);
+  const { t } = useI18n();
 
-  if (saving) return <Loader label="Saving your progress…" fullscreen />;
+  if (saving) return <Loader label={t("lesson.saving")} fullscreen />;
 
   return (
     <div className="lesson-results">
@@ -117,13 +117,17 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
             />
           ))}
       </div>
-      <h1>{lesson.type === "checkpoint" ? "Checkpoint passed!" : "Lesson complete!"}</h1>
+      <h1>{lesson.type === "checkpoint" ? t("lesson.checkpointPassed") : t("lesson.complete")}</h1>
       {result?.levelCompleted && (
-        <p className="alert alert-success">You finished level {lesson.level}!</p>
+        <p className="alert alert-success">{t("lesson.levelFinished", { level: lesson.level })}</p>
       )}
 
       {result && (
-        <div className="results-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
+        <div
+          className="results-stars"
+          role="img"
+          aria-label={t("lesson.stars", { stars: result.stars })}
+        >
           {[1, 2, 3].map((n) => (
             <Icon
               key={n}
@@ -142,11 +146,11 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
       <div className="results-stats">
         <div className="card">
           <span className="results-value">{shownAccuracy}%</span>
-          <span>Accuracy</span>
+          <span>{t("lesson.accuracy")}</span>
         </div>
         <div className="card">
           <span className="results-value">+{shownXp}</span>
-          <span>XP earned</span>
+          <span>{t("lesson.xpEarned")}</span>
         </div>
       </div>
 
@@ -154,7 +158,7 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
         <p className="alert alert-error">
           {saveError}{" "}
           <button className="btn btn-sm btn-secondary" onClick={onRetrySave}>
-            Retry
+            {t("common.retry")}
           </button>
         </p>
       )}
@@ -166,7 +170,7 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
             onClick={() => navigate(`/learn/${result.nextLessonId}`, { replace: true })}
             autoFocus
           >
-            Next lesson <Icon name="arrow-right" size={18} />
+            {t("lesson.next")} <Icon name="arrow-right" size={18} />
           </button>
         )}
         {/* After a first completion the path animates the unlock (Learn.jsx). */}
@@ -175,10 +179,10 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
           state={result?.firstCompletion ? { justCompleted: lesson.id } : undefined}
           className="btn btn-secondary btn-block"
         >
-          Back to path
+          {t("lesson.backToPath")}
         </Link>
         <Link to={`/iris?lesson=${lesson.id}`} className="btn btn-ghost btn-block">
-          <Icon name="sparkles" size={18} /> Ask Iris about these words
+          <Icon name="sparkles" size={18} /> {t("lesson.askIris")}
         </Link>
       </div>
     </div>
@@ -187,8 +191,8 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
 
 function LessonRunner({ lesson }) {
   const navigate = useNavigate();
-  const { errorText } = useI18n();
-  const language = getLanguage(lesson.language);
+  const { t, errorText, languageName } = useI18n();
+  const languageLabel = languageName(lesson.language, { inSentence: true });
 
   // Built by the server, which grades the answers sent at the end.
   const { exercises } = lesson;
@@ -241,10 +245,10 @@ function LessonRunner({ lesson }) {
     if (answers.current[exercise.id] === undefined) answers.current[exercise.id] = answer;
   };
 
-  const registerAnswer = (correct, note = null) => {
+  const registerAnswer = (correct) => {
     const nextCombo = correct ? combo + 1 : 0;
     setCombo(nextCombo);
-    setFeedback({ correct, note, combo: nextCombo });
+    setFeedback({ correct, combo: nextCombo });
     if (correct) {
       setSolved((n) => n + 1);
       if (exercise.card) speak(exercise.card.term, lesson.language);
@@ -275,7 +279,7 @@ function LessonRunner({ lesson }) {
     setCombo(nextCombo);
     setFeedback({
       correct: true,
-      note: perfect ? null : `${count} mismatch${count === 1 ? "" : "es"} — keep practicing these.`,
+      mismatches: count,
       combo: nextCombo,
     });
   };
@@ -311,7 +315,7 @@ function LessonRunner({ lesson }) {
   });
 
   const exit = () => {
-    if (solved === 0 || window.confirm("Leave this lesson? Your progress in it will be lost.")) {
+    if (solved === 0 || window.confirm(t("lesson.leave"))) {
       navigate("/learn");
     }
   };
@@ -324,7 +328,7 @@ function LessonRunner({ lesson }) {
           lesson={lesson}
           result={result}
           saving={saving}
-          saveError={saveError && errorText(saveError, "Couldn't save your progress.")}
+          saveError={saveError && errorText(saveError, t("lesson.saveError"))}
           onRetrySave={saveResult}
           accuracy={result?.score ?? accuracy}
         />
@@ -333,23 +337,23 @@ function LessonRunner({ lesson }) {
   }
 
   const prompts = {
-    choice: "What does this mean?",
-    reverse: `How do you say this in ${language.label}?`,
-    listen: "Tap what you hear",
-    type: `Write this in ${language.label}`,
-    match: "Match the pairs",
+    choice: t("lesson.promptChoice"),
+    reverse: t("lesson.promptReverse", { language: languageLabel }),
+    listen: t("lesson.promptListen"),
+    type: t("lesson.promptType", { language: languageLabel }),
+    match: t("lesson.promptMatch"),
   };
 
   return (
     <div className="lesson-screen">
       <header className="lesson-topbar">
-        <button className="icon-btn" onClick={exit} aria-label="Exit lesson">
+        <button className="icon-btn" onClick={exit} aria-label={t("lesson.exit")}>
           <Icon name="close" />
         </button>
         <div
           className="progress lesson-progress"
           role="progressbar"
-          aria-label="Lesson progress"
+          aria-label={t("lesson.progress")}
           aria-valuenow={solved}
           aria-valuemin={0}
           aria-valuemax={total}
@@ -365,7 +369,7 @@ function LessonRunner({ lesson }) {
         <p className="lesson-unit">
           <Icon name={lesson.unitIcon} size={16} className="lesson-unit-icon" />
           {lesson.level} · {lesson.title}
-          {position >= total && <span className="badge retry-badge">Review</span>}
+          {position >= total && <span className="badge retry-badge">{t("lesson.review")}</span>}
         </p>
         <h2 className="lesson-prompt">{prompts[exercise.type]}</h2>
 
@@ -392,7 +396,7 @@ function LessonRunner({ lesson }) {
               language={lesson.language}
               className="speak-btn large"
               size={44}
-              label="Listen"
+              label={t("speak.listen")}
             />
             {/* The voice went missing after the lesson started: show the word. */}
             {!canHear && <span className="prompt-text">{capitalize(exercise.card.term)}</span>}
@@ -429,7 +433,7 @@ function LessonRunner({ lesson }) {
             className="input type-input"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
-            placeholder={`Type in ${language.label}…`}
+            placeholder={t("lesson.typeIn", { language: languageLabel })}
             disabled={Boolean(feedback)}
             autoComplete="off"
             autoCapitalize="off"
@@ -459,17 +463,17 @@ function LessonRunner({ lesson }) {
                     size={22}
                     className={feedback.correct ? "icon-draw" : ""}
                   />
-                  {feedback.correct ? "Correct!" : "Not quite"}
+                  {feedback.correct ? t("lesson.correct") : t("lesson.notQuite")}
                 </strong>
                 {feedback.correct && feedback.combo >= 5 && feedback.combo % 5 === 0 && (
                   <span className="combo">
                     <StreakFlame size={16} />
-                    {feedback.combo} in a row!
+                    {t("lesson.inARow", { count: feedback.combo })}
                   </span>
                 )}
                 {!feedback.correct && exercise.card && (
                   <span>
-                    Answer: {capitalize(exercise.answer)}
+                    {t("lesson.answer", { answer: capitalize(exercise.answer) })}
                     {exercise.card.hint && exercise.answer === exercise.card.term
                       ? ` (${capitalize(exercise.card.hint)})`
                       : ""}
@@ -478,13 +482,15 @@ function LessonRunner({ lesson }) {
                 {feedback.correct && exercise.type === "type" && (
                   <span>{capitalize(exercise.answer)}</span>
                 )}
-                {feedback.note && <span>{feedback.note}</span>}
+                {feedback.mismatches > 0 && (
+                  <span>{t("lesson.mismatches", { count: feedback.mismatches })}</span>
+                )}
               </>
             )}
           </div>
           {feedback ? (
             <button className={`btn ${feedback.correct ? "btn-success" : "btn-error"} footer-btn`} onClick={next}>
-              Continue
+              {t("lesson.continue")}
             </button>
           ) : (
             exercise.type !== "match" && (
@@ -493,7 +499,7 @@ function LessonRunner({ lesson }) {
                 onClick={check}
                 disabled={exercise.type === "type" ? !typed.trim() : selected === null}
               >
-                Check
+                {t("lesson.check")}
               </button>
             )
           )}
@@ -507,7 +513,7 @@ function LessonRunner({ lesson }) {
 // keeps them to grade the answers. A POST, since each visit creates one.
 function useLessonAttempt(lessonId, language) {
   const key = `${lessonId}-${language}`;
-  const { errorText } = useI18n();
+  const { t, errorText } = useI18n();
   const [state, setState] = useState({ key: null, data: null, error: null });
 
   useEffect(() => {
@@ -532,8 +538,7 @@ function useLessonAttempt(lessonId, language) {
 
   const loading = state.key !== key;
   // The error is translated here, so changing the language doesn't start a new attempt.
-  const error =
-    !loading && state.error ? errorText(state.error, "Couldn't load this lesson") : null;
+  const error = !loading && state.error ? errorText(state.error, t("lesson.loadError")) : null;
   return { data: loading ? null : state.data, error, loading };
 }
 
@@ -541,8 +546,9 @@ function Lesson() {
   const { lessonId } = useParams();
   const { targetLanguage } = useLanguage();
   const { data, loading, error } = useLessonAttempt(lessonId, targetLanguage);
+  const { t } = useI18n();
 
-  if (loading) return <Loader label="Preparing your lesson…" fullscreen />;
+  if (loading) return <Loader label={t("lesson.preparing")} fullscreen />;
   if (error) {
     return (
       <div className="lesson-screen lesson-error">
@@ -553,7 +559,7 @@ function Lesson() {
           {error}
         </p>
         <Link to="/learn" className="btn btn-primary">
-          Back to path
+          {t("lesson.backToPath")}
         </Link>
       </div>
     );

@@ -64,8 +64,10 @@ export function translateRich(locale, key, vars = {}) {
 }
 
 // "French" in English, "Francés" in Spanish: the browser knows every
-// language's name in every language.
-export function languageName(code, locale) {
+// language's name in every language. `inSentence` keeps the language's own
+// case for the middle of a sentence ("palabras de francés").
+export function languageName(code, locale, { inSentence = false } = {}) {
   const name = new Intl.DisplayNames([locale], { type: "language" }).of(code);
+  if (inSentence) return name;
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }

@@ -509,13 +509,23 @@ message. Components read it with `useI18n()`:
 - Counts use plural forms, picked with `Intl.PluralRules`:
   `{ one: "{count} day", other: "{count} days" }`.
 - `rich(key, { email: <strong>…</strong> })` when a placeholder is an element.
-- `languageName("fr")`: "French" or "Francés", from `Intl.DisplayNames`.
+- `languageName("fr")`: "French" or "Francés", from `Intl.DisplayNames`;
+  `languageName("fr", { inSentence: true })` keeps the language's own case for
+  the middle of a sentence ("palabras de francés").
+- Dates go through `Intl.DateTimeFormat(locale)`, so they read "3 dic 2026"
+  in Spanish.
 
 To add text, add its key to both files: a test fails when a key, a
 placeholder or a plural form is missing in one of them. Without a provider
-(most component tests) the interface is in English. So far the menu, the
-sign-in pages and the server's messages are translated; the other pages and
-the emails come next.
+(most component tests) the interface is in English. Every page is translated
+except Learn, which gets its level tabs first (phase 3, week 2). Still in
+English: content titles (levels, units, lessons, flashcard topics), which come
+from `curriculum.js` and the database, and the emails.
+
+Badge names and descriptions are in the dictionaries by the server's badge id
+(`badge.on-fire.name`); a test fails when the English text differs from
+`server/src/services/badgeService.js`, and a badge the dictionaries don't know
+keeps the server's text. Avatars are `avatar.<id>`.
 
 **Server messages.** Every message the API sends is in
 `server/src/config/messages.js`, by code, and every answer that carries one

@@ -5,7 +5,7 @@ export const forLocale = (locale) => ({
   locale,
   t: (key, vars) => translate(locale, key, vars),
   rich: (key, vars) => translateRich(locale, key, vars),
-  languageName: (code) => languageName(code, locale),
+  languageName: (code, options) => languageName(code, locale, options),
   // The text of an API answer, and of a failed request's answer.
   serverText: (data, fallback) => serverText(locale, data, fallback),
   errorText: (error, fallback) => serverText(locale, error?.response?.data, fallback),

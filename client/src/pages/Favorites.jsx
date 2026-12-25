@@ -4,15 +4,16 @@ import { Link } from "react-router-dom";
 import api from "../services/api";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
-import { getLanguage } from "../lib/languages";
 import { capitalize } from "../lib/words";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import { SpeakButton } from "../components/SpeakButton";
+import { useI18n } from "../i18n/i18n-context";
 import "./Favorites.css";
 
 function Favorites() {
   const { targetLanguage } = useLanguage();
+  const { t, languageName } = useI18n();
   const { data: favorites, loading, error, setData } = useApi("/favorites");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -32,7 +33,7 @@ function Favorites() {
       await api.delete(`/favorites/${favorite.id}`);
     } catch {
       setData((list) => [favorite, ...list]);
-      setDeleteError(`Couldn't remove “${capitalize(favorite.word)}”. Try again.`);
+      setDeleteError(t("favorites.removeError", { word: capitalize(favorite.word) }));
     }
   };
 
@@ -46,18 +47,21 @@ function Favorites() {
         f.translation.toLowerCase().includes(query)),
   );
   const practiceCount = (favorites || []).filter((f) => f.language === targetLanguage).length;
-  const target = getLanguage(targetLanguage);
 
   return (
     <div className="page favorites">
       <header className="page-header">
         <div>
-          <h1>Favorites</h1>
-          <p>Words and phrases you've saved.</p>
+          <h1>{t("favorites.title")}</h1>
+          <p>{t("favorites.intro")}</p>
         </div>
         {practiceCount > 0 && (
           <Link to="/flashcards/favorites" className="btn btn-primary">
-            <Icon name="cards" size={18} /> Practice {practiceCount} {target.label} {practiceCount === 1 ? "word" : "words"}
+            <Icon name="cards" size={18} />{" "}
+            {t("favorites.practice", {
+              count: practiceCount,
+              language: languageName(targetLanguage, { inSentence: true }),
+            })}
           </Link>
         )}
       </header>
@@ -71,9 +75,9 @@ function Favorites() {
           <span className="icon-tile icon-tile-lg empty-icon">
             <Icon name="star" size={26} />
           </span>
-          <p>No favorites yet. Ask Iris about a word and save it here.</p>
+          <p>{t("favorites.none")}</p>
           <Link to="/iris" className="btn btn-primary favorites-cta">
-            Ask Iris
+            {t("favorites.askIris")}
           </Link>
         </div>
       )}
@@ -84,19 +88,19 @@ function Favorites() {
             <input
               className="input favorites-search"
               type="search"
-              placeholder="Search favorites…"
+              placeholder={t("favorites.search")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search favorites"
+              aria-label={t("favorites.searchLabel")}
             />
             {languagesInUse.length > 1 && (
-              <div className="chips" role="group" aria-label="Filter by language">
+              <div className="chips" role="group" aria-label={t("favorites.filter")}>
                 <button
                   className={`chip ${filter === "all" ? "active" : ""}`}
                   onClick={() => setFilter("all")}
                   aria-pressed={filter === "all"}
                 >
-                  All
+                  {t("favorites.all")}
                 </button>
                 {languagesInUse.map((code) => (
                   <button
@@ -105,7 +109,7 @@ function Favorites() {
                     onClick={() => setFilter(code)}
                     aria-pressed={filter === code}
                   >
-                    <LanguageMark code={code} size="sm" /> {getLanguage(code).label}
+                    <LanguageMark code={code} size="sm" /> {languageName(code)}
                   </button>
                 ))}
               </div>
@@ -113,11 +117,10 @@ function Favorites() {
           </div>
 
           {visible.length === 0 ? (
-            <p className="empty-state">No favorites match your search.</p>
+            <p className="empty-state">{t("favorites.noMatch")}</p>
           ) : (
             <div className="favorites-grid">
               {visible.map((fav) => {
-                const lang = getLanguage(fav.language);
                 return (
                   <article
                     key={fav.id}
@@ -125,7 +128,7 @@ function Favorites() {
                     style={{ viewTransitionName: `favorite-${fav.id}` }}
                   >
                     <span className="favorite-lang">
-                      <LanguageMark code={lang.code} size="sm" /> {lang.label}
+                      <LanguageMark code={fav.language} size="sm" /> {languageName(fav.language)}
                     </span>
                     <h3 lang={fav.language}>{capitalize(fav.word)}</h3>
                     <p>{capitalize(fav.translation)}</p>
@@ -139,9 +142,9 @@ function Favorites() {
                       <button
                         className="btn btn-sm btn-danger"
                         onClick={() => deleteFavorite(fav)}
-                        aria-label={`Remove ${capitalize(fav.word)} from favorites`}
+                        aria-label={t("favorites.removeLabel", { word: capitalize(fav.word) })}
                       >
-                        <Icon name="trash" size={16} /> Remove
+                        <Icon name="trash" size={16} /> {t("favorites.remove")}
                       </button>
                     </div>
                   </article>
