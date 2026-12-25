@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
-import { getLanguage } from "../lib/languages";
-import { celebrationFor } from "../lib/path";
+import { celebrationFor, defaultLevelId } from "../lib/path";
+import { useI18n } from "../i18n/i18n-context";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
 import "./Learn.css";
 
 function Stars({ count }) {
+  const { t } = useI18n();
   return (
-    <span className="node-stars" role="img" aria-label={`${count} of 3 stars`}>
+    <span className="node-stars" role="img" aria-label={t("lesson.stars", { stars: count })}>
       {[1, 2, 3].map((n) => (
         <Icon
           key={n}
@@ -34,17 +35,18 @@ const nodeIcon = (node) => {
   return node.status === "completed" ? { name: "check", filled: false } : { name: "star", filled: true };
 };
 
+const NODE_LABELS = {
+  locked: "learn.nodeLocked",
+  completed: "learn.nodeCompleted",
+  current: "learn.nodeStart",
+};
+
 // `celebrate`: "completed" for the node just finished, "unlocked" for the one
 // it opened (shown with its lock coming off), null otherwise.
 function PathNode({ node, celebrate }) {
+  const { t } = useI18n();
   const icon = nodeIcon(node);
-  const label = `${node.title} — ${
-    node.status === "locked"
-      ? "locked"
-      : node.status === "completed"
-        ? "completed, practice again"
-        : "start"
-  }`;
+  const label = t(NODE_LABELS[node.status], { title: node.title });
 
   const content = (
     <>
@@ -58,7 +60,7 @@ function PathNode({ node, celebrate }) {
       <span className="node-title">{node.title}</span>
       {/* After the title, so the visible text reads "Hello! Start" like the
           label "Hello! — start". CSS places the bubble above the shape. */}
-      {node.status === "current" && <span className="node-bubble">Start</span>}
+      {node.status === "current" && <span className="node-bubble">{t("learn.start")}</span>}
       {node.status === "completed" && <Stars count={node.stars} />}
     </>
   );
@@ -69,7 +71,7 @@ function PathNode({ node, celebrate }) {
     <div
       className={className}
       aria-label={label}
-      title="Finish the previous lessons first"
+      title={t("learn.finishFirst")}
       data-node-id={node.id}
     >
       {content}
@@ -86,9 +88,155 @@ function PathNode({ node, celebrate }) {
   );
 }
 
+const percent = (level) => (level.total ? Math.round((level.completed / level.total) * 100) : 0);
+
+// A1 | A2 | B1 | B2, each with its progress. The WAI-ARIA tabs pattern: one
+// tab in the Tab order (the selected one), arrow keys and Home/End move
+// between them, and moving selects (the panels are already loaded).
+function LevelTabs({ levels, selectedId, onSelect }) {
+  const { t } = useI18n();
+  const tabs = useRef(new Map());
+
+  const onKeyDown = (event) => {
+    const index = levels.findIndex((level) => level.id === selectedId);
+    const last = levels.length - 1;
+    const next = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    onSelect(levels[next].id);
+    tabs.current.get(levels[next].id)?.focus();
+  };
+
+  return (
+    <div className="level-tabs" role="tablist" aria-label={t("learn.levels")}>
+      {levels.map((level) => {
+        const selected = level.id === selectedId;
+        const soon = level.status === "coming_soon";
+        return (
+          <button
+            key={level.id}
+            ref={(el) => tabs.current.set(level.id, el)}
+            type="button"
+            role="tab"
+            id={`level-tab-${level.id}`}
+            aria-selected={selected}
+            aria-controls={`level-panel-${level.id}`}
+            tabIndex={selected ? 0 : -1}
+            className={`level-tab ${level.status} ${selected ? "selected" : ""}`}
+            onClick={() => onSelect(level.id)}
+            onKeyDown={onKeyDown}
+          >
+            <span className="level-tab-name">
+              {level.status === "locked" && (
+                <Icon name="lock" size={13} label={t("learn.locked")} />
+              )}{" "}
+              {level.id}
+            </span>{" "}
+            {soon ? (
+              <span className="level-tab-meta">
+                <span className="soon-long">{t("learn.comingSoon")}</span>
+                <span className="soon-short" aria-hidden="true">
+                  {t("learn.soon")}
+                </span>
+              </span>
+            ) : (
+              <>
+                <span className="level-tab-meta" aria-hidden="true">
+                  {level.completed}/{level.total}
+                </span>
+                <span className="sr-only">
+                  {t("learn.tabProgress", { completed: level.completed, total: level.total })}
+                </span>
+                <span className="level-tab-bar" aria-hidden="true">
+                  <span style={{ width: `${percent(level)}%` }} />
+                </span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ComingSoon({ level }) {
+  const { t } = useI18n();
+  return (
+    <div className="card level-soon">
+      <span className="icon-tile icon-tile-lg">
+        <Icon name="sparkles" size={26} />
+      </span>
+      <h2>{t("learn.comingSoonTitle", { level: level.id })}</h2>
+      <p>{t("learn.comingSoonText")}</p>
+    </div>
+  );
+}
+
+function LevelPanel({ level, openedLevelId, celebrateFor }) {
+  const { t } = useI18n();
+  const opened = level.id === openedLevelId;
+  return (
+    <section
+      className="level"
+      role="tabpanel"
+      id={`level-panel-${level.id}`}
+      aria-labelledby={`level-tab-${level.id}`}
+    >
+      {level.status === "coming_soon" ? (
+        <ComingSoon level={level} />
+      ) : (
+        <>
+          <div className={`level-header card ${opened ? "just-opened" : ""}`}>
+            <div className="level-tag">
+              {level.id}
+              {opened && <Icon name="sparkles" size={22} className="level-sparkles" />}
+            </div>
+            <div className="level-info">
+              <h2>{level.title}</h2>
+              <p>{level.description}</p>
+              <div className="level-meter">
+                <div className="progress">
+                  <div className="progress-fill" style={{ width: `${percent(level)}%` }} />
+                </div>
+                <span>
+                  {level.completed}/{level.total}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {level.units.map((unit, u) => (
+            <div key={unit.id} className="unit">
+              <div className="unit-header">
+                <span className="icon-tile">
+                  <Icon name={unit.icon} size={22} />
+                </span>
+                <div>
+                  <span className="unit-number">{t("learn.unit", { number: u + 1 })}</span>
+                  <h3>{unit.title}</h3>
+                </div>
+              </div>
+              <div className="unit-path">
+                {unit.nodes.map((node) => (
+                  <PathNode key={node.id} node={node} celebrate={celebrateFor(node.id)} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Learn() {
   const { targetLanguage } = useLanguage();
-  const language = getLanguage(targetLanguage);
+  const { t, rich, languageName } = useI18n();
   const { data, loading, error, reload } = useApi(`/learn/path?language=${targetLanguage}`);
   const location = useLocation();
   const navigate = useNavigate();
@@ -98,8 +246,17 @@ function Learn() {
   // cleared from history, so a reload or "back" doesn't replay the animation.
   const [justCompleted] = useState(() => location.state?.justCompleted ?? null);
   const celebration = celebrationFor(data?.levels, justCompleted);
-  // B1 and B2 have no lessons yet; the level tabs will show them as "Coming soon".
-  const levels = data?.levels.filter((level) => level.status !== "coming_soon");
+  const levels = data?.levels;
+
+  // The tab the learner picked, for this language; until then (or in another
+  // language) the default one.
+  const [picked, setPicked] = useState(null);
+  const pickedId =
+    picked?.language === targetLanguage && levels?.some((level) => level.id === picked.id)
+      ? picked.id
+      : null;
+  const selectedId = pickedId ?? defaultLevelId(levels, celebration);
+  const selected = levels?.find((level) => level.id === selectedId);
 
   useEffect(() => {
     if (justCompleted) navigate(location.pathname, { replace: true, state: null });
@@ -123,71 +280,40 @@ function Learn() {
       <header className="page-header">
         <div>
           <h1>
-            Learn {language.label}{" "}
-            <LanguageMark code={language.code} size="lg" className="lang-mark-inline" />
+            {rich("learn.title", {
+              language: languageName(targetLanguage, { inSentence: true }),
+              mark: <LanguageMark code={targetLanguage} size="lg" className="lang-mark-inline" />,
+            })}
           </h1>
-          <p>A guided path from your first words to everyday conversations.</p>
+          <p>{t("learn.intro")}</p>
         </div>
       </header>
 
-      {loading && <Loader label="Loading your path…" />}
+      {loading && <Loader label={t("learn.loading")} />}
       {error && (
         <div className="alert alert-error">
           {error}{" "}
           <button className="btn btn-sm btn-secondary" onClick={reload}>
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
-      {levels?.map((level) => {
-        const pct = Math.round((level.completed / level.total) * 100);
-        return (
-          <section key={level.id} className="level" aria-labelledby={`level-${level.id}`}>
-            <div
-              className={`level-header card ${level.id === celebration.openedLevelId ? "just-opened" : ""}`}
-            >
-              <div className="level-tag">
-                {level.id}
-                {level.id === celebration.openedLevelId && (
-                  <Icon name="sparkles" size={22} className="level-sparkles" />
-                )}
-              </div>
-              <div className="level-info">
-                <h2 id={`level-${level.id}`}>{level.title}</h2>
-                <p>{level.description}</p>
-                <div className="level-meter">
-                  <div className="progress">
-                    <div className="progress-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                  <span>
-                    {level.completed}/{level.total}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {level.units.map((unit, u) => (
-              <div key={unit.id} className="unit">
-                <div className="unit-header">
-                  <span className="icon-tile">
-                    <Icon name={unit.icon} size={22} />
-                  </span>
-                  <div>
-                    <span className="unit-number">Unit {u + 1}</span>
-                    <h3>{unit.title}</h3>
-                  </div>
-                </div>
-                <div className="unit-path">
-                  {unit.nodes.map((node) => (
-                    <PathNode key={node.id} node={node} celebrate={celebrateFor(node.id)} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </section>
-        );
-      })}
+      {selected && (
+        <>
+          <LevelTabs
+            levels={levels}
+            selectedId={selectedId}
+            onSelect={(id) => setPicked({ language: targetLanguage, id })}
+          />
+          <LevelPanel
+            key={selected.id}
+            level={selected}
+            openedLevelId={celebration.openedLevelId}
+            celebrateFor={celebrateFor}
+          />
+        </>
+      )}
     </div>
   );
 }

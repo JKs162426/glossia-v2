@@ -52,6 +52,22 @@ test("a new learner registers, finishes the first lesson and sees XP and streak 
     await expect(page.getByLabel("First Words Checkpoint — locked")).toBeVisible();
   });
 
+  await test.step("the level tabs move with the keyboard", async () => {
+    const a1 = page.getByRole("tab", { name: /^A1 1 of \d+ lessons done$/ });
+    await expect(a1).toHaveAttribute("aria-selected", "true");
+    await a1.focus();
+    await page.keyboard.press("ArrowRight");
+    const a2 = page.getByRole("tab", { name: /^Locked A2/ });
+    await expect(a2).toBeFocused();
+    await expect(a2).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel", { name: /A2/ })).toBeVisible();
+    await page.keyboard.press("End");
+    await expect(page.getByRole("tab", { name: "B2 Coming soon" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "B2 is coming soon" })).toBeVisible();
+    await page.keyboard.press("Home");
+    await expect(a1).toBeFocused();
+  });
+
   await test.step("the dashboard shows the XP, the streak and the next lesson", async () => {
     await page.getByRole("link", { name: "Dashboard" }).click();
     await expect(stat(page, "Total XP")).toHaveText("15");

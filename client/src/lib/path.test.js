@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { celebrationFor } from "./path";
+import { celebrationFor, defaultLevelId } from "./path";
 
 // The shape GET /api/learn/path returns, trimmed to what matters here.
 const node = (id, status) => ({ id, status });
@@ -60,5 +60,44 @@ describe("celebrationFor", () => {
   it("celebrates nothing if the server doesn't show the node as completed", () => {
     expect(celebrationFor(levels, "a2-u1-l2")).toEqual(none);
     expect(celebrationFor(levels, "a9-u1-l1")).toEqual(none);
+  });
+});
+
+describe("defaultLevelId", () => {
+  const level = (id, status, nodeStatuses) => ({
+    id,
+    status,
+    units: [{ nodes: nodeStatuses.map((nodeStatus, i) => node(`${id}-${i}`, nodeStatus)) }],
+  });
+  const soon = (id) => ({ id, status: "coming_soon", units: [] });
+
+  it("opens the level with the next lesson", () => {
+    const path = [level("A1", "open", ["completed", "current"]), level("A2", "locked", ["locked"])];
+    expect(defaultLevelId(path, none)).toBe("A1");
+    const later = [
+      level("A1", "open", ["completed"]),
+      level("A2", "open", ["current"]),
+      soon("B1"),
+    ];
+    expect(defaultLevelId(later, none)).toBe("A2");
+  });
+
+  it("opens the level a lesson just opened", () => {
+    const path = [level("A1", "open", ["completed", "current"]), level("A2", "open", ["current"])];
+    expect(defaultLevelId(path, { ...none, openedLevelId: "A2" })).toBe("A2");
+  });
+
+  it("opens the last open level when everything is done, never a coming-soon one", () => {
+    const done = [
+      level("A1", "open", ["completed"]),
+      level("A2", "open", ["completed"]),
+      soon("B1"),
+    ];
+    expect(defaultLevelId(done, none)).toBe("A2");
+  });
+
+  it("has nothing to open without levels", () => {
+    expect(defaultLevelId(undefined, none)).toBeNull();
+    expect(defaultLevelId([], none)).toBeNull();
   });
 });
