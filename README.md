@@ -13,7 +13,9 @@ the first load can take up to a minute while the server wakes up.
 
 ## Features
 
-- **Learning path** — A1 and A2 units with lessons that unlock in order.
+- **Learning path** — A1 and A2 units with lessons that unlock in order,
+  under level tabs (A1 | A2 | B1 | B2) that show each level's progress, a lock
+  on a level still locked and "Coming soon" on B1 and B2.
   Typed answers only need the right letters: case, accents, ¿ ? ¡ ! and a
   missing article don't count against the learner, and the lesson then shows
   how the word is written. Every word is shown with a capital first letter
@@ -479,6 +481,13 @@ can see what's ahead; the words come from `curriculum.js`, and the lessons
 still answer 403 until they unlock. To start a level, add its units to its
 entry in `LEVELS`.
 
+On the Learn page each level is a tab (`client/src/pages/Learn.jsx`), built
+on the WAI-ARIA tabs pattern: arrow keys move between tabs and wrap around,
+Home and End jump to the first and last, and only the selected tab is in the
+Tab order. The page opens on the level a checkpoint just unlocked, else on the
+level with the next lesson, else on the last open one (`defaultLevelId` in
+`client/src/lib/path.js`); a `coming_soon` level shows a "Coming soon" panel.
+
 ### Adding a language
 
 1. Add it to `LANGUAGE_CODES` in `server/src/config/languages.js` and to
@@ -517,9 +526,8 @@ message. Components read it with `useI18n()`:
 
 To add text, add its key to both files: a test fails when a key, a
 placeholder or a plural form is missing in one of them. Without a provider
-(most component tests) the interface is in English. Every page is translated
-except Learn, which gets its level tabs first (phase 3, week 2). Still in
-English: content titles (levels, units, lessons, flashcard topics), which come
+(most component tests) the interface is in English. Every page is translated.
+Still in English: content titles (levels, units, lessons, flashcard topics), which come
 from `curriculum.js` and the database, and the emails.
 
 Badge names and descriptions are in the dictionaries by the server's badge id
