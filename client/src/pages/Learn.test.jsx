@@ -29,7 +29,18 @@ const afterFirstLesson = [
     node("a1-u1-l2", "current"),
     node("a1-u1-test", "locked", "checkpoint"),
   ]),
-  level("A2", "locked", [node("a2-u1-l1", "locked"), node("a2-u1-l2", "locked")]),
+  // A locked level's lessons come with their words.
+  level("A2", "locked", [
+    {
+      ...node("a2-u1-l1", "locked"),
+      wordCount: 2,
+      words: [
+        { term: "el pan", meaning: "bread" },
+        { term: "¿qué hora es?", meaning: "what time is it?" },
+      ],
+    },
+    node("a2-u1-test", "locked", "checkpoint"),
+  ]),
   level("B1", "coming_soon", []),
   level("B2", "coming_soon", []),
 ];
@@ -144,11 +155,11 @@ describe("<Learn> level tabs", () => {
     expect(tab("A1")).toHaveAttribute("aria-selected", "true");
   });
 
-  it("opens a tab on click, and shows locked lessons as locked", () => {
+  it("opens a tab on click", () => {
     renderLearn(undefined);
-    fireEvent.click(tab("A2"));
-    expect(nodeEl("a2-u1-l1")).toHaveClass("locked");
-    expect(nodeEl("a2-u1-l1")).toHaveAccessibleName("a2-u1-l1 — locked");
+    fireEvent.click(tab("B2"));
+    expect(tab("B2")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("B2 is coming soon");
   });
 
   it("opens on the level a checkpoint just unlocked, and celebrates it", () => {
@@ -157,5 +168,39 @@ describe("<Learn> level tabs", () => {
     expect(tab("A2")).toHaveAttribute("aria-selected", "true");
     expect(document.querySelector(".level-header")).toHaveClass("just-opened");
     expect(nodeEl("a2-u1-l1")).toHaveClass("current", "just-unlocked");
+  });
+});
+
+describe("<Learn> a locked level", () => {
+  it("previews each lesson and its words, without links, and says what unlocks it", () => {
+    renderLearn(undefined);
+    fireEvent.click(tab("A2"));
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toHaveTextContent(
+      "Finish A1, checkpoints included, to unlock A2. Here's what's waiting for you.",
+    );
+    expect(within(panel).queryAllByRole("link")).toHaveLength(0);
+
+    expect(within(panel).getByRole("heading", { name: "a2-u1-l1", level: 4 })).toBeInTheDocument();
+    expect(nodeEl("a2-u1-l1")).toHaveTextContent("2 words");
+    const words = within(panel).getByRole("list", { name: "Words in a2-u1-l1" });
+    const items = within(words).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual([
+      "El pan·Bread",
+      "¿Qué hora es?·What time is it?",
+    ]);
+    // Terms are marked with the language being learned, for screen readers.
+    expect(within(words).getByText("El pan")).toHaveAttribute("lang", "es");
+
+    expect(nodeEl("a2-u1-test")).toHaveTextContent("Reviews the whole unit");
+  });
+
+  it("goes back to the level before it, with the focus on its tab", () => {
+    renderLearn(undefined);
+    fireEvent.click(tab("A2"));
+    fireEvent.click(screen.getByRole("button", { name: "Go to A1" }));
+    expect(tab("A1")).toHaveAttribute("aria-selected", "true");
+    expect(tab("A1")).toHaveFocus();
+    expect(nodeEl("a1-u1-l2")).toHaveClass("current");
   });
 });

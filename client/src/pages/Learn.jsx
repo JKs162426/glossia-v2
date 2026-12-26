@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/language-context";
 import { useApi } from "../hooks/useApi";
 import { celebrationFor, defaultLevelId } from "../lib/path";
+import { capitalize } from "../lib/words";
 import { useI18n } from "../i18n/i18n-context";
 import Loader from "../components/Loader";
 import { Icon, LanguageMark } from "../components/Icon";
@@ -177,8 +178,91 @@ function ComingSoon({ level }) {
   );
 }
 
-function LevelPanel({ level, openedLevelId, celebrateFor }) {
+function UnitHeader({ unit, number }) {
   const { t } = useI18n();
+  return (
+    <div className="unit-header">
+      <span className="icon-tile">
+        <Icon name={unit.icon} size={22} />
+      </span>
+      <div>
+        <span className="unit-number">{t("learn.unit", { number })}</span>
+        <h3>{unit.title}</h3>
+      </div>
+    </div>
+  );
+}
+
+// A locked level as a preview of what's ahead: each lesson with its words,
+// none of them a link, under a note saying which level opens it.
+function LockedPreview({ level, previous, language, onGoTo }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {previous && (
+        <div className="card locked-note">
+          <span className="icon-tile">
+            <Icon name="lock" size={22} />
+          </span>
+          <p>{t("learn.lockedText", { previous: previous.id, level: level.id })}</p>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => onGoTo(previous.id)}
+          >
+            {t("learn.goTo", { level: previous.id })}
+          </button>
+        </div>
+      )}
+
+      {level.units.map((unit, u) => (
+        <div key={unit.id} className="unit">
+          <UnitHeader unit={unit} number={u + 1} />
+          <ol className="preview-lessons">
+            {unit.nodes.map((node) => (
+              <li key={node.id} className={`preview-lesson ${node.type}`} data-node-id={node.id}>
+                <div className="preview-lesson-head">
+                  <Icon name="lock" size={16} />
+                  <h4>{node.title}</h4>
+                  <span className="preview-count">
+                    {node.type === "checkpoint"
+                      ? t("learn.checkpointPreview")
+                      : t("learn.wordCount", { count: node.wordCount })}
+                  </span>
+                </div>
+                {node.words?.length > 0 && (
+                  <ul
+                    className="preview-words"
+                    aria-label={t("learn.wordsIn", { title: node.title })}
+                  >
+                    {node.words.map((word, i) => (
+                      <li key={i}>
+                        <span className="preview-term" lang={language}>
+                          {capitalize(word.term)}
+                        </span>
+                        {word.hint && (
+                          <span className="preview-hint" lang={`${language}-Latn`}>
+                            {word.hint}
+                          </span>
+                        )}
+                        <span className="preview-dot" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="preview-meaning">{capitalize(word.meaning)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function LevelPanel({ level, previous, language, openedLevelId, celebrateFor, onGoTo }) {
   const opened = level.id === openedLevelId;
   return (
     <section
@@ -210,24 +294,20 @@ function LevelPanel({ level, openedLevelId, celebrateFor }) {
             </div>
           </div>
 
-          {level.units.map((unit, u) => (
-            <div key={unit.id} className="unit">
-              <div className="unit-header">
-                <span className="icon-tile">
-                  <Icon name={unit.icon} size={22} />
-                </span>
-                <div>
-                  <span className="unit-number">{t("learn.unit", { number: u + 1 })}</span>
-                  <h3>{unit.title}</h3>
+          {level.status === "locked" ? (
+            <LockedPreview level={level} previous={previous} language={language} onGoTo={onGoTo} />
+          ) : (
+            level.units.map((unit, u) => (
+              <div key={unit.id} className="unit">
+                <UnitHeader unit={unit} number={u + 1} />
+                <div className="unit-path">
+                  {unit.nodes.map((node) => (
+                    <PathNode key={node.id} node={node} celebrate={celebrateFor(node.id)} />
+                  ))}
                 </div>
               </div>
-              <div className="unit-path">
-                {unit.nodes.map((node) => (
-                  <PathNode key={node.id} node={node} celebrate={celebrateFor(node.id)} />
-                ))}
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </>
       )}
     </section>
@@ -256,7 +336,15 @@ function Learn() {
       ? picked.id
       : null;
   const selectedId = pickedId ?? defaultLevelId(levels, celebration);
-  const selected = levels?.find((level) => level.id === selectedId);
+  const selectedIndex = levels?.findIndex((level) => level.id === selectedId) ?? -1;
+  const selected = levels?.[selectedIndex];
+  const pick = (id) => setPicked({ language: targetLanguage, id });
+  // From a locked level's note: open the level before it, and put the focus
+  // on its tab, since the button that had it goes away with the panel.
+  const goTo = (id) => {
+    pick(id);
+    document.getElementById(`level-tab-${id}`)?.focus();
+  };
 
   useEffect(() => {
     if (justCompleted) navigate(location.pathname, { replace: true, state: null });
@@ -301,14 +389,13 @@ function Learn() {
 
       {selected && (
         <>
-          <LevelTabs
-            levels={levels}
-            selectedId={selectedId}
-            onSelect={(id) => setPicked({ language: targetLanguage, id })}
-          />
+          <LevelTabs levels={levels} selectedId={selectedId} onSelect={pick} />
           <LevelPanel
             key={selected.id}
             level={selected}
+            previous={levels[selectedIndex - 1]}
+            language={targetLanguage}
+            onGoTo={goTo}
             openedLevelId={celebration.openedLevelId}
             celebrateFor={celebrateFor}
           />

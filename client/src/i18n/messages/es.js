@@ -347,4 +347,12 @@ export default {
   "learn.nodeLocked": "{title}: bloqueada",
   "learn.start": "Empezar",
   "learn.finishFirst": "Termina primero las lecciones anteriores",
+
+  // Learn: a locked level's preview
+  "learn.lockedText":
+    "Termina {previous}, con sus exámenes de unidad, para desbloquear {level}. Esto es lo que te espera.",
+  "learn.goTo": "Ir a {level}",
+  "learn.wordCount": { one: "{count} palabra", other: "{count} palabras" },
+  "learn.checkpointPreview": "Repasa toda la unidad",
+  "learn.wordsIn": "Palabras de {title}",
 };

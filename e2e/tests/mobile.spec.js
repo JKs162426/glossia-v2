@@ -98,6 +98,20 @@ test("the learning path fits a 390 px phone screen and opens a lesson with a tap
   expect(await elementsOffScreen(page), "elements past the screen edges").toEqual([]);
 });
 
+test("a locked level's preview fits a 390 px phone screen", async ({ page, user }) => {
+  await page.goto("/learn");
+  await page.getByRole("tab", { name: /^Locked A2/ }).tap();
+  const goBack = page.getByRole("button", { name: "Go to A1" });
+  await expect(goBack).toBeVisible();
+  await expect(page.getByRole("list", { name: /^Words in / }).first()).toBeVisible();
+  // Locked lessons are shown, not opened: no link to any lesson.
+  await expect(page.getByRole("tabpanel").getByRole("link")).toHaveCount(0);
+
+  await expectPhoneLayout(page);
+  const box = await goBack.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(MIN_TAP_SIZE);
+});
+
 test("the badges page fits a 390 px phone screen", async ({ page, user }) => {
   await page.goto("/badges");
   await expect(page.getByRole("heading", { name: "Badges", level: 1 })).toBeVisible();

@@ -114,6 +114,13 @@ test.describe("logged in", () => {
     await expectNoViolations(page);
   });
 
+  test("learning path, on a locked level", async ({ page, user }) => {
+    await page.goto("/learn");
+    await page.getByRole("tab", { name: /^Locked A2/ }).click();
+    await expect(page.getByRole("button", { name: "Go to A1" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
   test("learning path, on a level that's coming soon", async ({ page, user }) => {
     await page.goto("/learn");
     await page.getByRole("tab", { name: "B1 Coming soon" }).click();
@@ -229,6 +236,13 @@ test.describe("logged in, interface in Spanish", () => {
     await page.goto("/learn");
     await expect(page.getByRole("tab", { name: "B1 Próximamente" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Hello!: empezar" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("learning path, on a locked level", async ({ page }) => {
+    await page.goto("/learn");
+    await page.getByRole("tab", { name: /^Bloqueado A2/ }).click();
+    await expect(page.getByRole("button", { name: "Ir a A1" })).toBeVisible();
     await expectNoViolations(page);
   });
 
