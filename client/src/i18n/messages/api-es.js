@@ -89,6 +89,7 @@ export default {
   favorite_removed: "Se quitó de favoritos.",
   lesson_not_found: "No se encontró la lección.",
   lesson_coming_soon: "Las lecciones de este idioma llegarán pronto.",
+  language_coming_soon: "Este idioma llegará pronto.",
   lesson_locked: "Termina las lecciones anteriores para desbloquear esta.",
   attempt_gone: "Esta lección caducó. Empiézala de nuevo para guardar tu progreso.",
   result_mismatch: "Este resultado no corresponde a la lección.",

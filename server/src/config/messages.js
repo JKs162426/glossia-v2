@@ -90,6 +90,7 @@ export const MESSAGES = {
   favorite_removed: "Favorite removed",
   lesson_not_found: "Lesson not found",
   lesson_coming_soon: "Lessons in this language are coming soon",
+  language_coming_soon: "This language is coming soon",
   lesson_locked: "Finish the previous lessons to unlock this one",
   attempt_gone: "This lesson has expired. Start it again to save your progress.",
   result_mismatch: "This result doesn't match the lesson",
