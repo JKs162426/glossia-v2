@@ -15,7 +15,8 @@ the first load can take up to a minute while the server wakes up.
 
 - **Learning path** — A1 and A2 units with lessons that unlock in order,
   under level tabs (A1 | A2 | B1 | B2) that show each level's progress, a lock
-  on a level still locked and "Coming soon" on B1 and B2.
+  on a level still locked and "Coming soon" on B1 and B2. A locked level
+  previews its lessons and their words.
   Typed answers only need the right letters: case, accents, ¿ ? ¡ ! and a
   missing article don't count against the learner, and the lesson then shows
   how the word is written. Every word is shown with a capital first letter
@@ -487,6 +488,11 @@ Home and End jump to the first and last, and only the selected tab is in the
 Tab order. The page opens on the level a checkpoint just unlocked, else on the
 level with the next lesson, else on the last open one (`defaultLevelId` in
 `client/src/lib/path.js`); a `coming_soon` level shows a "Coming soon" panel.
+A `locked` level shows a preview instead of the path: a note saying which
+level unlocks it (with a button that goes there), then each lesson with its
+words and each checkpoint, under a lock and none of them a link. Terms carry
+the `lang` of the language being learned, for screen readers. The preview
+adds no motion of its own.
 
 ### Adding a language
 
