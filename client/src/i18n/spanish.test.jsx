@@ -100,7 +100,27 @@ responses["/learn/path?language=fr"] = {
         { id: "a1-u1", title: "First Words", icon: "chat", nodes: [pathNode("Hello!", "current")] },
       ],
     },
-    { id: "A2", title: "Elementary", status: "locked", completed: 0, total: 0, units: [] },
+    {
+      id: "A2",
+      title: "Elementary",
+      status: "locked",
+      completed: 0,
+      total: 1,
+      units: [
+        {
+          id: "a2-u1",
+          title: "Food",
+          icon: "food",
+          nodes: [
+            {
+              ...pathNode("Bread", "locked"),
+              wordCount: 1,
+              words: [{ term: "le pain", meaning: "el pan" }],
+            },
+          ],
+        },
+      ],
+    },
     { id: "B1", title: "Intermediate", status: "coming_soon", completed: 0, total: 0, units: [] },
   ],
 };
@@ -231,6 +251,18 @@ describe("in Spanish", () => {
     expect(screen.getByRole("tab", { name: "B1 Próximamente" })).toBeInTheDocument();
     expect(screen.getByText("Unidad 1")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hello!: empezar" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Bloqueado A2/ }));
+    expect(
+      screen.getByText(
+        "Termina A1, con sus exámenes de unidad, para desbloquear A2. Esto es lo que te espera.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 palabra")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Palabras de Bread" })).toHaveTextContent(
+      "Le pain·El pan",
+    );
+    expect(screen.getByRole("button", { name: "Ir a A1" })).toBeInTheDocument();
   });
 
   it("celebrates the streak", () => {

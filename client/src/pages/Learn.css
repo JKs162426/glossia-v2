@@ -180,6 +180,97 @@
   font-size: 17px;
 }
 
+/* ---- A locked level: a preview of its lessons and words ---- */
+
+.locked-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.locked-note p {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.preview-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-lesson {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border);
+}
+
+.preview-lesson.checkpoint {
+  border-style: dashed;
+}
+
+.preview-lesson-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.preview-lesson-head h4 {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.preview-count {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.preview-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-words li {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.preview-term {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.preview-hint,
+.preview-dot {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.preview-meaning {
+  color: var(--text-secondary);
+}
+
 /* The steps of a unit, in a straight line. A connector joins each step to
    the one before it, and fills with the gradient once that one is done. */
 .unit-path {
@@ -588,5 +679,19 @@ a.path-node.just-unlocked:focus-visible .node-bubble {
 
   .soon-short {
     display: inline;
+  }
+
+  .locked-note {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .locked-note p {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .locked-note .btn {
+    width: 100%;
+    min-height: 44px;
   }
 }

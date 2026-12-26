@@ -346,4 +346,12 @@ export default {
   "learn.nodeLocked": "{title} — locked",
   "learn.start": "Start",
   "learn.finishFirst": "Finish the previous lessons first",
+
+  // Learn: a locked level's preview
+  "learn.lockedText":
+    "Finish {previous}, checkpoints included, to unlock {level}. Here's what's waiting for you.",
+  "learn.goTo": "Go to {level}",
+  "learn.wordCount": { one: "{count} word", other: "{count} words" },
+  "learn.checkpointPreview": "Reviews the whole unit",
+  "learn.wordsIn": "Words in {title}",
 };
