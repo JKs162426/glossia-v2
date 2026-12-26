@@ -338,6 +338,8 @@ export default {
   "learn.locked": "Locked",
   "learn.comingSoon": "Coming soon",
   "learn.soon": "Soon",
+  "learn.languageSoon":
+    "{language} lessons are coming soon. Your progress is saved: pick another language to keep learning.",
   "learn.comingSoonTitle": "{level} is coming soon",
   "learn.comingSoonText": "New lessons are on their way. Keep practicing in the meantime.",
   "learn.unit": "Unit {number}",

@@ -114,6 +114,23 @@ test.describe("logged in", () => {
     await expectNoViolations(page);
   });
 
+  test("the language selector, with a language coming soon", async ({ page, user }) => {
+    await page.route("**/api/learn/languages", (route) =>
+      route.fulfill({
+        json: {
+          languages: ["en", "es", "fr", "de", "it", "pt", "ru", "zh", "ja"].map((code) => ({
+            code,
+            available: code !== "ja",
+          })),
+        },
+      }),
+    );
+    await page.goto("/learn");
+    await page.getByRole("button", { name: /change the language you're learning/ }).click();
+    await expect(page.getByRole("option", { name: "Japanese Coming soon" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
   test("learning path, on a locked level", async ({ page, user }) => {
     await page.goto("/learn");
     await page.getByRole("tab", { name: /^Locked A2/ }).click();

@@ -387,6 +387,19 @@ function Learn() {
         </div>
       )}
 
+      {data?.available === false && (
+        <div className="card locked-note">
+          <span className="icon-tile">
+            <Icon name="sparkles" size={22} />
+          </span>
+          <p>
+            {t("learn.languageSoon", {
+              language: languageName(targetLanguage, { inSentence: true }),
+            })}
+          </p>
+        </div>
+      )}
+
       {selected && (
         <>
           <LevelTabs levels={levels} selectedId={selectedId} onSelect={pick} />

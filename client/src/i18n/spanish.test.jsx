@@ -25,6 +25,8 @@ const language = vi.hoisted(() => ({
   targetLanguage: "fr",
   shownBase: "es",
   changeLanguage: vi.fn(),
+  isAvailable: (code) => code !== "ja",
+  loadAvailability: vi.fn(),
   changeBaseLanguage: vi.fn(),
 }));
 vi.mock("../context/auth-context", () => ({ useAuth: () => auth }));
@@ -171,6 +173,13 @@ describe("in Spanish", () => {
     expect(screen.getAllByText("Francés").length).toBeGreaterThan(0);
     expect(screen.getByText("Aprendiendo")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Cerrar sesión/ }).length).toBe(2);
+
+    // A language missing content, in the selector.
+    fireEvent.click(screen.getAllByRole("button", { name: /^Fr Francés/ })[0]);
+    expect(screen.getByRole("option", { name: "Japonés Próximamente" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("shows the server's errors in Spanish", async () => {

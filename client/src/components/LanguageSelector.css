@@ -78,6 +78,30 @@
   margin-left: auto;
 }
 
+.lang-option.soon {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.lang-option.soon:hover {
+  background-color: transparent;
+}
+
+.lang-soon {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* The language a learner is still in, though it's now "Coming soon". */
+.lang-soon + .lang-check {
+  margin-left: 0;
+}
+
 @media (max-width: 768px) {
   .lang-trigger {
     width: auto;
