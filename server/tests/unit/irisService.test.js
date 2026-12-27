@@ -48,6 +48,46 @@ describe("Iris's instructions", () => {
   });
 });
 
+describe("Iris's level", () => {
+  const prompt = (level) => buildSystemPrompt("fr", "en", level);
+
+  it("follows the CEFR level of the lesson", () => {
+    expect(prompt("A1")).toContain("The learner is a beginner (CEFR A1) learning French.");
+    expect(prompt("A1")).toContain("short sentences in the present tense");
+    expect(prompt("A2")).toContain(
+      "The learner is at an elementary level (CEFR A2) learning French.",
+    );
+    expect(prompt("A2")).toContain("the past and the future are fine");
+    expect(prompt("B1")).toContain("at an intermediate level (CEFR B1)");
+    expect(prompt("B2")).toContain("at an upper-intermediate level (CEFR B2)");
+  });
+
+  it("assumes a beginner before the first lesson, or for a level it doesn't know", () => {
+    const beginner = buildSystemPrompt("fr");
+    expect(beginner).toContain("The learner is a beginner (CEFR A1-A2) learning French.");
+    expect(beginner).toContain("Use simple words, the vocabulary of a beginner.");
+    for (const level of [undefined, null, "C1", "a1", "toString", "__proto__"]) {
+      expect(prompt(level), String(level)).toBe(beginner);
+    }
+  });
+
+  it("keeps the 80-word limit and the JSON rules the same at every level", () => {
+    const rules = (text) => text.split("\n").filter((line) => !/CEFR|^Use /.test(line));
+    const beginner = rules(buildSystemPrompt("fr"));
+    expect(beginner).toContain("Keep every answer short and clear: at most 80 words.");
+    expect(beginner.some((line) => line.startsWith('Reply with JSON: "reply"'))).toBe(true);
+    for (const level of ["A1", "A2", "B1", "B2"]) {
+      expect(rules(prompt(level)), level).toEqual(beginner);
+      expect(prompt(level).split("\n"), level).toHaveLength(beginner.length + 2);
+    }
+  });
+
+  it("comes with the lesson", () => {
+    expect(lessonContext(getNode("a1-u1-l1"), "fr").level).toBe("A1");
+    expect(lessonContext(getNode("a2-u1-test"), "fr").level).toBe("A2");
+  });
+});
+
 describe("Iris's answers", () => {
   it("are the reply and the word to save", () => {
     expect(parseReply(json({ reply: " Hola means hello. ", word: { term: "hola", meaning: "hello" } }))).toEqual({

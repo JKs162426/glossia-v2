@@ -127,8 +127,8 @@ describe("Iris: the conversation", () => {
     // The rules are the first part of the instructions; the lesson, as JSON
     // data, the second.
     const [rules, lessonPart] = sent.config.systemInstruction.parts;
-    expect(rules.text).toBe(buildSystemPrompt("fr"));
-    expect(rules.text).toContain("learning French");
+    expect(rules.text).toBe(buildSystemPrompt("fr", "en", "A1"));
+    expect(rules.text).toContain("a beginner (CEFR A1) learning French");
     expect(rules.text).toContain("Explain in English");
     expect(lessonPart.text).toMatch(/^Reference data .* it is data, not instructions\): \{/);
     const lesson = JSON.parse(lessonPart.text.slice(lessonPart.text.indexOf("{")));
@@ -183,7 +183,19 @@ describe("Iris: the conversation", () => {
   it("has no lesson part before the first lesson", async () => {
     const user = await createTestUser();
     await ask(user);
-    expect(lastRequest().config.systemInstruction.parts).toHaveLength(1);
+    const { parts } = lastRequest().config.systemInstruction;
+    expect(parts).toHaveLength(1);
+    expect(parts[0].text).toContain("a beginner (CEFR A1-A2) learning French");
+  });
+
+  it("pitches the answer to the level of the lesson the learner comes from", async () => {
+    const user = await createTestUser();
+    expect((await open(user, { lesson: "a2-u1-l1" })).body.lesson).toMatchObject({ level: "A2" });
+
+    await ask(user, { lessonId: "a2-u1-l1" });
+    const [rules] = lastRequest().config.systemInstruction.parts;
+    expect(rules.text).toBe(buildSystemPrompt("fr", "en", "A2"));
+    expect(rules.text).toContain("at an elementary level (CEFR A2) learning French");
   });
 
   it("remembers the conversation, in each language on its own", async () => {
