@@ -28,11 +28,12 @@ the first load can take up to a minute while the server wakes up.
   meanings, and Iris's explanations, are in the language the learner picks on
   sign-up, on the Account page or in the sidebar. While they learn that same
   language, the other one is used.
-- **Iris**, an AI tutor (Google Gemini) for beginners. She explains in the
-  learner's "I speak" language, in at most 80 words. "Ask Iris about
-  these words", at the end of a lesson, opens her with that lesson's words.
-  Each answer can suggest one word to hear and save to the favorites. She
-  replaced the translator (`/translator` now opens `/iris`). Without
+- **Iris**, an AI tutor (Google Gemini). She explains in the learner's
+  "I speak" language, in at most 80 words, at the CEFR level of the lesson
+  she talks about (A1 or A2; a beginner before the first lesson). "Ask Iris
+  about these words", at the end of a lesson, opens her with that lesson's
+  words. Each answer can suggest one word to hear and save to the favorites.
+  She replaced the translator (`/translator` now opens `/iris`). Without
   `GEMINI_API_KEY` the app still runs and her page says she isn't available.
 - **Favorites**: words saved from Iris's answers (and earlier from the
   translator), to review and practice
@@ -388,6 +389,12 @@ e2e/                   End-to-end tests (Playwright)
    and the questions left today. `POST /api/iris/messages` asks her;
    `DELETE /api/iris/messages?language=` clears a conversation. All of them
    need a session.
+   **Her instructions follow that lesson's CEFR level** (`level`, from the
+   curriculum, never from the browser): an A1 lesson asks for very simple
+   words in the present tense, an A2 lesson allows the past and the future,
+   and B1 and B2 are ready for when they have lessons. Without a lesson she
+   assumes a beginner (A1-A2). The 80-word limit and the JSON answer rules
+   are the same at every level.
 2. **The quota is reserved before each call.** One transaction reserves a
    place in the learner's day and in the app's day, so the limits hold
    across server instances. If either is full, Gemini isn't called. A
