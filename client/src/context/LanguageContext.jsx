@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "./auth-context";
 import { LanguageContext } from "./language-context";
@@ -48,9 +48,47 @@ export function LanguageProvider({ children }) {
   );
   const shownBase = saving ?? baseLanguage;
 
+  // Languages missing content ("Coming soon", GET /api/learn/languages) can't
+  // be picked. The selector asks the first time it opens, once per session,
+  // so no other page load pays for it. Until the answer comes every language
+  // counts as available; the server refuses the others anyway.
+  const [unavailable, setUnavailable] = useState(() => new Set());
+  const askedFor = useRef(null);
+  const userId = user?.id;
+  const loadAvailability = useCallback(() => {
+    if (!userId || askedFor.current === userId) return;
+    askedFor.current = userId;
+    api
+      .get("/learn/languages")
+      .then((res) => {
+        const codes = res.data.languages.filter((l) => !l.available).map((l) => l.code);
+        setUnavailable(new Set(codes));
+      })
+      .catch(() => {
+        askedFor.current = null; // the next opening asks again
+      });
+  }, [userId]);
+  const isAvailable = useCallback((code) => !unavailable.has(code), [unavailable]);
+
   const value = useMemo(
-    () => ({ targetLanguage, changeLanguage, baseLanguage, shownBase, changeBaseLanguage }),
-    [targetLanguage, changeLanguage, baseLanguage, shownBase, changeBaseLanguage],
+    () => ({
+      targetLanguage,
+      changeLanguage,
+      isAvailable,
+      loadAvailability,
+      baseLanguage,
+      shownBase,
+      changeBaseLanguage,
+    }),
+    [
+      targetLanguage,
+      changeLanguage,
+      isAvailable,
+      loadAvailability,
+      baseLanguage,
+      shownBase,
+      changeBaseLanguage,
+    ],
   );
 
   return (

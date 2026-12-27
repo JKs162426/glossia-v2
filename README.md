@@ -471,8 +471,13 @@ Spanish and that no level repeats a word in the same language.
 A language is offered only while every word of every level has it.
 `GET /api/learn/languages` lists each one with `available`, and
 `GET /api/learn/path` says whether the one asked for is. A language missing
-words shows "Coming soon": its lessons answer 409, and its learners keep
-their progress (`lesson_progress` isn't touched).
+words shows "Coming soon": its lessons answer 409, picking it to learn
+(`PUT /api/users/language`) answers 409 `language_coming_soon`, and its
+learners keep their progress (`lesson_progress` isn't touched). In the app,
+the language selector (sidebar and phone top bar) lists it as "Coming soon"
+and won't pick it; it asks `GET /api/learn/languages` the first time it
+opens, once per session. A learner already in that language stays there,
+sees a note on Learn with their progress, and can pick another one.
 
 Each level in `GET /api/learn/path` has a `status`: `open`, `locked` (every
 lesson in it is still locked) or `coming_soon` (no lessons yet, like B1 and

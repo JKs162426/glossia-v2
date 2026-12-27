@@ -4,6 +4,7 @@ import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
 import { createTestUser } from "./helpers.js";
 import { answersFor, finishLesson, startLesson } from "./lessonHelpers.js";
+import { apiMessage } from "../../src/config/messages.js";
 
 // A language missing words shows "Coming soon". Every language is complete
 // today, so this file pretends Japanese isn't.
@@ -19,6 +20,11 @@ vi.mock("../../src/services/curriculumService.js", async (importOriginal) => {
 });
 
 const get = (user, path) => request(app).get(path).set("Cookie", user.cookie);
+const pickLanguage = (user, language) =>
+  request(app).put("/api/users/language").set("Cookie", user.cookie).send({ language });
+const targetLanguage = async (user) =>
+  (await pool.query("SELECT target_language FROM users WHERE id = ?", [user.id]))[0][0]
+    .target_language;
 
 const progressRows = async (user) =>
   (
@@ -69,5 +75,19 @@ describe('a language that is "Coming soon"', () => {
     expect(await progressRows(user)).toEqual([
       { language: "ja", lesson_id: "a1-u1-l1", best_score: 90, stars: 2 },
     ]);
+  });
+
+  it("can't be picked to learn, and a learner already in it can still leave", async () => {
+    const user = await createTestUser();
+    const before = await targetLanguage(user);
+    const refused = await pickLanguage(user, "ja");
+    expect(refused.status).toBe(409);
+    expect(refused.body).toEqual(apiMessage("language_coming_soon"));
+    expect(await targetLanguage(user)).toBe(before);
+
+    await pool.query("UPDATE users SET target_language = 'ja' WHERE id = ?", [user.id]);
+    const left = await pickLanguage(user, "fr");
+    expect(left.status).toBe(200);
+    expect(left.body.user.target_language).toBe("fr");
   });
 });

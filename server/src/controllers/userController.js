@@ -9,12 +9,18 @@ import {
 import { getBadges } from "../models/badgeModel.js";
 import { clearAuthCookie, publicUser } from "../utils/authToken.js";
 import { apiMessage } from "../config/messages.js";
+import { isLanguageAvailable } from "../services/curriculumService.js";
 
 // A Google account has no password to confirm with, so it must have signed
 // in with Google this recently instead.
 const GOOGLE_REAUTH_SECONDS = 10 * 60;
 
+// A language that's "Coming soon" can't be picked. Learners already in it
+// stay there with their progress until they pick another one.
 export const setLanguage = async (req, res) => {
+  if (!isLanguageAvailable(req.body.language)) {
+    return res.status(409).json(apiMessage("language_coming_soon"));
+  }
   await updateTargetLanguage(req.user.id, req.body.language);
   const user = await findUserById(req.user.id);
   res.json({ user: publicUser(user) });

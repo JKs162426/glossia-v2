@@ -6,11 +6,15 @@ import { useI18n } from "../i18n/i18n-context";
 import "./LanguageSelector.css";
 
 function LanguageSelector() {
-  const { targetLanguage, changeLanguage } = useLanguage();
+  const { targetLanguage, changeLanguage, isAvailable, loadAvailability } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const { t, languageName } = useI18n();
   const current = getLanguage(targetLanguage);
+
+  useEffect(() => {
+    if (open) loadAvailability();
+  }, [open, loadAvailability]);
 
   useEffect(() => {
     if (!open) return;
@@ -27,6 +31,8 @@ function LanguageSelector() {
   }, [open]);
 
   const handleSelect = (code) => {
+    // A "Coming soon" language stays in the list, but can't be picked.
+    if (!isAvailable(code)) return;
     if (code !== targetLanguage) changeLanguage(code);
     setOpen(false);
   };
@@ -51,22 +57,29 @@ function LanguageSelector() {
 
       {open && (
         <ul className="lang-dropdown" role="listbox" aria-label={t("language.toLearn")}>
-          {LANGUAGES.map((lang) => (
-            <li key={lang.code}>
-              <button
-                role="option"
-                aria-selected={lang.code === targetLanguage}
-                className={`lang-option ${lang.code === targetLanguage ? "active" : ""}`}
-                onClick={() => handleSelect(lang.code)}
-              >
-                <LanguageMark code={lang.code} size="sm" />
-                <span>{languageName(lang.code)}</span>
-                {lang.code === targetLanguage && (
-                  <Icon name="check" size={16} className="lang-check" />
-                )}
-              </button>
-            </li>
-          ))}
+          {LANGUAGES.map((lang) => {
+            const selected = lang.code === targetLanguage;
+            const soon = !isAvailable(lang.code);
+            return (
+              // role="none": the listbox's children must be its options.
+              <li key={lang.code} role="none">
+                <button
+                  role="option"
+                  aria-selected={selected}
+                  aria-disabled={soon || undefined}
+                  className={["lang-option", selected && "active", soon && "soon"]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => handleSelect(lang.code)}
+                >
+                  <LanguageMark code={lang.code} size="sm" />
+                  <span>{languageName(lang.code)}</span>{" "}
+                  {soon && <span className="lang-soon">{t("learn.comingSoon")}</span>}
+                  {selected && <Icon name="check" size={16} className="lang-check" />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

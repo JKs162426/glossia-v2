@@ -56,8 +56,9 @@ const afterA1 = [
 ];
 
 let levels = afterFirstLesson;
+let available = true;
 vi.mock("../hooks/useApi", () => ({
-  useApi: () => ({ loading: false, error: null, data: { levels } }),
+  useApi: () => ({ loading: false, error: null, data: { available, levels } }),
 }));
 vi.mock("../context/language-context", () => ({ useLanguage: () => ({ targetLanguage: "es" }) }));
 
@@ -88,6 +89,7 @@ const tab = (name) => screen.getByRole("tab", { name: new RegExp(`^(Locked )?${n
 
 beforeEach(() => {
   levels = afterFirstLesson;
+  available = true;
 });
 
 describe("<Learn> unlock animation", () => {
@@ -202,5 +204,23 @@ describe("<Learn> a locked level", () => {
     expect(tab("A1")).toHaveAttribute("aria-selected", "true");
     expect(tab("A1")).toHaveFocus();
     expect(nodeEl("a1-u1-l2")).toHaveClass("current");
+  });
+});
+
+describe("<Learn> a language that's coming soon", () => {
+  it("says so, and still shows the learner's progress in it", () => {
+    available = false;
+    renderLearn(undefined);
+    expect(
+      screen.getByText(
+        "Spanish lessons are coming soon. Your progress is saved: pick another language to keep learning.",
+      ),
+    ).toBeInTheDocument();
+    expect(tab("A1")).toHaveAccessibleName("A1 1 of 3 lessons done");
+  });
+
+  it("says nothing while the language is available", () => {
+    renderLearn(undefined);
+    expect(screen.queryByText(/lessons are coming soon/)).toBeNull();
   });
 });
