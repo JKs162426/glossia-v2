@@ -9,7 +9,11 @@ badges for milestones and Iris, an AI tutor powered by Google Gemini.
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
 
-[![Glossia — sign-in screen](docs/screenshot.jpg)](https://glossia-v2.onrender.com)
+[![Glossia — learning path with A1 progress and completed lessons](docs/screenshot.jpg)](https://glossia-v2.onrender.com)
+
+Iris, the AI tutor, answering questions about a lesson's words:
+
+[![Glossia — chat with Iris, the AI tutor, about Chinese words](docs/screenshot-iris.jpg)](https://glossia-v2.onrender.com)
 
 ## Features
 
@@ -24,10 +28,10 @@ the first load can take up to a minute while the server wakes up.
   the curriculum.
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
-- **Learn from English or Spanish** ("I speak"): lesson and flashcard
-  meanings, and Iris's explanations, are in the language the learner picks on
-  sign-up, on the Account page or in the sidebar. While they learn that same
-  language, the other one is used.
+- **Learn from English or Spanish** ("I speak"): the interface, lesson
+  and flashcard meanings, and Iris's explanations, are in the language the
+  learner picks on sign-up, on the Account page or in the sidebar. While they
+  learn that same language, the other one is used.
 - **Iris**, an AI tutor (Google Gemini). She explains in the learner's
   "I speak" language, in at most 80 words, at the CEFR level of the lesson
   she talks about (A1 or A2; a beginner before the first lesson). "Ask Iris
