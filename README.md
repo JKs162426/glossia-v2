@@ -241,6 +241,9 @@ npm run lint
   Any error in the browser console fails the test. Each test deletes only the
   users it created, so the tests run in parallel. If port 3300 is busy the run
   stops instead of testing whatever is running there.
+  All of them come from one IP, so Playwright starts the server with
+  `TEST_API_RATE_LIMIT=3000` requests a minute instead of 300. The server
+  ignores that variable unless `NODE_ENV=test`.
 - With `NODE_ENV=test` the server reads **only** `server/.env.test` and refuses
   any database whose name doesn't end in `_test`, so tests can't touch real data.
 
