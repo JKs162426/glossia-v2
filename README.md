@@ -230,6 +230,9 @@ npm run lint
     she isn't available, an old translator link opens her, after a lesson she
     talks about its words and saves one to the favorites, and the chat fits
     a phone screen;
+  - levels: A2 shows its words but its lessons can't be opened, not even by
+    address, until the last A1 checkpoint is passed; then the path opens on A2
+    and its first lesson can be played;
   - the dashboard and the learning path on a 390 px phone: nothing past the
     screen edges, nothing hidden behind the top bar or the bottom nav, and
     touch targets of at least 44 px;
