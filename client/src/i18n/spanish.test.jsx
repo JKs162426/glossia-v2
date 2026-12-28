@@ -272,6 +272,12 @@ describe("in Spanish", () => {
       "Le pain·El pan",
     );
     expect(screen.getByRole("button", { name: "Ir a A1" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "B1 Próximamente" }));
+    expect(screen.getByRole("heading", { name: "B1 llega pronto" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Hay lecciones nuevas en camino. Mientras tanto, sigue practicando."),
+    ).toBeInTheDocument();
   });
 
   it("celebrates the streak", () => {
