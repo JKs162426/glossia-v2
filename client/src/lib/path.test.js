@@ -57,6 +57,17 @@ describe("celebrationFor", () => {
     });
   });
 
+  it("opens no level after the last checkpoint with content: the next one is coming soon", () => {
+    const done = structuredClone(levels);
+    done[1].units[0].nodes.forEach((n) => (n.status = "completed"));
+    done.push({ id: "B1", status: "coming_soon", completed: 0, total: 0, units: [] });
+    const celebration = celebrationFor(done, "a2-u1-test");
+    expect(celebration).toEqual({ ...none, completedId: "a2-u1-test" });
+    // Learn stays on A2 instead of jumping to B1.
+    const path = done.map((level) => ({ status: "open", ...level }));
+    expect(defaultLevelId(path, celebration)).toBe("A2");
+  });
+
   it("celebrates nothing if the server doesn't show the node as completed", () => {
     expect(celebrationFor(levels, "a2-u1-l2")).toEqual(none);
     expect(celebrationFor(levels, "a9-u1-l1")).toEqual(none);

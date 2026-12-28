@@ -54,6 +54,19 @@ const afterA1 = [
   level("B1", "coming_soon", []),
   level("B2", "coming_soon", []),
 ];
+// Right after passing A2's checkpoint, the last one with content.
+const afterA2 = [
+  level("A1", "open", [
+    node("a1-u1-l1", "completed"),
+    node("a1-u1-test", "completed", "checkpoint"),
+  ]),
+  level("A2", "open", [
+    node("a2-u1-l1", "completed"),
+    node("a2-u1-test", "completed", "checkpoint"),
+  ]),
+  level("B1", "coming_soon", []),
+  level("B2", "coming_soon", []),
+];
 
 let levels = afterFirstLesson;
 let available = true;
@@ -170,6 +183,31 @@ describe("<Learn> level tabs", () => {
     expect(tab("A2")).toHaveAttribute("aria-selected", "true");
     expect(document.querySelector(".level-header")).toHaveClass("just-opened");
     expect(nodeEl("a2-u1-l1")).toHaveClass("current", "just-unlocked");
+  });
+});
+
+describe("<Learn> a level that's coming soon", () => {
+  it("shows a message instead of lessons, with nothing to open", () => {
+    renderLearn(undefined);
+    fireEvent.click(tab("B1"));
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByRole("heading", { name: "B1 is coming soon" })).toBeInTheDocument();
+    expect(panel).toHaveTextContent(
+      "New lessons are on their way. Keep practicing in the meantime.",
+    );
+    expect(within(panel).queryAllByRole("link")).toHaveLength(0);
+    expect(within(panel).queryAllByRole("button")).toHaveLength(0);
+    expect(panel.querySelector("[data-node-id]")).toBeNull();
+  });
+
+  it("isn't opened by the last checkpoint with content: Learn stays on that level", () => {
+    levels = afterA2;
+    renderLearn({ justCompleted: "a2-u1-test" });
+    expect(tab("A2")).toHaveAttribute("aria-selected", "true");
+    expect(nodeEl("a2-u1-test")).toHaveClass("just-completed");
+    expect(document.querySelector(".just-unlocked")).toBeNull();
+    expect(document.querySelector(".level-header")).not.toHaveClass("just-opened");
+    expect(tab("B1")).toHaveAccessibleName("B1 Coming soon");
   });
 });
 
