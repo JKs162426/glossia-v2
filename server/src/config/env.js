@@ -81,6 +81,12 @@ export function limitFromEnv(name, fallback, { min = 0, max }, env = process.env
   return fallback;
 }
 
+// Requests per minute per IP to the whole API (middleware/rateLimit.js).
+// The e2e tests all come from one IP, so they may raise it; anywhere else
+// the variable is ignored and the limit stays.
+export const apiLimitFor = ({ isTest, env }) =>
+  isTest ? limitFromEnv("TEST_API_RATE_LIMIT", 300, { min: 1, max: 100_000 }, env) : 300;
+
 const GEMINI_MODEL_PATTERN = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 const geminiModel = process.env.GEMINI_MODEL?.trim();
 if (geminiModel && !GEMINI_MODEL_PATTERN.test(geminiModel)) {
@@ -94,6 +100,7 @@ const config = {
   // How many reverse proxies sit in front of the app. req.ip (and so the
   // rate limiter) is only the real client IP when this matches the host.
   trustProxyHops: Number(process.env.TRUST_PROXY_HOPS) || 1,
+  apiRateLimit: apiLimitFor({ isTest, env: process.env }),
   clientUrl: process.env.CLIENT_URL || publicUrl || "http://localhost:5173",
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",

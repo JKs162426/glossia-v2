@@ -88,7 +88,7 @@ export const verifyEmailLimiter = rateLimit({
 
 export const registerLimiter = limiter(60, 10, "too_many_accounts");
 
-export const apiLimiter = limiter(1, 300, "too_many_requests");
+export const apiLimiter = limiter(1, config.apiRateLimit, "too_many_requests");
 
 // Each message to Iris is a call to Gemini. A first, quick limit per learner
 // (after auth, so people behind one network don't share it), kept in each

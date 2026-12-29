@@ -25,8 +25,14 @@ export default defineConfig({
   webServer: {
     command: `npm --prefix ../client run build && NODE_ENV=test PORT=${PORT} node ../server/src/server.js`,
     url: `http://localhost:${PORT}/api/health`,
-    // Emails (password reset links) go to a file the tests read.
-    env: { MAIL_OUTBOX_FILE: OUTBOX_FILE },
+    env: {
+      // Emails (password reset links) go to a file the tests read.
+      MAIL_OUTBOX_FILE: OUTBOX_FILE,
+      // Every test comes from one IP and they run in parallel: the suite
+      // gets close to the 300 requests a minute a real visitor has. The
+      // server only reads this with NODE_ENV=test.
+      TEST_API_RATE_LIMIT: "3000",
+    },
     // Always a fresh server: if the port is taken, Playwright stops with an
     // error instead of silently testing whatever app is running there (and
     // the in-memory rate limits start from zero on every run).
