@@ -108,9 +108,11 @@ a {
 }
 
 /* Keyboard users get a visible focus ring; mouse users don't. */
+/* !important: elements with a shadow of their own (the selected level tab,
+   a lesson's options, Iris in the menu) would hide the ring otherwise. */
 :focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring) !important;
   border-radius: var(--radius-sm);
 }
 

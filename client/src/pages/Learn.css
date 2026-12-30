@@ -4,6 +4,7 @@
 
 /* Level tabs: A1 | A2 | B1 | B2, each with its progress. */
 .level-tabs {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 8px;
@@ -72,10 +73,26 @@
   background-color: rgba(255, 255, 255, 0.12);
 }
 
-/* "Coming soon" is too long for a phone's tab; "Soon" stands in for it there,
-   while screen readers keep the full words. */
+/* "Coming soon" ("Próximamente") doesn't fit in narrow tabs; "Soon" stands in
+   for it there, while screen readers keep the full words. By the width of the
+   tabs, not the screen's: with the sidebar they're narrow on a tablet too. */
 .soon-short {
   display: none;
+}
+
+@container (max-width: 480px) {
+  .soon-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .soon-short {
+    display: inline;
+  }
 }
 
 .level-tab-bar span {
@@ -666,19 +683,6 @@ a.path-node.just-unlocked:focus-visible .node-bubble {
 
   .level-tab-meta {
     font-size: 11px;
-  }
-
-  .soon-long {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .soon-short {
-    display: inline;
   }
 
   .locked-note {

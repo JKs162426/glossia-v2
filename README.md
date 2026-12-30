@@ -235,7 +235,10 @@ npm run lint
     and its first lesson can be played;
   - the dashboard and the learning path on a 390 px phone: nothing past the
     screen edges, nothing hidden behind the top bar or the bottom nav, and
-    touch targets of at least 44 px;
+    touch targets of at least 44 px; and the level tabs from 320 to 769 px, in
+    English and Spanish, with no label cut off;
+  - the keyboard: Tab goes through the learning path and a lesson, and every
+    stop shows the focus ring;
   - accessibility: [axe](https://github.com/dequelabs/axe-core-npm) runs its
     automatic WCAG 2.2 A and AA checks on the main pages. Automatic checks
     catch part of the problems, not all: keyboard and screen reader use

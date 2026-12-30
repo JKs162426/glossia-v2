@@ -98,6 +98,42 @@ test("the learning path fits a 390 px phone screen and opens a lesson with a tap
   expect(await elementsOffScreen(page), "elements past the screen edges").toEqual([]);
 });
 
+// Learn's level tabs, in the language with the longest labels too: "Coming
+// soon" is "Próximamente". 320 px is the narrowest phone, 481 and 769 px are
+// just past the widths where the page and the sidebar change.
+for (const language of ["English", "Spanish"]) {
+  test(`the level tabs fit phones and tablets, in ${language}`, async ({ page, user, dbPool }) => {
+    if (language === "Spanish") {
+      await dbPool.query(
+        "UPDATE users SET base_language = 'es', target_language = 'fr' WHERE id = ?",
+        [user.id],
+      );
+    }
+    const soon = language === "Spanish" ? "B1 Próximamente" : "B1 Coming soon";
+    await page.goto("/learn");
+    for (const width of [320, 390, 481, 600, 769]) {
+      await page.setViewportSize({ width, height: 844 });
+      // The whole words for screen readers, even when a short label is shown.
+      await expect(page.getByRole("tab", { name: soon })).toBeVisible();
+      expect(await elementsOffScreen(page), `past the edges at ${width} px`).toEqual([]);
+
+      const tabs = page.getByRole("tab");
+      await expect(tabs).toHaveCount(4);
+      for (const tab of await tabs.all()) {
+        const box = await tab.boundingBox();
+        expect(box.height, `tab height at ${width} px`).toBeGreaterThanOrEqual(MIN_TAP_SIZE);
+        expect(box.width, `tab width at ${width} px`).toBeGreaterThanOrEqual(MIN_TAP_SIZE);
+      }
+      const cutOff = await page
+        .locator(".level-tab-name, .level-tab-meta")
+        .evaluateAll((els) =>
+          els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.innerText),
+        );
+      expect(cutOff, `labels cut off at ${width} px`).toEqual([]);
+    }
+  });
+}
+
 test("a locked level's preview fits a 390 px phone screen", async ({ page, user }) => {
   await page.goto("/learn");
   await page.getByRole("tab", { name: /^Locked A2/ }).tap();
