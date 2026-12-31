@@ -27,9 +27,20 @@ describe("checkTyped", () => {
     expect(checkTyped(input, expected, language)).toEqual({ correct: true });
   });
 
+  it.each([
+    ["im fine", "I'm fine", "en"],
+    ["I´m fine", "I'm fine", "en"],
+    ["i dont understand", "I don't understand", "en"],
+    ["its hot", "it's hot", "en"],
+    ["leau", "l'eau", "fr"],
+  ])("accepts %j for %j without the apostrophe", (input, expected, language) => {
+    expect(checkTyped(input, expected, language)).toEqual({ correct: true });
+  });
+
   it("still needs the right letters", () => {
     expect(checkTyped("como esta", "¿cómo estás?", "es").correct).toBe(false);
     expect(checkTyped("cafa", "el café", "es").correct).toBe(false);
+    expect(checkTyped("i am fine", "I'm fine", "en").correct).toBe(false);
   });
 
   it("rejects a different word", () => {

@@ -21,9 +21,9 @@ Iris, the AI tutor, answering questions about a lesson's words:
   under level tabs (A1 | A2 | B1 | B2) that show each level's progress, a lock
   on a level still locked and "Coming soon" on B1 and B2. A locked level
   previews its lessons and their words.
-  Typed answers only need the right letters: case, accents, ¿ ? ¡ ! and a
-  missing article don't count against the learner, and the lesson then shows
-  how the word is written. Every word is shown with a capital first letter
+  Typed answers only need the right letters: case, accents, apostrophes,
+  ¿ ? ¡ ! and a missing article don't count against the learner, and the lesson
+  then shows how the word is written. Every word is shown with a capital first letter
   (`client/src/lib/words.js`); it's stored and sent to the API as written in
   the curriculum.
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
@@ -160,7 +160,7 @@ npm run lint
   - stars, XP, the streak and the 7-day chart;
   - the Google OAuth `state` check and the JWT (HS256 only, expired or edited
     tokens rejected, httpOnly cookie);
-  - typed-answer checking (articles, accents, case, `l'`) and exercise building
+  - typed-answer checking (articles, accents, apostrophes, case, `l'`) and exercise building
     (12 per lesson, 11 per checkpoint, 4 different options);
   - bad requests: invalid JSON → 400 and bodies over 20 KB → 413, with no
     internal details in any error response;

@@ -17,7 +17,7 @@ const clean = (text) =>
   text
     .toLowerCase()
     .replace(/[¿?¡!.,…;:"«»]/g, "")
-    .replace(/’/g, "'")
+    .replace(/[’‘´`]/g, "'")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -32,10 +32,15 @@ const withoutArticle = (text, language) => {
 };
 
 // Lenient typing check: ignores case, punctuation (so "como estas" needs no
-// ¿ or ?), a missing article and missing accents, which many keyboards make
-// hard to type. Only the letters have to be right; the lesson then shows how
+// ¿ or ?, and "im fine" no apostrophe), a missing article and missing accents,
+// which many keyboards make hard to type. Only the letters have to be right; the lesson then shows how
 // the word is written.
 export function checkTyped(input, expected, language) {
-  const plain = (text) => stripAccents(withoutArticle(clean(text), language));
-  return { correct: plain(input) === plain(expected) };
+  const letters = (text) => stripAccents(text).replaceAll("'", "");
+  const plain = (text) => letters(withoutArticle(clean(text), language));
+  const correct =
+    plain(input) === plain(expected) ||
+    // "leau" for "l'eau": without its apostrophe the article can't be told apart.
+    letters(clean(input)) === letters(clean(expected));
+  return { correct };
 }
