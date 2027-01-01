@@ -19,7 +19,7 @@ export const BADGES = [
   {
     id: "speed-run",
     name: "Speed Run",
-    description: "Finish a lesson in under 90 seconds with 80% or more.",
+    description: "Finish a lesson in under 2 minutes with 80% or more.",
     icon: "bolt",
   },
   {
@@ -44,7 +44,7 @@ export const BADGES = [
 
 export const STREAK_DAYS = 7;
 export const WORDS = 100;
-export const SPEED_RUN_SECONDS = 90;
+export const SPEED_RUN_SECONDS = 120;
 export const SPEED_RUN_MIN_SCORE = 80;
 export const LANGUAGES = 3;
 export const GRADUATE_MIN_SCORE = 90;

@@ -103,7 +103,7 @@ describe("GET /api/users/me/badges", () => {
 });
 
 describe("Speed Run", () => {
-  it("is earned by a lesson finished in under 90 seconds", async () => {
+  it("is earned by a lesson finished in under 2 minutes", async () => {
     const user = await createTestUser();
     const res = await lessonTaking(user, 60);
 
@@ -112,7 +112,7 @@ describe("Speed Run", () => {
       {
         id: "speed-run",
         name: "Speed Run",
-        description: "Finish a lesson in under 90 seconds with 80% or more.",
+        description: "Finish a lesson in under 2 minutes with 80% or more.",
         icon: "bolt",
       },
     ]);
@@ -120,9 +120,9 @@ describe("Speed Run", () => {
     expect(new Date(badge.earnedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
   });
 
-  it("isn't earned at 90 seconds or more, timed by the server", async () => {
+  it("isn't earned at 2 minutes or more, timed by the server", async () => {
     const user = await createTestUser();
-    expect(ids(await lessonTaking(user, 95))).toEqual([]);
+    expect(ids(await lessonTaking(user, 125))).toEqual([]);
     expect(await earned(user)).toEqual([]);
   });
 
