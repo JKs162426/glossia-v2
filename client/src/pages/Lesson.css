@@ -454,3 +454,15 @@
     width: 100%;
   }
 }
+
+/* A short screen (a phone with its keyboard open, or on its side): while
+   writing, the bar with "Check" goes below the box instead of covering it. */
+@media (max-height: 560px) {
+  .lesson-body:has(.type-input) {
+    padding-bottom: 24px;
+  }
+
+  .lesson-body:has(.type-input) + .lesson-footer:not(.correct, .wrong) {
+    position: static;
+  }
+}
