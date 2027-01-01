@@ -252,7 +252,7 @@ test.describe("logged in, interface in Spanish", () => {
   test("learning path", async ({ page }) => {
     await page.goto("/learn");
     await expect(page.getByRole("tab", { name: "B1 Próximamente" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Hello!: empezar" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "¡Hola!: empezar" })).toBeVisible();
     await expectNoViolations(page);
   });
 

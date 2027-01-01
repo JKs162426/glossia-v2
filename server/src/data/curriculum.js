@@ -2,6 +2,8 @@
 // Each entry holds the same word/phrase in every supported language, so a
 // lesson works for whatever target language the learner picked. Nouns carry
 // their article because gender is part of learning the word.
+// Titles and descriptions are in the languages learners learn from
+// (BASE_LANGUAGES), English and Spanish.
 // Unit `icon`s are names from client/src/lib/icons.js.
 
 // `pinyin` and `romaji` say how the Chinese and Japanese are read; lessons
@@ -23,15 +25,18 @@ const w = (en, es, fr, de, it, pt, ru, zh, pinyin, ja, romaji) => ({
 export const LEVELS = [
   {
     id: "A1",
-    title: "Beginner",
-    description: "Greetings, people, numbers, food and your first verbs.",
+    title: { en: "Beginner", es: "Principiante" },
+    description: {
+      en: "Greetings, people, numbers, food and your first verbs.",
+      es: "Saludos, personas, números, comida y tus primeros verbos.",
+    },
     units: [
       {
-        title: "First Words",
+        title: { en: "First Words", es: "Primeras palabras" },
         icon: "chat",
         lessons: [
           {
-            title: "Hello!",
+            title: { en: "Hello!", es: "¡Hola!" },
             items: [
               w("hello", "hola", "bonjour", "hallo", "ciao", "olá", "привет", "你好", "nǐ hǎo", "こんにちは", "konnichiwa"),
               w("goodbye", "adiós", "au revoir", "tschüss", "arrivederci", "tchau", "до свидания", "再见", "zàijiàn", "さようなら", "sayōnara"),
@@ -42,7 +47,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Introductions",
+            title: { en: "Introductions", es: "Presentaciones" },
             items: [
               w("my name is…", "me llamo…", "je m'appelle…", "ich heiße…", "mi chiamo…", "eu me chamo…", "меня зовут…", "我叫…", "wǒ jiào…", "私は…です", "watashi wa … desu"),
               w("nice to meet you", "mucho gusto", "enchanté", "freut mich", "piacere", "prazer", "очень приятно", "很高兴认识你", "hěn gāoxìng rènshi nǐ", "はじめまして", "hajimemashite"),
@@ -55,11 +60,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "People & Family",
+        title: { en: "People & Family", es: "Personas y familia" },
         icon: "people",
         lessons: [
           {
-            title: "People",
+            title: { en: "People", es: "Personas" },
             items: [
               w("man", "el hombre", "l'homme", "der Mann", "l'uomo", "o homem", "мужчина", "男人", "nánrén", "男の人", "otoko no hito"),
               w("woman", "la mujer", "la femme", "die Frau", "la donna", "a mulher", "женщина", "女人", "nǚrén", "女の人", "onna no hito"),
@@ -70,7 +75,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Family",
+            title: { en: "Family", es: "Familia" },
             items: [
               w("mother", "la madre", "la mère", "die Mutter", "la madre", "a mãe", "мать", "妈妈", "māma", "母", "haha"),
               w("father", "el padre", "le père", "der Vater", "il padre", "o pai", "отец", "爸爸", "bàba", "父", "chichi"),
@@ -83,11 +88,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Numbers & Time",
+        title: { en: "Numbers & Time", es: "Números y tiempo" },
         icon: "hash",
         lessons: [
           {
-            title: "Numbers",
+            title: { en: "Numbers", es: "Números" },
             items: [
               w("one", "uno", "un", "eins", "uno", "um", "один", "一", "yī", "一", "ichi"),
               w("two", "dos", "deux", "zwei", "due", "dois", "два", "二", "èr", "二", "ni"),
@@ -98,7 +103,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Days",
+            title: { en: "Days", es: "Días" },
             items: [
               w("today", "hoy", "aujourd'hui", "heute", "oggi", "hoje", "сегодня", "今天", "jīntiān", "今日", "kyō"),
               w("tomorrow", "mañana", "demain", "morgen", "domani", "amanhã", "завтра", "明天", "míngtiān", "明日", "ashita"),
@@ -111,11 +116,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Food & Drink",
+        title: { en: "Food & Drink", es: "Comida y bebida" },
         icon: "apple",
         lessons: [
           {
-            title: "In the Kitchen",
+            title: { en: "In the Kitchen", es: "En la cocina" },
             items: [
               w("water", "el agua", "l'eau", "das Wasser", "l'acqua", "a água", "вода", "水", "shuǐ", "水", "mizu"),
               w("bread", "el pan", "le pain", "das Brot", "il pane", "o pão", "хлеб", "面包", "miànbāo", "パン", "pan"),
@@ -126,7 +131,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "At the Restaurant",
+            title: { en: "At the Restaurant", es: "En el restaurante" },
             items: [
               w("I'm hungry", "tengo hambre", "j'ai faim", "ich habe Hunger", "ho fame", "estou com fome", "я голоден", "我饿了", "wǒ è le", "お腹がすきました", "onaka ga sukimashita"),
               w("I would like…", "quisiera…", "je voudrais…", "ich möchte…", "vorrei…", "eu queria…", "я хотел бы…", "我想要…", "wǒ xiǎng yào…", "…をください", "… o kudasai"),
@@ -139,11 +144,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Colors & Things",
+        title: { en: "Colors & Things", es: "Colores y cosas" },
         icon: "palette",
         lessons: [
           {
-            title: "Colors",
+            title: { en: "Colors", es: "Colores" },
             items: [
               w("red", "rojo", "rouge", "rot", "rosso", "vermelho", "красный", "红色", "hóngsè", "赤", "aka"),
               w("blue", "azul", "bleu", "blau", "blu", "azul", "синий", "蓝色", "lánsè", "青", "ao"),
@@ -154,7 +159,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Around the House",
+            title: { en: "Around the House", es: "En la casa" },
             items: [
               w("house", "la casa", "la maison", "das Haus", "la casa", "a casa", "дом", "房子", "fángzi", "家", "ie"),
               w("book", "el libro", "le livre", "das Buch", "il libro", "o livro", "книга", "书", "shū", "本", "hon"),
@@ -167,11 +172,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Everyday Verbs",
+        title: { en: "Everyday Verbs", es: "Verbos cotidianos" },
         icon: "activity",
         lessons: [
           {
-            title: "Actions",
+            title: { en: "Actions", es: "Acciones" },
             items: [
               w("to eat", "comer", "manger", "essen", "mangiare", "comer", "есть", "吃", "chī", "食べる", "taberu"),
               w("to drink", "beber", "boire", "trinken", "bere", "beber", "пить", "喝", "hē", "飲む", "nomu"),
@@ -182,7 +187,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Key Phrases",
+            title: { en: "Key Phrases", es: "Frases clave" },
             items: [
               w("I have", "tengo", "j'ai", "ich habe", "ho", "eu tenho", "у меня есть", "我有", "wǒ yǒu", "持っています", "motte imasu"),
               w("I want", "quiero", "je veux", "ich will", "voglio", "eu quero", "я хочу", "我要", "wǒ yào", "欲しいです", "hoshii desu"),
@@ -198,15 +203,18 @@ export const LEVELS = [
   },
   {
     id: "A2",
-    title: "Elementary",
-    description: "Travel, shopping, health, work, weather and talking about time.",
+    title: { en: "Elementary", es: "Elemental" },
+    description: {
+      en: "Travel, shopping, health, work, weather and talking about time.",
+      es: "Viajes, compras, salud, trabajo, clima y cómo hablar del tiempo.",
+    },
     units: [
       {
-        title: "Travel",
+        title: { en: "Travel", es: "Viajes" },
         icon: "plane",
         lessons: [
           {
-            title: "At the Airport",
+            title: { en: "At the Airport", es: "En el aeropuerto" },
             items: [
               w("airport", "el aeropuerto", "l'aéroport", "der Flughafen", "l'aeroporto", "o aeroporto", "аэропорт", "机场", "jīchǎng", "空港", "kūkō"),
               w("train", "el tren", "le train", "der Zug", "il treno", "o trem", "поезд", "火车", "huǒchē", "電車", "densha"),
@@ -217,7 +225,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Getting Around",
+            title: { en: "Getting Around", es: "Cómo moverse" },
             items: [
               w("Where is the station?", "¿Dónde está la estación?", "Où est la gare ?", "Wo ist der Bahnhof?", "Dov'è la stazione?", "Onde fica a estação?", "Где вокзал?", "车站在哪儿？", "chēzhàn zài nǎr?", "駅はどこですか？", "eki wa doko desu ka?"),
               w("How much does it cost?", "¿Cuánto cuesta?", "Combien ça coûte ?", "Wie viel kostet das?", "Quanto costa?", "Quanto custa?", "Сколько это стоит?", "多少钱？", "duōshao qián?", "いくらですか？", "ikura desu ka?"),
@@ -230,11 +238,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Shopping & the City",
+        title: { en: "Shopping & the City", es: "Compras y la ciudad" },
         icon: "bag",
         lessons: [
           {
-            title: "Shopping",
+            title: { en: "Shopping", es: "De compras" },
             items: [
               w("shop", "la tienda", "le magasin", "das Geschäft", "il negozio", "a loja", "магазин", "商店", "shāngdiàn", "店", "mise"),
               w("money", "el dinero", "l'argent", "das Geld", "i soldi", "o dinheiro", "деньги", "钱", "qián", "お金", "okane"),
@@ -245,7 +253,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Around Town",
+            title: { en: "Around Town", es: "Por la ciudad" },
             items: [
               w("bank", "el banco", "la banque", "die Bank", "la banca", "o banco", "банк", "银行", "yínháng", "銀行", "ginkō"),
               w("pharmacy", "la farmacia", "la pharmacie", "die Apotheke", "la farmacia", "a farmácia", "аптека", "药店", "yàodiàn", "薬局", "yakkyoku"),
@@ -258,11 +266,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Health & Body",
+        title: { en: "Health & Body", es: "Salud y cuerpo" },
         icon: "health",
         lessons: [
           {
-            title: "The Body",
+            title: { en: "The Body", es: "El cuerpo" },
             items: [
               w("head", "la cabeza", "la tête", "der Kopf", "la testa", "a cabeça", "голова", "头", "tóu", "頭", "atama"),
               w("hand", "la mano", "la main", "die Hand", "la mano", "a mão", "рука", "手", "shǒu", "手", "te"),
@@ -273,7 +281,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "At the Doctor",
+            title: { en: "At the Doctor", es: "En el médico" },
             items: [
               w("doctor", "el médico", "le médecin", "der Arzt", "il medico", "o médico", "врач", "医生", "yīshēng", "医者", "isha"),
               w("medicine", "la medicina", "le médicament", "das Medikament", "la medicina", "o remédio", "лекарство", "药", "yào", "薬", "kusuri"),
@@ -286,11 +294,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Work & Study",
+        title: { en: "Work & Study", es: "Trabajo y estudio" },
         icon: "briefcase",
         lessons: [
           {
-            title: "At Work",
+            title: { en: "At Work", es: "En el trabajo" },
             items: [
               w("job", "el trabajo", "le travail", "die Arbeit", "il lavoro", "o trabalho", "работа", "工作", "gōngzuò", "仕事", "shigoto"),
               w("office", "la oficina", "le bureau", "das Büro", "l'ufficio", "o escritório", "офис", "办公室", "bàngōngshì", "オフィス", "ofisu"),
@@ -301,7 +309,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Learning",
+            title: { en: "Learning", es: "Aprender" },
             items: [
               w("to work", "trabajar", "travailler", "arbeiten", "lavorare", "trabalhar", "работать", "上班", "shàngbān", "働く", "hataraku"),
               w("to learn", "aprender", "apprendre", "lernen", "imparare", "aprender", "учиться", "学习", "xuéxí", "学ぶ", "manabu"),
@@ -314,11 +322,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Weather & Nature",
+        title: { en: "Weather & Nature", es: "Clima y naturaleza" },
         icon: "weather",
         lessons: [
           {
-            title: "Weather",
+            title: { en: "Weather", es: "El clima" },
             items: [
               w("weather", "el tiempo", "le temps", "das Wetter", "il tempo", "o tempo", "погода", "天气", "tiānqì", "天気", "tenki"),
               w("sun", "el sol", "le soleil", "die Sonne", "il sole", "o sol", "солнце", "太阳", "tàiyáng", "太陽", "taiyō"),
@@ -329,7 +337,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "Nature",
+            title: { en: "Nature", es: "Naturaleza" },
             items: [
               w("tree", "el árbol", "l'arbre", "der Baum", "l'albero", "a árvore", "дерево", "树", "shù", "木", "ki"),
               w("sea", "el mar", "la mer", "das Meer", "il mare", "o mar", "море", "海", "hǎi", "海", "umi"),
@@ -342,11 +350,11 @@ export const LEVELS = [
         ],
       },
       {
-        title: "Feelings & Time",
+        title: { en: "Feelings & Time", es: "Emociones y tiempo" },
         icon: "heart",
         lessons: [
           {
-            title: "Feelings",
+            title: { en: "Feelings", es: "Emociones" },
             items: [
               w("happy", "feliz", "heureux", "glücklich", "felice", "feliz", "счастливый", "高兴", "gāoxìng", "うれしい", "ureshii"),
               w("sad", "triste", "triste", "traurig", "triste", "triste", "грустный", "难过", "nánguò", "悲しい", "kanashii"),
@@ -357,7 +365,7 @@ export const LEVELS = [
             ],
           },
           {
-            title: "When?",
+            title: { en: "When?", es: "¿Cuándo?" },
             items: [
               w("last week", "la semana pasada", "la semaine dernière", "letzte Woche", "la settimana scorsa", "a semana passada", "на прошлой неделе", "上个星期", "shàng ge xīngqī", "先週", "senshū"),
               w("next year", "el año que viene", "l'année prochaine", "nächstes Jahr", "l'anno prossimo", "o ano que vem", "в следующем году", "明年", "míngnián", "来年", "rainen"),
@@ -374,14 +382,20 @@ export const LEVELS = [
   // B1 and B2 have no lessons yet: the path lists them as "coming soon".
   {
     id: "B1",
-    title: "Intermediate",
-    description: "Stories, opinions, plans and everyday problems.",
+    title: { en: "Intermediate", es: "Intermedio" },
+    description: {
+      en: "Stories, opinions, plans and everyday problems.",
+      es: "Historias, opiniones, planes y problemas cotidianos.",
+    },
     units: [],
   },
   {
     id: "B2",
-    title: "Upper Intermediate",
-    description: "News, debates and longer conversations.",
+    title: { en: "Upper Intermediate", es: "Intermedio alto" },
+    description: {
+      en: "News, debates and longer conversations.",
+      es: "Noticias, debates y conversaciones más largas.",
+    },
     units: [],
   },
 ];

@@ -200,3 +200,50 @@ describe("choosing it when signing up", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("titles and deck names", () => {
+  const decks = async (user, language) =>
+    (await get(user, `/api/categories?language=${language}`)).body.map((deck) => deck.name);
+
+  it("are in Spanish everywhere for a learner who speaks Spanish", async () => {
+    const user = await createTestUser();
+    await setBase(user, "es");
+    await pool.query(
+      `INSERT INTO flashcard_sessions (user_id, category_id, language, correct, total, deck)
+       VALUES (?, ?, 'fr', 1, 2, 'category')`,
+      [user.id, ANIMALS],
+    );
+
+    expect(await decks(user, "fr")).toEqual([
+      "Saludos",
+      "Comida",
+      "Animales",
+      "Ropa",
+      "Familia",
+      "Colores",
+      "Números",
+      "Cuerpo",
+      "Casa",
+      "Transporte",
+    ]);
+    const deck = await get(user, `/api/categories/${ANIMALS}/deck?language=fr`);
+    expect(deck.body.category).toEqual({ id: ANIMALS, name: "Animales", icon: "paw" });
+
+    const overview = (await get(user, "/api/stats/overview?language=fr")).body;
+    expect(overview.recentSessions[0]).toMatchObject({ category: "Animales", deck: "category" });
+    expect(overview.levels[0].title).toBe("Principiante");
+    expect(overview.nextLesson).toMatchObject({ title: "¡Hola!", unitTitle: "Primeras palabras" });
+
+    const lesson = await startLesson(user, "a1-u1-l1", { language: "fr" });
+    expect(lesson.body).toMatchObject({ title: "¡Hola!", unitTitle: "Primeras palabras" });
+    const iris = await get(user, "/api/iris?language=fr&lesson=a1-u1-l1");
+    expect(iris.body.lesson.title).toBe("¡Hola!");
+  });
+
+  it("are in English while learning Spanish, like the meanings", async () => {
+    const user = await createTestUser();
+    await setBase(user, "es");
+    expect((await decks(user, "es")).slice(0, 2)).toEqual(["Greetings", "Food"]);
+    expect((await decks(user, "en")).slice(0, 2)).toEqual(["Saludos", "Comida"]);
+  });
+});

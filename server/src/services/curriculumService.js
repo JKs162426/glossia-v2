@@ -24,7 +24,7 @@ const levels = LEVELS.map((level) => ({
     const checkpoint = {
       id: `${unitId}-test`,
       type: "checkpoint",
-      title: `${unit.title} Checkpoint`,
+      title: { en: `${unit.title.en} Checkpoint`, es: `Prueba: ${unit.title.es}` },
       items: lessons.flatMap((lesson) => lesson.items),
     };
 
@@ -40,6 +40,10 @@ const levels = LEVELS.map((level) => ({
     return { id: unitId, title: unit.title, icon: unit.icon, nodes: unitNodes };
   }),
 }));
+
+// A title or description ({ en, es }) in the language the learner reads the
+// app in: the one their meanings are in (baseLanguageFor).
+export const inBase = (text, language, preferred) => text[baseLanguageFor(language, preferred)];
 
 const nodeIndex = new Map(nodes.map((node, i) => [node.id, i]));
 
@@ -95,18 +99,19 @@ const levelStatus = (level, statuses) => {
 
 export const buildPath = (progressById, language, preferred) => {
   const statuses = computeStatuses(new Set(progressById.keys()));
+  const shown = (text) => inBase(text, language, preferred);
 
   return levels.map((level) => {
     const status = levelStatus(level, statuses);
 
     const units = level.units.map((unit) => ({
       id: unit.id,
-      title: unit.title,
+      title: shown(unit.title),
       icon: unit.icon,
       nodes: unit.nodes.map((node) => ({
         id: node.id,
         type: node.type,
-        title: node.title,
+        title: shown(node.title),
         wordCount: node.items.length,
         status: statuses.get(node.id),
         stars: progressById.get(node.id)?.stars || 0,
@@ -118,8 +123,8 @@ export const buildPath = (progressById, language, preferred) => {
 
     return {
       id: level.id,
-      title: level.title,
-      description: level.description,
+      title: shown(level.title),
+      description: shown(level.description),
       status,
       completed: all.filter((node) => node.status === "completed").length,
       total: all.length,
@@ -138,18 +143,29 @@ const hasWord = (item, lang) => typeof item[lang] === "string" && item[lang].tri
 // Checked at startup, so bad content stops the deploy instead of a lesson:
 // - every word has English and Spanish, the languages learners learn from
 //   (BASE_LANGUAGES). The other languages are optional;
+// - so do the titles of levels, units and lessons, and level descriptions;
 // - a level never has the same word twice in one language, or a
 //   multiple-choice question could have two right answers. Words without
 //   that language don't count.
 export const checkContent = (levels) => {
   for (const level of levels) {
     const lessons = level.units.flatMap((unit) => unit.lessons);
+    const texts = [level.title, level.description, ...level.units.map((unit) => unit.title)];
+    for (const text of [...texts, ...lessons.map((lesson) => lesson.title)]) {
+      for (const lang of BASE_LANGUAGES) {
+        if (!text || !hasWord(text, lang)) {
+          throw new Error(
+            `Missing ${lang} title for "${text?.en ?? text?.es ?? "?"}" in ${level.id}`,
+          );
+        }
+      }
+    }
     for (const lesson of lessons) {
       for (const item of lesson.items) {
         for (const lang of BASE_LANGUAGES) {
           if (!hasWord(item, lang)) {
             const word = item.en ?? item.es ?? "?";
-            throw new Error(`Missing ${lang} for "${word}" in ${level.id}, "${lesson.title}"`);
+            throw new Error(`Missing ${lang} for "${word}" in ${level.id}, "${lesson.title.en}"`);
           }
         }
       }

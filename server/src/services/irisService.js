@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import config from "../config/env.js";
 import { baseLanguageFor } from "../config/languages.js";
 import { MESSAGES } from "../config/messages.js";
-import { getNodeCards } from "./curriculumService.js";
+import { getNodeCards, inBase } from "./curriculumService.js";
 
 // How Iris is contained. Her instructions steer the model, but nothing here
 // relies on the model obeying them:
@@ -45,7 +45,7 @@ export const lessonContext = (node, language, preferred) =>
   node
     ? {
         id: node.id,
-        title: node.title,
+        title: inBase(node.title, language, preferred),
         level: node.level,
         words: getNodeCards(node, language, preferred).slice(0, MAX_CONTEXT_WORDS),
       }

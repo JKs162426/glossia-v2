@@ -16,23 +16,27 @@ export const SPANISH_MEANING = `LEFT JOIN category_words es
 // `base` is the base language in effect (baseLanguageFor).
 export const meaningsFromSpanish = (language, base) => base === "es" && language !== "en";
 
+// SQL for a deck's name in the base language in effect; the `?` is whether
+// it's Spanish. A deck without a Spanish name shows the English one.
+export const DECK_NAME = "IF(?, COALESCE(c.name_es, c.name), c.name)";
+
 // word_count lets the UI hide/disable decks that don't exist in a language.
-export const getAllCategories = async (language) => {
+export const getAllCategories = async (language, base) => {
   const [rows] = await pool.query(
-    `SELECT c.id, c.name, c.icon, COUNT(w.id) AS word_count
+    `SELECT c.id, ${DECK_NAME} AS name, c.icon, COUNT(w.id) AS word_count
      FROM categories c
      LEFT JOIN category_words w ON w.category_id = c.id AND w.language = ?
      GROUP BY c.id
      ORDER BY c.id`,
-    [language],
+    [base === "es", language],
   );
   return rows.map((row) => ({ ...row, word_count: Number(row.word_count) }));
 };
 
-export const getCategoryById = async (id) => {
+export const getCategoryById = async (id, base) => {
   const [rows] = await pool.query(
-    "SELECT id, name, icon FROM categories WHERE id = ?",
-    [id],
+    `SELECT c.id, ${DECK_NAME} AS name, c.icon FROM categories c WHERE c.id = ?`,
+    [base === "es", id],
   );
   return rows[0];
 };

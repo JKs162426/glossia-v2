@@ -5,23 +5,25 @@ import {
   getRecentSessions,
 } from "../models/statsModel.js";
 import { getLessonProgress } from "../models/progressModel.js";
-import { buildPath, findCurrentNode } from "../services/curriculumService.js";
+import { buildPath, findCurrentNode, inBase } from "../services/curriculumService.js";
+import { baseLanguageFor } from "../config/languages.js";
 import { computeStreak, lastSevenDays } from "../services/activityService.js";
 
 export const getOverview = async (req, res) => {
   const userId = req.user.id;
   const { language } = req.query;
+  const preferred = req.user.baseLanguage;
 
   const [counts, activity, recentFavorites, recentSessions, progress] =
     await Promise.all([
       getCounts(userId, language, req.today),
       getActivityDays(userId, req.today),
       getRecentFavorites(userId),
-      getRecentSessions(userId),
+      getRecentSessions(userId, baseLanguageFor(language, preferred)),
       getLessonProgress(userId, language),
     ]);
 
-  const levels = buildPath(progress, language, req.user.baseLanguage);
+  const levels = buildPath(progress, language, preferred);
   const current = findCurrentNode(new Set(progress.keys()));
 
   res.json({
@@ -37,9 +39,9 @@ export const getOverview = async (req, res) => {
     nextLesson: current && {
       id: current.id,
       type: current.type,
-      title: current.title,
+      title: inBase(current.title, language, preferred),
       level: current.level,
-      unitTitle: current.unitTitle,
+      unitTitle: inBase(current.unitTitle, language, preferred),
       unitIcon: current.unitIcon,
     },
   });

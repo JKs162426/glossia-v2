@@ -487,11 +487,13 @@ e2e/                   End-to-end tests (Playwright)
 
 ### Adding a lesson
 
-Add an entry to a unit's `lessons` in `curriculum.js`. English and Spanish
-are required on every word; the other languages are optional (with pinyin
-and romaji for Chinese and Japanese). The server checks at startup
-(`checkContent` in `curriculumService.js`) that every word has English and
-Spanish and that no level repeats a word in the same language.
+Add an entry to a unit's `lessons` in `curriculum.js`. Titles are
+`{ en, es }`, and the API returns the one in the learner's base language.
+English and Spanish are required on every title and every word; the other
+languages are optional (with pinyin and romaji for Chinese and Japanese). The
+server checks at startup (`checkContent` in `curriculumService.js`) that every
+title and word has English and Spanish and that no level repeats a word in the
+same language.
 
 Other right answers for a typed word go in `synonyms.js`, under the word as
 `curriculum.js` writes it. The server also checks them at startup
@@ -568,8 +570,9 @@ message. Components read it with `useI18n()`:
 To add text, add its key to both files: a test fails when a key, a
 placeholder or a plural form is missing in one of them. Without a provider
 (most component tests) the interface is in English. Every page is translated.
-Still in English: content titles (levels, units, lessons, flashcard topics), which come
-from `curriculum.js` and the database, and the emails.
+Content titles come from the API in the learner's base language: levels, units
+and lessons from `curriculum.js`, flashcard topics from `categories.name` and
+`name_es`. Only the emails are still in English.
 
 Badge names and descriptions are in the dictionaries by the server's badge id
 (`badge.on-fire.name`); a test fails when the English text differs from
