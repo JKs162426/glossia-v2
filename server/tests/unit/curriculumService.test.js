@@ -3,6 +3,7 @@ import { LEVELS } from "../../src/data/curriculum.js";
 import {
   buildPath,
   checkContent,
+  checkSynonyms,
   computeStatuses,
   getLanguages,
   languagesWithContent,
@@ -206,6 +207,31 @@ describe("curriculum content", () => {
       const cards = getLevelCards(level, "ja");
       expect(cards.every((c) => c.term && c.hint && /^[\x20-\x7e…āīūēō]+$/.test(c.hint)), level).toBe(true);
     }
+  });
+});
+
+describe("checkSynonyms (run at startup)", () => {
+  const items = [
+    { en: "job", es: "el trabajo" },
+    { en: "to work", es: "trabajar" },
+  ];
+  const levels = [{ id: "A2", units: [{ title: "Unit", lessons: [{ title: "Lesson", items }] }] }];
+
+  it("accepts a synonym that is no other word", () => {
+    expect(() => checkSynonyms(levels, { es: { "el trabajo": ["empleo"] } })).not.toThrow();
+  });
+
+  it("rejects synonyms of a word no lesson teaches", () => {
+    expect(() => checkSynonyms(levels, { es: { empleo: ["trabajo"] } })).toThrow(
+      'Synonyms for "empleo" (es)',
+    );
+  });
+
+  it("rejects a synonym that would be graded as another word of the level", () => {
+    // "to" is dropped like an article, so "work" is also "to work".
+    expect(() => checkSynonyms(levels, { en: { job: ["work"] } })).toThrow(
+      'Synonym "work" of "job" is another en word in A2',
+    );
   });
 });
 

@@ -48,6 +48,21 @@ describe("checkTyped", () => {
     expect(checkTyped(input, expected, language)).toEqual({ correct: true });
   });
 
+  it.each([
+    ["carro", "el coche", "es", ["carro", "auto"]],
+    ["El auto", "el coche", "es", ["carro", "auto"]],
+    ["the store", "shop", "en", ["store"]],
+    ["start", "to begin", "en", ["to start"]],
+  ])("accepts the synonym %j for %j (%s)", (input, expected, language, synonyms) => {
+    expect(checkTyped(input, expected, language, synonyms)).toEqual({ correct: true });
+  });
+
+  it("still accepts the word itself, and rejects others, when there are synonyms", () => {
+    expect(checkTyped("coche", "el coche", "es", ["carro"]).correct).toBe(true);
+    expect(checkTyped("casa", "el coche", "es", ["carro"]).correct).toBe(false);
+    expect(checkTyped("carro", "el coche", "es").correct).toBe(false);
+  });
+
   it("still needs the right letters", () => {
     expect(checkTyped("como esta", "¿cómo estás?", "es").correct).toBe(false);
     expect(checkTyped("cafa", "el café", "es").correct).toBe(false);
@@ -123,6 +138,22 @@ describe("buildExercises", () => {
     const types = lesson("es").map((e) => e.type);
     expect(types.filter((t) => t === "type")).toHaveLength(2);
     expect(types).not.toContain("listen");
+  });
+
+  it("sends the synonyms with a typing exercise, and grades them as right", () => {
+    const cards = getNodeCards(getNode("a2-u6-l1"), "es"); // every word has synonyms but "triste"
+    const exercises = buildExercises({ type: "lesson", cards, distractors: cards, language: "es" });
+    const at = exercises.findIndex((e) => e.type === "type" && e.synonyms.length > 0);
+    expect(at).toBeGreaterThan(-1);
+    const answers = rightAnswers(exercises);
+    answers[at] = exercises[at].synonyms[0];
+    expect(gradeAnswers(exercises, answers, "es").every(Boolean)).toBe(true);
+  });
+
+  it("grades a typing exercise saved before synonyms existed", () => {
+    const old = [{ type: "type", answer: "el coche" }];
+    expect(gradeAnswers(old, ["coche"], "es")).toEqual([true]);
+    expect(gradeAnswers(old, ["carro"], "es")).toEqual([false]);
   });
 
   it("uses listening instead of typing for Russian and Chinese when the browser can speak", () => {

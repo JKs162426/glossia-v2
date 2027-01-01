@@ -23,7 +23,8 @@ Iris, the AI tutor, answering questions about a lesson's words:
   previews its lessons and their words.
   Typed answers only need the right letters: case, accents, apostrophes,
   ¿ ? ¡ ! and a missing article don't count against the learner, and the lesson
-  then shows how the word is written. Every word is shown with a capital first letter
+  then shows how the word is written. In English and Spanish, common synonyms
+  and regional words count too ("carro" for "el coche"). Every word is shown with a capital first letter
   (`client/src/lib/words.js`); it's stored and sent to the API as written in
   the curriculum.
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
@@ -160,7 +161,7 @@ npm run lint
   - stars, XP, the streak and the 7-day chart;
   - the Google OAuth `state` check and the JWT (HS256 only, expired or edited
     tokens rejected, httpOnly cookie);
-  - typed-answer checking (articles, accents, apostrophes, case, `l'`) and exercise building
+  - typed-answer checking (articles, accents, apostrophes, case, `l'`) and synonyms, and exercise building
     (12 per lesson, 11 per checkpoint, 4 different options);
   - bad requests: invalid JSON → 400 and bodies over 20 KB → 413, with no
     internal details in any error response;
@@ -314,6 +315,7 @@ e2e/                   End-to-end tests (Playwright)
 | Area | Where |
 | --- | --- |
 | Learning path content (A1/A2, every language) | `server/src/data/curriculum.js` |
+| Other right answers when a word is typed | `server/src/data/synonyms.js` |
 | Path order, unlocking, lesson ids | `server/src/services/curriculumService.js` |
 | Stars and XP for a finished lesson | `server/src/services/scoringService.js` |
 | XP level on the dashboard (100 XP per level) | `client/src/lib/xpLevel.js` |
@@ -487,6 +489,11 @@ are required on every word; the other languages are optional (with pinyin
 and romaji for Chinese and Japanese). The server checks at startup
 (`checkContent` in `curriculumService.js`) that every word has English and
 Spanish and that no level repeats a word in the same language.
+
+Other right answers for a typed word go in `synonyms.js`, under the word as
+`curriculum.js` writes it. The server also checks them at startup
+(`checkSynonyms`): each belongs to a word of a lesson and isn't another word
+of the same level. They're sent with the typing exercise (`synonyms`).
 
 A language is offered only while every word of every level has it.
 `GET /api/learn/languages` lists each one with `available`, and
