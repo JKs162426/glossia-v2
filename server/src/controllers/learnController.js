@@ -5,6 +5,7 @@ import {
   getLevelCards,
   getNode,
   getNodeCards,
+  inBase,
   isLanguageAvailable,
   nextNodeAfter,
 } from "../services/curriculumService.js";
@@ -60,9 +61,9 @@ export const getPath = async (req, res) => {
 const lessonInfo = (node, language, preferred) => ({
   id: node.id,
   type: node.type,
-  title: node.title,
+  title: inBase(node.title, language, preferred),
   level: node.level,
-  unitTitle: node.unitTitle,
+  unitTitle: inBase(node.unitTitle, language, preferred),
   unitIcon: node.unitIcon,
   language,
   baseLanguage: baseLanguageFor(language, preferred),

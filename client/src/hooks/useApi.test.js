@@ -33,6 +33,24 @@ describe("useApi", () => {
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 
+  it("asks again when the base language changes, cached or not, and keeps each one", async () => {
+    for (const cache of [false, true]) {
+      api.get.mockReset();
+      api.get.mockImplementation(async () => ({ data: api.get.mock.calls.length }));
+      const { result, rerender } = renderHook(
+        ({ base }) => useApi("/categories?language=fr", { cache, base }),
+        { initialProps: { base: "en" } },
+      );
+      await waitFor(() => expect(result.current.data).toBe(1));
+      rerender({ base: "es" });
+      expect(result.current).toMatchObject({ loading: true, data: null });
+      await waitFor(() => expect(result.current.data).toBe(2));
+      expect(api.get).toHaveBeenLastCalledWith("/categories?language=fr");
+      rerender({ base: "en" });
+      await waitFor(() => expect(result.current.data).toBe(cache ? 1 : 3));
+    }
+  });
+
   it("doesn't keep an error, so the next visit tries again", async () => {
     api.get.mockRejectedValueOnce(new Error("offline"));
     expect((await load("/categories/2/deck", { cache: true })).error).toBeTruthy();

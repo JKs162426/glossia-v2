@@ -51,6 +51,41 @@ test("a learner of French switches the meanings to Spanish and back", async ({ p
   });
 });
 
+test("switching to Spanish brings the titles of lessons and decks in Spanish too", async ({
+  page,
+  user,
+  dbPool,
+}) => {
+  await dbPool.query("UPDATE users SET target_language = 'fr' WHERE id = ?", [user.id]);
+  await dbPool.query(
+    "INSERT INTO flashcard_sessions (user_id, category_id, language, correct, total) VALUES (?, 1, 'fr', 5, 6)",
+    [user.id],
+  );
+
+  // Seen in English first, so the decks are already in the page's cache.
+  await page.goto("/flashcards");
+  await expect(page.getByRole("link", { name: /Greetings/ })).toBeVisible();
+  await page.getByRole("link", { name: "Learn", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "First Words" })).toBeVisible();
+
+  await page
+    .getByRole("group", { name: "I speak" })
+    .getByRole("radio", { name: "Español" })
+    .check();
+  await expect(page.getByRole("heading", { name: "Primeras palabras" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Principiante" })).toBeVisible();
+  await expect(page.getByText("Prueba: Primeras palabras", { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "Tarjetas", exact: true }).click();
+  await page.getByRole("link", { name: /Saludos/ }).click();
+  await expect(page.getByText("Saludos").first()).toBeVisible();
+
+  await page.getByRole("link", { name: "Inicio", exact: true }).click();
+  await expect(page.locator(".continue-card")).toContainText("Primeras palabras");
+  await expect(page.locator(".continue-card")).toContainText("Principiante");
+  await expect(page.locator(".activity-list").first()).toContainText("Saludos");
+});
+
 test("Spanish can't be the base while learning Spanish", async ({ page, user }) => {
   // New accounts learn Spanish.
   await page.goto("/account");

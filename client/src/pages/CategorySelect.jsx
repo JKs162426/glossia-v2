@@ -33,9 +33,12 @@ function DeckCard({ to, icon, name, count, emptyText }) {
 }
 
 function CategorySelect() {
-  const { targetLanguage } = useLanguage();
+  const { targetLanguage, baseLanguage } = useLanguage();
   const { t, rich, languageName } = useI18n();
-  const categories = useApi(`/categories?language=${targetLanguage}`, { cache: true });
+  const categories = useApi(`/categories?language=${targetLanguage}`, {
+    cache: true,
+    base: baseLanguage,
+  });
   const favorites = useApi(`/favorites?language=${targetLanguage}`);
   const due = useApi(`/flashcards/due?language=${targetLanguage}`);
 

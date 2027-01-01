@@ -315,9 +315,11 @@ function LevelPanel({ level, previous, language, openedLevelId, celebrateFor, on
 }
 
 function Learn() {
-  const { targetLanguage } = useLanguage();
+  const { targetLanguage, baseLanguage } = useLanguage();
   const { t, rich, languageName } = useI18n();
-  const { data, loading, error, reload } = useApi(`/learn/path?language=${targetLanguage}`);
+  const { data, loading, error, reload } = useApi(`/learn/path?language=${targetLanguage}`, {
+    base: baseLanguage,
+  });
   const location = useLocation();
   const navigate = useNavigate();
   const pathRef = useRef(null);

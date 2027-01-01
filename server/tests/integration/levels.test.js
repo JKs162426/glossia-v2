@@ -51,9 +51,13 @@ describe("levels on the path", () => {
 
     for (const node of nodesOf(a1Level)) expect(node).not.toHaveProperty("words");
 
-    expect(a2Level.units[0].title).toBe(getNode(firstA2).unitTitle);
+    expect(a2Level.units[0].title).toBe(getNode(firstA2).unitTitle.en);
     const [first] = lessonsOf(a2Level);
-    expect(first).toMatchObject({ id: firstA2, title: getNode(firstA2).title, status: "locked" });
+    expect(first).toMatchObject({
+      id: firstA2,
+      title: getNode(firstA2).title.en,
+      status: "locked",
+    });
     expect(first.words).toEqual(firstA2Words.map((w) => ({ term: w.fr, meaning: w.en })));
     for (const node of nodesOf(a2Level)) {
       if (node.type === "checkpoint") expect(node).not.toHaveProperty("words");

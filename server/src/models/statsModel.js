@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { DECK_NAME } from "./categoryModel.js";
 import { COUNT_DUE_SQL } from "./reviewModel.js";
 import { computeStreak } from "../services/activityService.js";
 
@@ -50,11 +51,13 @@ export const getRecentFavorites = async (userId, limit = 4) => {
   return rows;
 };
 
-export const getRecentSessions = async (userId, limit = 4) => {
+// `base` is the base language in effect: deck names are in it. `deck` tells
+// the review and favorites decks apart, which the client names itself.
+export const getRecentSessions = async (userId, base, limit = 4) => {
   const [rows] = await pool.query(
-    `SELECT s.id, s.language, s.correct, s.total, s.created_at,
+    `SELECT s.id, s.language, s.correct, s.total, s.created_at, s.deck,
             CASE s.deck WHEN 'review' THEN 'Review' WHEN 'favorites' THEN 'Favorites'
-              ELSE c.name END AS category,
+              ELSE ${DECK_NAME} END AS category,
             CASE s.deck WHEN 'review' THEN 'repeat' WHEN 'favorites' THEN 'star'
               ELSE c.icon END AS icon
      FROM flashcard_sessions s
@@ -62,7 +65,7 @@ export const getRecentSessions = async (userId, limit = 4) => {
      WHERE s.user_id = ?
      ORDER BY s.created_at DESC, s.id DESC
      LIMIT ?`,
-    [userId, limit],
+    [base === "es", userId, limit],
   );
   return rows;
 };

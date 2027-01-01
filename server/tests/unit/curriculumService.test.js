@@ -235,11 +235,39 @@ describe("checkSynonyms (run at startup)", () => {
   });
 });
 
+describe("titles", () => {
+  const titlesOf = (language, preferred) =>
+    buildPath(new Map(), language, preferred).flatMap((level) => [
+      level.title,
+      level.description,
+      ...level.units.flatMap((unit) => [unit.title, ...unit.nodes.map((node) => node.title)]),
+    ]);
+
+  it("are all in Spanish for a learner who speaks Spanish, and none is left in English", () => {
+    const english = titlesOf("fr", "en");
+    const spanish = titlesOf("fr", "es");
+    expect(spanish).toContain("Primeras palabras");
+    expect(spanish).toContain("Prueba: Primeras palabras");
+    spanish.forEach((title, i) => {
+      expect(title, english[i]).toEqual(expect.any(String));
+      expect(title).not.toBe(english[i]);
+    });
+  });
+
+  it("are in English while learning Spanish, and in Spanish while learning English", () => {
+    expect(titlesOf("es", "es")).toEqual(titlesOf("fr", "en"));
+    expect(titlesOf("en", "en")).toEqual(titlesOf("fr", "es"));
+  });
+});
+
 describe("checkContent (run at startup)", () => {
+  const both = (text) => ({ en: text, es: `${text} (es)` });
   // One level with one lesson holding the given words.
   const level = (id, items) => ({
     id,
-    units: [{ title: "Unit", lessons: [{ title: "Lesson", items }] }],
+    title: both("Level"),
+    description: both("About it"),
+    units: [{ title: both("Unit"), lessons: [{ title: both("Lesson"), items }] }],
   });
   const word = (en, es, more = {}) => ({ en, es, ...more });
 
@@ -250,6 +278,20 @@ describe("checkContent (run at startup)", () => {
     expect(() => checkContent([level("B1", [word(undefined, "hola")])])).toThrow(
       'Missing en for "hola" in B1, "Lesson"',
     );
+  });
+
+  it("requires English and Spanish on every title and level description", () => {
+    const ok = level("A1", [word("hello", "hola")]);
+    expect(() => checkContent([ok])).not.toThrow();
+    const unit = ok.units[0];
+    for (const bad of [
+      { ...ok, title: { en: "Level" } },
+      { ...ok, description: undefined },
+      { ...ok, units: [{ ...unit, title: "Unit" }] },
+      { ...ok, units: [{ ...unit, lessons: [{ ...unit.lessons[0], title: { en: "Lesson" } }] }] },
+    ]) {
+      expect(() => checkContent([bad])).toThrow(/Missing (en|es) title/);
+    }
   });
 
   it("counts a blank or non-text word as missing", () => {
