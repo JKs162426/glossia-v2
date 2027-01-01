@@ -5,7 +5,10 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Plays the lesson open in `page`, answering every exercise right the way a
 // learner would: reading the prompt, then clicking or typing. The answers
 // come from the lesson's own words (GET /api/learn/lessons/:id).
-export async function playLesson(page, lessonId, language = "es") {
+// `typeInstead` maps a word to a synonym to type in its place; returns how
+// many were typed.
+export async function playLesson(page, lessonId, language = "es", { typeInstead = {} } = {}) {
+  let synonymsTyped = 0;
   const res = await page.request.get(`/api/learn/lessons/${lessonId}?language=${language}`);
   expect(res.ok()).toBe(true);
   const { cards } = await res.json();
@@ -21,9 +24,10 @@ export async function playLesson(page, lessonId, language = "es") {
   for (;;) {
     // The next exercise, or the results once the last one is saved.
     await expect(prompt.or(results)).toBeVisible();
-    if (await results.isVisible()) return;
+    if (await results.isVisible()) return synonymsTyped;
 
     const question = await prompt.innerText();
+    let synonymOf;
     if (question === "Match the pairs") {
       const left = page.locator(".match-col").first().getByRole("button");
       const right = page.locator(".match-col").nth(1);
@@ -36,7 +40,9 @@ export async function playLesson(page, lessonId, language = "es") {
     } else {
       const shown = (await page.locator(".prompt-text").innerText()).replace(/[“”]/g, "");
       if (question.startsWith("Write this")) {
-        await page.getByRole("textbox").fill(termFor.get(key(shown)));
+        const term = termFor.get(key(shown));
+        if (Object.hasOwn(typeInstead, term)) synonymOf = term;
+        await page.getByRole("textbox").fill(typeInstead[term] ?? term);
       } else {
         const answer =
           question === "What does this mean?" ? meaningOf.get(key(shown)) : termFor.get(key(shown));
@@ -50,6 +56,10 @@ export async function playLesson(page, lessonId, language = "es") {
     }
 
     await expect(page.getByText("Correct!", { exact: true })).toBeVisible();
+    if (synonymOf) {
+      synonymsTyped += 1;
+      await expect(page.locator(".feedback-text")).toContainText(synonymOf, { ignoreCase: true });
+    }
     await page.getByRole("button", { name: "Continue" }).click();
   }
 }
