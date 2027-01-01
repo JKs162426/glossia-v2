@@ -3,6 +3,8 @@
 // (answers included, for instant feedback), sends back what the learner
 // actually picked or typed, and the score is computed here.
 
+import { synonymsOf } from "../data/synonyms.js";
+
 // Languages whose script is easy to type on any keyboard.
 const TYPEABLE = new Set(["en", "es", "fr", "de", "it", "pt"]);
 
@@ -50,14 +52,15 @@ const withoutArticle = (text, language) => {
 // the word is written.
 // The client has the same function (client/src/lib/exercises.js) for its
 // instant feedback; keep both in sync.
-export function checkTyped(input, expected, language) {
+// `synonyms` are other right answers ("carro" for "el coche").
+export function checkTyped(input, expected, language, synonyms = []) {
   const letters = (text) => stripAccents(text).replaceAll("'", "");
   const plain = (text) => letters(withoutArticle(clean(text), language));
-  const correct =
-    plain(input) === plain(expected) ||
+  const matches = (answer) =>
+    plain(input) === plain(answer) ||
     // "leau" for "l'eau": without its apostrophe the article can't be told apart.
-    letters(clean(input)) === letters(clean(expected));
-  return { correct };
+    letters(clean(input)) === letters(clean(answer));
+  return { correct: [expected, ...synonyms].some(matches) };
 }
 
 const pickOptions = (card, field, pool) => {
@@ -94,7 +97,12 @@ const listen = (card, pool) => ({
   answer: card.term,
 });
 
-const typing = (card) => ({ type: "type", card, answer: card.term });
+const typing = (card, language) => ({
+  type: "type",
+  card,
+  answer: card.term,
+  synonyms: synonymsOf(card.term, language),
+});
 
 const match = (cards) => ({ type: "match", pairs: cards });
 
@@ -106,7 +114,7 @@ export function buildExercises({ type, cards, distractors, language, canSpeak })
   const pool = [...cards, ...distractors];
   const production = (card) =>
     TYPEABLE.has(language)
-      ? typing(card)
+      ? typing(card, language)
       : canSpeak
         ? listen(card, pool)
         : reverse(card, pool);
@@ -161,7 +169,9 @@ export function gradeAnswers(exercises, answers, language) {
     const answer = answers[i];
     if (exercise.type === "match") return matchIsRight(exercise.pairs, answer);
     if (typeof answer !== "string") return false;
-    if (exercise.type === "type") return checkTyped(answer, exercise.answer, language).correct;
+    if (exercise.type === "type") {
+      return checkTyped(answer, exercise.answer, language, exercise.synonyms).correct;
+    }
     return answer === exercise.answer;
   });
 }

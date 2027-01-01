@@ -1,4 +1,6 @@
 import { LEVELS } from "../data/curriculum.js";
+import { SYNONYMS } from "../data/synonyms.js";
+import { checkTyped } from "./exerciseService.js";
 import { BASE_LANGUAGES, LANGUAGE_CODES, baseLanguageFor } from "../config/languages.js";
 
 // How a word is read, for scripts a beginner can't sound out yet. Lessons
@@ -168,6 +170,36 @@ export const checkContent = (levels) => {
 };
 
 checkContent(LEVELS);
+
+// Also checked at startup:
+// - every synonym belongs to a word of the lessons, so a word that is renamed
+//   doesn't leave its synonyms behind;
+// - a synonym is never another word of the same level, or typing that other
+//   word by mistake would count as right.
+export const checkSynonyms = (levels, synonyms) => {
+  const levelItems = levels.map((level) => ({
+    id: level.id,
+    items: level.units.flatMap((unit) => unit.lessons.flatMap((lesson) => lesson.items)),
+  }));
+  for (const [lang, words] of Object.entries(synonyms)) {
+    for (const [term, others] of Object.entries(words)) {
+      const homes = levelItems.filter(({ items }) => items.some((item) => item[lang] === term));
+      if (homes.length === 0) {
+        throw new Error(`Synonyms for "${term}" (${lang}), which no lesson teaches`);
+      }
+      for (const { id, items } of homes) {
+        for (const item of items.filter((word) => word[lang] !== term && hasWord(word, lang))) {
+          const clash = others.find((other) => checkTyped(other, item[lang], lang).correct);
+          if (clash) {
+            throw new Error(`Synonym "${clash}" of "${term}" is another ${lang} word in ${id}`);
+          }
+        }
+      }
+    }
+  }
+};
+
+checkSynonyms(LEVELS, SYNONYMS);
 
 // The languages that can be learned: every word of every level has them.
 // English and Spanish always do (checkContent); a language missing any word

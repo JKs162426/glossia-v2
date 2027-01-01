@@ -35,12 +35,13 @@ const withoutArticle = (text, language) => {
 // ¿ or ?, and "im fine" no apostrophe), a missing article and missing accents,
 // which many keyboards make hard to type. Only the letters have to be right; the lesson then shows how
 // the word is written.
-export function checkTyped(input, expected, language) {
+// `synonyms` are other right answers ("carro" for "el coche").
+export function checkTyped(input, expected, language, synonyms = []) {
   const letters = (text) => stripAccents(text).replaceAll("'", "");
   const plain = (text) => letters(withoutArticle(clean(text), language));
-  const correct =
-    plain(input) === plain(expected) ||
+  const matches = (answer) =>
+    plain(input) === plain(answer) ||
     // "leau" for "l'eau": without its apostrophe the article can't be told apart.
-    letters(clean(input)) === letters(clean(expected));
-  return { correct };
+    letters(clean(input)) === letters(clean(answer));
+  return { correct: [expected, ...synonyms].some(matches) };
 }

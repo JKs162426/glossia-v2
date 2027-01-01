@@ -37,6 +37,21 @@ describe("checkTyped", () => {
     expect(checkTyped(input, expected, language)).toEqual({ correct: true });
   });
 
+  it.each([
+    ["carro", "el coche", "es", ["carro", "auto"]],
+    ["El auto", "el coche", "es", ["carro", "auto"]],
+    ["the store", "shop", "en", ["store"]],
+    ["start", "to begin", "en", ["to start"]],
+  ])("accepts the synonym %j for %j (%s)", (input, expected, language, synonyms) => {
+    expect(checkTyped(input, expected, language, synonyms)).toEqual({ correct: true });
+  });
+
+  it("still accepts the word itself, and rejects others, when there are synonyms", () => {
+    expect(checkTyped("coche", "el coche", "es", ["carro"]).correct).toBe(true);
+    expect(checkTyped("casa", "el coche", "es", ["carro"]).correct).toBe(false);
+    expect(checkTyped("carro", "el coche", "es").correct).toBe(false);
+  });
+
   it("still needs the right letters", () => {
     expect(checkTyped("como esta", "¿cómo estás?", "es").correct).toBe(false);
     expect(checkTyped("cafa", "el café", "es").correct).toBe(false);

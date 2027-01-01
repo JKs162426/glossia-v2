@@ -263,7 +263,9 @@ function LessonRunner({ lesson }) {
     if (exercise.type === "type") {
       if (!typed.trim()) return;
       keepAnswer(typed);
-      registerAnswer(checkTyped(typed, exercise.answer, lesson.language).correct);
+      registerAnswer(
+        checkTyped(typed, exercise.answer, lesson.language, exercise.synonyms).correct,
+      );
     } else if (selected !== null) {
       keepAnswer(selected);
       registerAnswer(selected === exercise.answer);
