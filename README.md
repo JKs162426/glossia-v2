@@ -23,7 +23,9 @@ Iris, the AI tutor, answering questions about a lesson's words:
   previews its lessons and their words.
   Typed answers only need the right letters: case, accents, apostrophes,
   ¿ ? ¡ ! and a missing article don't count against the learner, and the lesson
-  then shows how the word is written. In English and Spanish, common synonyms
+  then shows how the word is written. A lesson has every word written once, two
+  of them from a dictation when the browser can speak (Russian, Chinese and
+  Japanese use listening and choices instead). In English and Spanish, common synonyms
   and regional words count too ("carro" for "el coche"). Every word is shown with a capital first letter
   (`client/src/lib/words.js`); it's stored and sent to the API as written in
   the curriculum.
@@ -43,7 +45,7 @@ Iris, the AI tutor, answering questions about a lesson's words:
 - **Favorites**: words saved from Iris's answers (and earlier from the
   translator), to review and practice
 - **Badges**: six milestones (a 7-day streak, 100 words, a lesson in under
-  90 seconds, 3 languages, A1 with 90%+, a lesson late at night), earned
+  2 minutes, 3 languages, A1 with 90%+, a lesson late at night), earned
   automatically. A toast announces each one, the dashboard and the Account
   page show the earned ones, and `/badges` lists them all
 - **Accounts** with email/password or Google sign-in. A new email/password
@@ -162,7 +164,8 @@ npm run lint
   - the Google OAuth `state` check and the JWT (HS256 only, expired or edited
     tokens rejected, httpOnly cookie);
   - typed-answer checking (articles, accents, apostrophes, case, `l'`) and synonyms, and exercise building
-    (12 per lesson, 11 per checkpoint, 4 different options);
+    (16 per lesson with every word written once, 13 per checkpoint, 4 different
+    options);
   - bad requests: invalid JSON → 400 and bodies over 20 KB → 413, with no
     internal details in any error response;
   - animations: which nodes the path celebrates after a lesson (and that a

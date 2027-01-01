@@ -69,9 +69,9 @@ describe("earnedBadgeIds", () => {
     expect(earns({ wordsLearned: 100 })).toEqual(["first-hundred"]);
   });
 
-  it("gives Speed Run to a lesson under 90 seconds with 80% or more", () => {
-    expect(earns({ lesson: { ...lesson, seconds: 89, score: 80 } })).toEqual(["speed-run"]);
-    expect(earns({ lesson: { ...lesson, seconds: 90 } })).toEqual([]);
+  it("gives Speed Run to a lesson under 2 minutes with 80% or more", () => {
+    expect(earns({ lesson: { ...lesson, seconds: 119, score: 80 } })).toEqual(["speed-run"]);
+    expect(earns({ lesson: { ...lesson, seconds: 120 } })).toEqual([]);
     expect(earns({ lesson: { ...lesson, seconds: 10, score: 79 } })).toEqual([]);
   });
 

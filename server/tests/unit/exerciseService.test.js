@@ -90,21 +90,28 @@ describe("buildExercises", () => {
   const checkpoint = (language = "es", canSpeak = false) =>
     buildExercises({ type: "checkpoint", cards: makeCards(12), distractors: levelCards, language, canSpeak });
 
-  it("builds 12 exercises for every lesson and 11 for every checkpoint", () => {
-    for (const id of getNodeOrder()) {
-      const node = getNode(id);
-      const exercises = buildExercises({
-        type: node.type,
-        cards: getNodeCards(node, "es"),
-        distractors: getLevelCards(node.level, "es"),
-        language: "es",
-      });
-      expect(exercises, id).toHaveLength(node.type === "checkpoint" ? 11 : 12);
-    }
-  });
+  it.each([
+    ["es", 16, 13],
+    ["ru", 12, 11],
+  ])(
+    "in %s, builds %i exercises for every lesson and %i for every checkpoint",
+    (language, perLesson, perCheckpoint) => {
+      for (const id of getNodeOrder()) {
+        const node = getNode(id);
+        const exercises = buildExercises({
+          type: node.type,
+          cards: getNodeCards(node, language),
+          distractors: getLevelCards(node.level, language),
+          language,
+          canSpeak: true,
+        });
+        expect(exercises, id).toHaveLength(node.type === "checkpoint" ? perCheckpoint : perLesson);
+      }
+    },
+  );
 
   it("gives every exercise its position as id", () => {
-    expect(lesson().map((e) => e.id)).toEqual([...Array(12).keys()]);
+    expect(lesson().map((e) => e.id)).toEqual([...Array(16).keys()]);
   });
 
   it("starts a lesson by showing every word once (recognition before recall)", () => {
@@ -135,9 +142,47 @@ describe("buildExercises", () => {
   });
 
   it("asks to type the word in languages with a Latin keyboard", () => {
-    const types = lesson("es").map((e) => e.type);
-    expect(types.filter((t) => t === "type")).toHaveLength(2);
-    expect(types).not.toContain("listen");
+    for (const build of [lesson, checkpoint]) {
+      const types = build("es", true).map((e) => e.type);
+      expect(types.filter((t) => t === "type")).toHaveLength(6);
+      expect(types).not.toContain("listen");
+    }
+  });
+
+  it("has every word of a lesson written once, after seeing them all", () => {
+    for (const canSpeak of [true, false]) {
+      const exercises = lesson("es", canSpeak);
+      const written = exercises.filter((e) => e.type === "type");
+      expect(written.map((e) => e.answer).sort()).toEqual(lessonCards.map((c) => c.term).sort());
+      const firstWritten = exercises.findIndex((e) => e.type === "type");
+      expect(exercises.findLastIndex((e) => e.type === "choice")).toBeLessThan(firstWritten);
+    }
+  });
+
+  it("asks every word of a checkpoint once on its own", () => {
+    const asked = checkpoint("es", true).filter((e) => e.card);
+    expect(new Set(asked.map((e) => e.card.term)).size).toBe(12);
+    expect(asked).toHaveLength(12);
+  });
+
+  it("dictates 2 of the written words, only when the browser can speak", () => {
+    for (const build of [lesson, checkpoint]) {
+      expect(build("es", true).filter((e) => e.dictation)).toHaveLength(2);
+      expect(build("es", false).filter((e) => e.dictation)).toHaveLength(0);
+      expect(build("ru", true).filter((e) => e.dictation)).toHaveLength(0);
+    }
+  });
+
+  it("takes only the word that was said as the answer to a dictation", () => {
+    const cards = getNodeCards(getNode("a2-u6-l1"), "es"); // "cansado", "enfadado"…
+    const exercises = buildExercises({
+      type: "lesson",
+      cards,
+      distractors: cards,
+      language: "es",
+      canSpeak: true,
+    });
+    expect(exercises.filter((e) => e.dictation).map((e) => e.synonyms)).toEqual([[], []]);
   });
 
   it("sends the synonyms with a typing exercise, and grades them as right", () => {

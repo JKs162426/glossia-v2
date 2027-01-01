@@ -2,7 +2,7 @@ import { test, expect } from "../fixtures.js";
 import { playLesson } from "./helpers/lesson.js";
 
 // A lesson played straight through takes seconds, so it earns Speed Run
-// (under 90 seconds with 80% or more). Night Owl may come with it, depending
+// (under 2 minutes with 80% or more). Night Owl may come with it, depending
 // on the hour, so the tests only look for Speed Run.
 
 test("a fast lesson earns Speed Run: a toast on the results, then the badge everywhere", async ({
@@ -14,7 +14,7 @@ test("a fast lesson earns Speed Run: a toast on the results, then the badge ever
 
   const toast = page.getByRole("status").filter({ hasText: "You earned" });
   await expect(toast).toContainText("You earned: Speed Run!");
-  await expect(toast).toContainText("Finish a lesson in under 90 seconds with 80% or more.");
+  await expect(toast).toContainText("Finish a lesson in under 2 minutes with 80% or more.");
 
   await toast.getByRole("link", { name: "See your badges" }).click();
   await expect(page).toHaveURL(/\/badges$/);

@@ -1,4 +1,5 @@
 import { test, expect } from "../fixtures.js";
+import { playLesson } from "./helpers/lesson.js";
 
 // Records what the app says instead of playing it, and gives the browser a
 // fixed list of voices: each machine has its own (GitHub's Linux runners
@@ -31,6 +32,27 @@ test("a flashcard says its word when it turns over, unless auto-play is off", as
     await expect(card).toHaveAttribute("aria-label", /^Answer: /);
     expect(await said(page)).toHaveLength(1);
   });
+});
+
+test("a lesson has every word written, two of them from hearing it", async ({
+  page,
+  user,
+  dbPool,
+}) => {
+  await fakeSpeech(page, ["en-US", "es-ES"]);
+  const attempt = page.waitForResponse((r) => r.url().endsWith("/learn/lessons/a1-u1-l1/attempts"));
+  await page.goto("/learn/a1-u1-l1");
+  const { exercises } = await (await attempt).json();
+  const written = exercises.filter((e) => e.type === "type");
+  expect(new Set(written.map((e) => e.answer)).size).toBe(6);
+  expect(written.filter((e) => e.dictation)).toHaveLength(2);
+
+  await playLesson(page, "a1-u1-l1");
+  const [[row]] = await dbPool.query(
+    "SELECT best_score FROM lesson_progress WHERE user_id = ? AND lesson_id = 'a1-u1-l1'",
+    [user.id],
+  );
+  expect(row.best_score).toBe(100);
 });
 
 test("without a Russian voice, Russian lessons have no listening exercises and the button says why", async ({

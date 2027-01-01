@@ -9,6 +9,12 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // many were typed.
 export async function playLesson(page, lessonId, language = "es", { typeInstead = {} } = {}) {
   let synonymsTyped = 0;
+  // Keeps the last word the lesson says, to write it in a dictation.
+  await page.evaluate(() => {
+    window.speechSynthesis.speak = (utterance) => {
+      window.__lastSaid = utterance.text;
+    };
+  });
   const res = await page.request.get(`/api/learn/lessons/${lessonId}?language=${language}`);
   expect(res.ok()).toBe(true);
   const { cards } = await res.json();
@@ -37,6 +43,12 @@ export async function playLesson(page, lessonId, language = "es", { typeInstead 
           .getByRole("button", { name: new RegExp(`^${escape(meaningOf.get(key(term)))}$`, "i") })
           .click();
       }
+    } else if (question === "Write what you hear") {
+      await page.evaluate(() => delete window.__lastSaid);
+      await page.getByRole("button", { name: "Listen" }).click();
+      await page.waitForFunction(() => window.__lastSaid);
+      await page.getByRole("textbox").fill(await page.evaluate(() => window.__lastSaid));
+      await page.getByRole("button", { name: "Check", exact: true }).click();
     } else {
       const shown = (await page.locator(".prompt-text").innerText()).replace(/[“”]/g, "");
       if (question.startsWith("Write this")) {

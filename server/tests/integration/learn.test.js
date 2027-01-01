@@ -83,7 +83,7 @@ describe("learning path", () => {
   it("keeps the best score and stars on a worse replay, and pays replay XP", async () => {
     const user = await createTestUser();
     await playLesson(user, "a1-u1-l1");
-    const replay = await playLesson(user, "a1-u1-l1", { wrong: 6 });
+    const replay = await playLesson(user, "a1-u1-l1", { wrong: 8 });
 
     expect(replay.body).toMatchObject({ score: 50, stars: 1, xp: 5, firstCompletion: false });
     expect(await lessonRow(user, "a1-u1-l1")).toEqual({ best_score: 100, stars: 3, attempts: 2 });
@@ -143,18 +143,18 @@ describe("lesson attempts: the server grades the answers", () => {
 
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ id: "a1-u1-l1", type: "lesson", language: "es" });
-    expect(res.body.exercises).toHaveLength(12);
+    expect(res.body.exercises).toHaveLength(16);
     expect(await attemptRow(res.body.attemptId)).toMatchObject({ user_id: user.id, completed_at: null });
   });
 
-  it("scores the answers sent: 3 wrong out of 12 is 75, whatever the browser claims", async () => {
+  it("scores the answers sent: 4 wrong out of 16 is 75, whatever the browser claims", async () => {
     const user = await createTestUser();
     const attempt = await startLesson(user, "a1-u1-l1");
     const res = await finishLesson(user, "a1-u1-l1", {
       attemptId: attempt.body.attemptId,
-      answers: answersFor(attempt.body.exercises, { wrong: 3 }),
-      correct: 12,
-      total: 12,
+      answers: answersFor(attempt.body.exercises, { wrong: 4 }),
+      correct: 16,
+      total: 16,
     });
 
     expect(res.body).toMatchObject({ score: 75, stars: 2, xp: 10 });

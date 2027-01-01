@@ -220,7 +220,8 @@ function LessonRunner({ lesson }) {
 
   // Listening exercises play the audio as soon as they appear.
   useEffect(() => {
-    if (exercise?.type === "listen") speak(exercise.card.term, lesson.language);
+    if (exercise?.type === "listen" || exercise?.dictation)
+      speak(exercise.card.term, lesson.language);
     if (exercise?.type === "type") inputRef.current?.focus();
   }, [exercise, position, lesson.language]);
 
@@ -342,7 +343,9 @@ function LessonRunner({ lesson }) {
     choice: t("lesson.promptChoice"),
     reverse: t("lesson.promptReverse", { language: languageLabel }),
     listen: t("lesson.promptListen"),
-    type: t("lesson.promptType", { language: languageLabel }),
+    type: exercise.dictation
+      ? t("lesson.promptDictation")
+      : t("lesson.promptType", { language: languageLabel }),
     match: t("lesson.promptMatch"),
   };
 
@@ -384,14 +387,14 @@ function LessonRunner({ lesson }) {
             )}
           </div>
         )}
-        {(exercise.type === "reverse" || exercise.type === "type") && (
+        {(exercise.type === "reverse" || (exercise.type === "type" && !exercise.dictation)) && (
           <div className="prompt-card">
             <span className="prompt-text" lang={lesson.baseLanguage}>
               “{capitalize(exercise.card.meaning)}”
             </span>
           </div>
         )}
-        {exercise.type === "listen" && (
+        {(exercise.type === "listen" || exercise.dictation) && (
           <div className="prompt-card listen-card">
             <SpeakButton
               text={exercise.card.term}
@@ -400,8 +403,13 @@ function LessonRunner({ lesson }) {
               size={44}
               label={t("speak.listen")}
             />
-            {/* The voice went missing after the lesson started: show the word. */}
-            {!canHear && <span className="prompt-text">{capitalize(exercise.card.term)}</span>}
+            {/* The voice went missing after the lesson started: show the word,
+                or its meaning when the word is what has to be written. */}
+            {!canHear && (
+              <span className="prompt-text">
+                {capitalize(exercise.dictation ? exercise.card.meaning : exercise.card.term)}
+              </span>
+            )}
           </div>
         )}
 
@@ -439,6 +447,9 @@ function LessonRunner({ lesson }) {
             disabled={Boolean(feedback)}
             autoComplete="off"
             autoCapitalize="off"
+            autoCorrect="off"
+            enterKeyHint="done"
+            aria-label={prompts.type}
             spellCheck={false}
             lang={lesson.language}
           />
@@ -482,7 +493,10 @@ function LessonRunner({ lesson }) {
                   </span>
                 )}
                 {feedback.correct && exercise.type === "type" && (
-                  <span>{capitalize(exercise.answer)}</span>
+                  <span>
+                    {capitalize(exercise.answer)}
+                    {exercise.dictation && ` · ${capitalize(exercise.card.meaning)}`}
+                  </span>
                 )}
                 {feedback.mismatches > 0 && (
                   <span>{t("lesson.mismatches", { count: feedback.mismatches })}</span>

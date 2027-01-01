@@ -106,27 +106,47 @@ const typing = (card, language) => ({
 
 const match = (cards) => ({ type: "match", pairs: cards });
 
-// The exercise list for a lesson or a checkpoint: 12 for a lesson (6 words),
-// 11 for a checkpoint. `canSpeak` is whether the learner's browser has text
-// to speech: without it, Russian and Chinese get reverse questions instead
-// of listening ones. Every exercise gets its position as id.
+// Hear the word and write it. It's a typing exercise without synonyms: what
+// was said is the only right answer.
+const dictation = (card) => ({
+  type: "type",
+  dictation: true,
+  card,
+  answer: card.term,
+  synonyms: [],
+});
+
+const DICTATIONS = 2;
+
+// Each card written once, `DICTATIONS` of them from hearing it.
+const writing = (cards, language, canSpeak) =>
+  shuffle(cards).map((card, i) =>
+    canSpeak && i < DICTATIONS ? dictation(card) : typing(card, language),
+  );
+
+// The exercise list for a lesson (6 words) or a checkpoint (a unit's 12).
+// In languages that are easy to type (TYPEABLE), a lesson has 16 exercises
+// and every word is written once; a checkpoint has 13 and asks each word on
+// its own once, 6 of them in writing. In the others a lesson has 12 and a
+// checkpoint 11, with listening instead of writing.
+// `canSpeak` is whether the learner's browser has text to speech: without it
+// there is no dictation, and Russian, Chinese and Japanese get reverse
+// questions instead of listening ones. Every exercise gets its position as id.
 export function buildExercises({ type, cards, distractors, language, canSpeak }) {
   const pool = [...cards, ...distractors];
-  const production = (card) =>
-    TYPEABLE.has(language)
-      ? typing(card, language)
-      : canSpeak
-        ? listen(card, pool)
-        : reverse(card, pool);
+  const typeable = TYPEABLE.has(language);
+  const recall = (card) => (canSpeak ? listen(card, pool) : reverse(card, pool));
 
   let list;
   if (type === "checkpoint") {
     const picked = shuffle(cards);
+    const reversed = typeable ? 3 : 4;
+    const rest = picked.slice(3 + reversed);
     list = [
       ...picked.slice(0, 3).map((c) => choice(c, pool)),
       match(shuffle(cards).slice(0, 5)),
-      ...picked.slice(3, 7).map((c) => reverse(c, pool)),
-      ...picked.slice(7, 10).map(production),
+      ...picked.slice(3, 3 + reversed).map((c) => reverse(c, pool)),
+      ...(typeable ? shuffle(writing(rest, language, canSpeak)) : rest.slice(0, 3).map(recall)),
     ];
   } else {
     // Recognition first (see the word, pick its meaning), then recall.
@@ -137,7 +157,7 @@ export function buildExercises({ type, cards, distractors, language, canSpeak })
       ...intro.slice(3),
       ...shuffle([
         ...shuffle(cards).slice(0, 3).map((c) => reverse(c, pool)),
-        ...shuffle(cards).slice(0, 2).map(production),
+        ...(typeable ? writing(cards, language, canSpeak) : shuffle(cards).slice(0, 2).map(recall)),
       ]),
     ];
   }

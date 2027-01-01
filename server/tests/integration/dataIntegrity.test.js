@@ -87,7 +87,7 @@ describe("completing a lesson", () => {
     expect(await totalXp(user)).toBe(15);
   });
 
-  it("a checkpoint has 11 exercises", async () => {
+  it("a checkpoint has 13 exercises", async () => {
     const user = await createTestUser();
     const order = getNodeOrder();
     const unitLessons = order.slice(0, order.indexOf("a1-u1-test"));
@@ -97,7 +97,7 @@ describe("completing a lesson", () => {
     );
 
     const attempt = await startLesson(user, "a1-u1-test");
-    expect(attempt.body.exercises).toHaveLength(11);
+    expect(attempt.body.exercises).toHaveLength(13);
     expect((await playLesson(user, "a1-u1-test")).body).toMatchObject({ score: 100, xp: 25 });
   });
 
