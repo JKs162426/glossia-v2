@@ -11,26 +11,30 @@ const kept = new Map();
 // `cache: true` keeps the response until the page reloads and reuses it
 // instead of asking again. Only for content that is the same for every user
 // and doesn't change during a visit, like the decks and their words.
-export function useApi(path, { cache = false } = {}) {
+//
+// `base`: the learner's base language, for responses with text in it: asks
+// again when it changes.
+export function useApi(path, { cache = false, base } = {}) {
   const { errorText } = useI18n();
-  const [result, setResult] = useState({ path: null, data: null, error: null });
+  const id = path && base ? `${path}#${base}` : path;
+  const [result, setResult] = useState({ id: null, data: null, error: null });
   const [reloadKey, setReloadKey] = useState(0);
-  const cached = cache ? kept.get(path) : undefined;
+  const cached = cache ? kept.get(id) : undefined;
 
   useEffect(() => {
     if (!path || cached !== undefined) return;
     let cancelled = false;
     api.get(path).then(
       (res) => {
-        if (cache) kept.set(path, res.data);
-        if (!cancelled) setResult({ path, data: res.data, error: null });
+        if (cache) kept.set(id, res.data);
+        if (!cancelled) setResult({ id, data: res.data, error: null });
       },
-      (err) => !cancelled && setResult({ path, data: null, error: err }),
+      (err) => !cancelled && setResult({ id, data: null, error: err }),
     );
     return () => {
       cancelled = true;
     };
-  }, [path, reloadKey, cache, cached]);
+  }, [path, id, reloadKey, cache, cached]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const setData = useCallback(
@@ -45,7 +49,7 @@ export function useApi(path, { cache = false } = {}) {
   if (cached !== undefined) {
     return { data: cached, error: null, loading: false, reload, setData };
   }
-  const loading = Boolean(path) && result.path !== path;
+  const loading = Boolean(path) && result.id !== id;
   return {
     data: loading ? null : result.data,
     // Translated here, so changing the language doesn't ask again.

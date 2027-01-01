@@ -157,11 +157,11 @@ function ContinueCard({ nextLesson, levels }) {
 
 function Home() {
   const { user } = useAuth();
-  const { targetLanguage } = useLanguage();
+  const { targetLanguage, baseLanguage } = useLanguage();
   const { t, rich, languageName } = useI18n();
-  const { data, loading, error, reload } = useApi(
-    `/stats/overview?language=${targetLanguage}`,
-  );
+  const { data, loading, error, reload } = useApi(`/stats/overview?language=${targetLanguage}`, {
+    base: baseLanguage,
+  });
 
   // "+1" next to the streak, only on the first visit after it went up.
   const userId = user?.id;
@@ -267,7 +267,9 @@ function Home() {
                         <Icon name={s.icon} size={16} />
                       </span>
                       <span className="activity-main">
-                        {s.category}
+                        {s.deck === "review" || s.deck === "favorites"
+                          ? t(`decks.${s.deck}`)
+                          : s.category}
                         <small>{languageName(s.language)}</small>
                       </span>
                       <span className="activity-score">
