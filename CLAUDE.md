@@ -40,7 +40,8 @@ run a suite, say which one.
 - Unit and lesson ids are positional (`a1-u1-l3`) and progress is stored under
   them. Add units at the end of a level and lessons at the end of a unit; never
   insert, reorder or remove either.
-- Every title and word needs English and Spanish.
+- Titles need English and Spanish. Words need all 9 languages: one missing word
+  turns that whole language into "Coming soon".
 
 **Kept in two places: change both**
 - `checkTyped`: `server/src/services/exerciseService.js` and
