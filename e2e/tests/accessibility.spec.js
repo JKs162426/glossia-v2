@@ -289,3 +289,29 @@ test.describe("logged in, interface in Spanish", () => {
     await expectNoViolations(page);
   });
 });
+
+test("in a lesson, Enter does what the focused button says", async ({ page, user }) => {
+  await page.goto("/learn/a1-u1-l1");
+  const check = page.getByRole("button", { name: "Check", exact: true });
+
+  await test.step("on an option it picks it, and again checks it", async () => {
+    await expect(check).toBeDisabled();
+    await page.locator(".option").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(check).toBeEnabled();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  });
+
+  await test.step("with nothing focused it goes on", async () => {
+    await page.keyboard.press("Enter");
+    await expect(check).toBeVisible();
+  });
+
+  await test.step("on the exit button it leaves", async () => {
+    page.on("dialog", (dialog) => dialog.accept()); // asked once something is solved
+    await page.getByRole("button", { name: "Exit lesson" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/learn$/);
+  });
+});

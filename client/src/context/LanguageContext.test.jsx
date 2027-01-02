@@ -11,11 +11,13 @@ vi.mock("./auth-context", () => ({ useAuth: () => auth }));
 // Shows whether Japanese can be picked; the button does what opening the
 // language selector does.
 function Probe() {
-  const { isAvailable, loadAvailability } = useLanguage();
+  const { isAvailable, loadAvailability, changeLanguage } = useLanguage();
   return (
     <>
       <p>{isAvailable("ja") ? "ja available" : "ja coming soon"}</p>
       <button onClick={loadAvailability}>Open the selector</button>
+      <button onClick={() => changeLanguage("de")}>German</button>
+      <button onClick={() => changeLanguage("it")}>Italian</button>
     </>
   );
 }
@@ -26,7 +28,8 @@ const renderProvider = () =>
       <Probe />
     </LanguageProvider>,
   );
-const openSelector = () => fireEvent.click(screen.getByRole("button"));
+const openSelector = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Open the selector" }));
 
 const JAPANESE_SOON = {
   data: {
@@ -77,5 +80,39 @@ describe("<LanguageProvider> available languages", () => {
     renderProvider();
     openSelector();
     expect(api.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("<LanguageProvider> changing the language", () => {
+  // setUser as the real provider has it: every change renders again.
+  const renderWithState = () => {
+    const view = renderProvider();
+    auth.setUser.mockImplementation((update) => {
+      auth.user = update(auth.user);
+      view.rerender(
+        <LanguageProvider>
+          <Probe />
+        </LanguageProvider>,
+      );
+    });
+  };
+
+  it("goes back to the previous language when saving fails", async () => {
+    api.put.mockRejectedValueOnce(new Error("offline"));
+    renderWithState();
+    await act(async () => fireEvent.click(screen.getByText("German")));
+    expect(auth.user.target_language).toBe("fr");
+  });
+
+  it("keeps a newer choice when an older one fails late", async () => {
+    let fail;
+    api.put
+      .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+      .mockResolvedValueOnce({});
+    renderWithState();
+    await act(async () => fireEvent.click(screen.getByText("German")));
+    await act(async () => fireEvent.click(screen.getByText("Italian")));
+    await act(async () => fail(new Error("offline")));
+    expect(auth.user.target_language).toBe("it");
   });
 });
