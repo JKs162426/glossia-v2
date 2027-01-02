@@ -17,7 +17,7 @@ Iris, the AI tutor, answering questions about a lesson's words:
 
 ## Features
 
-- **Learning path** — A1 and A2 units with lessons that unlock in order,
+- **Learning path** — A1 (216 words) and A2 (72) units with lessons that unlock in order,
   under level tabs (A1 | A2 | B1 | B2) that show each level's progress, a lock
   on a level still locked and "Coming soon" on B1 and B2. A locked level
   previews its lessons and their words.
@@ -159,7 +159,8 @@ npm run lint
 
 - **Unit** (`server/tests/unit`, `client/src/**/*.test.{js,jsx}`): logic and
   components, no database. They cover:
-  - path unlocking (A2 stays locked until A1 is done) and no repeated word per level;
+  - path unlocking (A2 stays locked until A1 is done; lessons added later lock
+    nobody out), no repeated word per level and the number of words in each;
   - stars, XP, the streak and the 7-day chart;
   - the Google OAuth `state` check and the JWT (HS256 only, expired or edited
     tokens rejected, httpOnly cookie);
@@ -196,6 +197,7 @@ npm run lint
   - authorization: another user's favorites can't be listed or deleted (404),
     locked lessons answer 403;
   - completing a lesson saves the best score, stars and XP and unlocks the next one;
+  - a learner who had passed A1 before it grew keeps A2 open and their progress;
   - Iris, with Gemini mocked (it's never called for real): 401 without a
     session; the history comes from the server, not the browser; the daily,
     app-wide and burst limits hold under concurrent requests, and once a
@@ -204,7 +206,7 @@ npm run lint
     injection, a made-up history and HTML in answers save nothing outside
     the conversation;
   - data integrity: two completions at once pay the first-time XP once; a
-    total that isn't the lesson's (12, or 11 for a checkpoint) → 400; a
+    total that isn't the lesson's → 400; a
     flashcard session with words outside its deck, or repeated → 400; if a
     write fails halfway nothing is saved (the test makes one fail on
     purpose); two sign-ups or favorites at once → 409, not 500; XP lands on
@@ -236,7 +238,8 @@ npm run lint
     a phone screen;
   - levels: A2 shows its words but its lessons can't be opened, not even by
     address, until the last A1 checkpoint is passed; then the path opens on A2
-    and its first lesson can be played;
+    and its first lesson can be played; lessons added to A1 later can be
+    played and don't lock A2;
   - the dashboard and the learning path on a 390 px phone: nothing past the
     screen edges, nothing hidden behind the top bar or the bottom nav, and
     touch targets of at least 44 px; and the level tabs from 320 to 769 px, in
@@ -494,6 +497,13 @@ languages are optional (with pinyin and romaji for Chinese and Japanese). The
 server checks at startup (`checkContent` in `curriculumService.js`) that every
 title and word has English and Spanish and that no level repeats a word in the
 same language.
+
+Put a new lesson after the unit's existing ones, never between them: ids are
+positional (`a1-u1-l3`) and learners' progress is stored under them. Learners
+already past that point keep everything they had open, and the new lesson
+appears as `available`: open, but not the next one. Only learners who hadn't
+passed anything after it have to do it to go on. A checkpoint asks 12 of its
+unit's words, picked at random, and only those count as practised.
 
 Other right answers for a typed word go in `synonyms.js`, under the word as
 `curriculum.js` writes it. The server also checks them at startup
