@@ -43,8 +43,9 @@ describe("Iris's instructions", () => {
     expect(data.words[0]).toEqual({ term: "こんにちは", meaning: "hello", reading: "konnichiwa" });
   });
 
-  it("keep a checkpoint's word list short", () => {
-    expect(lessonContext(getNode("a1-u1-test"), "es").words).toHaveLength(12);
+  it("have every word of a checkpoint's unit", () => {
+    const node = getNode("a1-u1-test");
+    expect(lessonContext(node, "es").words).toHaveLength(node.items.length);
   });
 });
 

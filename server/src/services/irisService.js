@@ -33,8 +33,6 @@ const NAMES = {
 // How a beginner reads the script, added after each example sentence.
 const READING = { zh: "pinyin", ja: "romaji" };
 
-// A checkpoint covers a whole unit; a few of its words are enough context.
-const MAX_CONTEXT_WORDS = 12;
 export const MAX_REPLY_LENGTH = 1200;
 export const MAX_WORD_LENGTH = 80;
 
@@ -47,7 +45,7 @@ export const lessonContext = (node, language, preferred) =>
         id: node.id,
         title: inBase(node.title, language, preferred),
         level: node.level,
-        words: getNodeCards(node, language, preferred).slice(0, MAX_CONTEXT_WORDS),
+        words: getNodeCards(node, language, preferred),
       }
     : null;
 

@@ -508,8 +508,8 @@ Requests, answers and errors are in [docs/learn-api.md](docs/learn-api.md).
 On the Learn page (`client/src/pages/Learn.jsx`) the tabs follow the WAI-ARIA
 tabs pattern: arrow keys move between them, Home and End jump to the ends,
 and only the selected one is in the Tab order. The page opens on the level a
-checkpoint just unlocked, else on the one with the next lesson, else on the
-last open one (`defaultLevelId` in `client/src/lib/path.js`). In the preview
+checkpoint just unlocked, else on the one of the lesson just finished, else on
+the one with the next lesson, else on the last open one (`defaultLevelId` in `client/src/lib/path.js`). In the preview
 of a locked level nothing is a link, and words carry the `lang` of the
 language being learned, for screen readers.
 

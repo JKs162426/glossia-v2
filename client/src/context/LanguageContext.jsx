@@ -20,7 +20,8 @@ export function LanguageProvider({ children }) {
       try {
         await api.put("/users/language", { language: code });
       } catch {
-        setUser((u) => (u ? { ...u, target_language: previous } : u));
+        // Unless another language was picked while this one was being saved.
+        setUser((u) => (u?.target_language === code ? { ...u, target_language: previous } : u));
       }
     },
     [targetLanguage, setUser],

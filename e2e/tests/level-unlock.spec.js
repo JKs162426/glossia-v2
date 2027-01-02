@@ -110,8 +110,9 @@ test("lessons added to A1 later don't lock A2, and can be played", async ({
   await page.locator('a[data-node-id="a1-u1-l3"]').click();
   await playLesson(page, "a1-u1-l3");
   await page.getByRole("link", { name: "Back to path" }).click();
-  await page
-    .getByRole("tab", { name: `A1 ${old.length + 1} of ${ids.length} lessons done` })
-    .click();
+  // Back on A1, where the learner was, though the next lesson is in A2.
+  await expect(
+    page.getByRole("tab", { name: `A1 ${old.length + 1} of ${ids.length} lessons done` }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('a[data-node-id="a1-u1-l4"]')).toBeVisible();
 });
