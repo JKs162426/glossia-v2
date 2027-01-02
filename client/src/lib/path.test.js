@@ -98,6 +98,14 @@ describe("defaultLevelId", () => {
     expect(defaultLevelId(path, { ...none, openedLevelId: "A2" })).toBe("A2");
   });
 
+  it("stays on the level of a lesson just finished behind the next one", () => {
+    const path = [
+      level("A1", "open", ["completed", "available"]),
+      level("A2", "open", ["current"]),
+    ];
+    expect(defaultLevelId(path, celebrationFor(path, "A1-0"))).toBe("A1");
+  });
+
   it("opens the last open level when everything is done, never a coming-soon one", () => {
     const done = [
       level("A1", "open", ["completed"]),
