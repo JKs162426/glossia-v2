@@ -118,16 +118,19 @@ const dictation = (card) => ({
 
 const DICTATIONS = 2;
 
+// How many of the unit's words a checkpoint asks, picked at random.
+const CHECKPOINT_WORDS = 12;
+
 // Each card written once, `DICTATIONS` of them from hearing it.
 const writing = (cards, language, canSpeak) =>
   shuffle(cards).map((card, i) =>
     canSpeak && i < DICTATIONS ? dictation(card) : typing(card, language),
   );
 
-// The exercise list for a lesson (6 words) or a checkpoint (a unit's 12).
+// The exercise list for a lesson (6 words) or a checkpoint (its unit's words).
 // In languages that are easy to type (TYPEABLE), a lesson has 16 exercises
-// and every word is written once; a checkpoint has 13 and asks each word on
-// its own once, 6 of them in writing. In the others a lesson has 12 and a
+// and every word is written once; a checkpoint has 13 and asks 12 words of the
+// unit on their own, 6 of them in writing. In the others a lesson has 12 and a
 // checkpoint 11, with listening instead of writing.
 // `canSpeak` is whether the learner's browser has text to speech: without it
 // there is no dictation, and Russian, Chinese and Japanese get reverse
@@ -141,7 +144,7 @@ export function buildExercises({ type, cards, distractors, language, canSpeak })
   if (type === "checkpoint") {
     const picked = shuffle(cards);
     const reversed = typeable ? 3 : 4;
-    const rest = picked.slice(3 + reversed);
+    const rest = picked.slice(3 + reversed, CHECKPOINT_WORDS);
     list = [
       ...picked.slice(0, 3).map((c) => choice(c, pool)),
       match(shuffle(cards).slice(0, 5)),
@@ -164,6 +167,11 @@ export function buildExercises({ type, cards, distractors, language, canSpeak })
 
   return list.map((exercise, i) => ({ ...exercise, id: i }));
 }
+
+// The words an attempt asks: all of a lesson's, and some of a checkpoint's.
+export const wordsAsked = (exercises) => [
+  ...new Set(exercises.flatMap((e) => (e.pairs ?? [e.card]).map((card) => card.term))),
+];
 
 // A match is right when every pair ends up matched with no wrong try. Its
 // answer is the list of tries, each [term clicked on the left, term of the

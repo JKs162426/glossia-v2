@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../../src/app.js";
 import pool from "../../src/config/db.js";
+import { getNodeOrder } from "../../src/services/curriculumService.js";
 import { createTestUser } from "./helpers.js";
 import { answersFor, finishLesson, playLesson, startLesson } from "./lessonHelpers.js";
 
@@ -223,5 +224,51 @@ describe("lesson attempts: the server grades the answers", () => {
   it("refuses a canSpeak that isn't true or false", async () => {
     const user = await createTestUser();
     expect((await startLesson(user, "a1-u1-l1", { canSpeak: "yes" })).status).toBe(400);
+  });
+});
+
+describe("lessons added to a unit the learner had already passed", () => {
+  // Someone who finished A1 when its units had 2 lessons.
+  const oldA1 = getNodeOrder().filter((id) => /^a1-u\d-(l[12]|test)$/.test(id));
+  const learner = async () => {
+    const user = await createTestUser();
+    await pool.query(
+      "INSERT INTO lesson_progress (user_id, language, lesson_id, best_score, stars) VALUES ?",
+      [oldA1.map((id) => [user.id, "es", id, 100, 3])],
+    );
+    return user;
+  };
+
+  it("doesn't lock A2, keeps the old progress and lets them play the new lessons", async () => {
+    const user = await learner();
+    const path = async () => (await getPath(user)).body.levels;
+    const [a1Level, a2Level] = await path();
+
+    expect(a1Level).toMatchObject({ completed: 18, total: 42 });
+    expect(a2Level.status).toBe("open");
+    expect(a2Level.units[0].nodes[0].status).toBe("current");
+    expect((await playLesson(user, "a2-u1-l1")).status).toBe(200);
+
+    expect((await playLesson(user, "a1-u1-l3")).body).toMatchObject({
+      firstCompletion: true,
+      nextLessonId: "a1-u1-l4",
+      levelCompleted: false,
+    });
+    expect((await path())[0].completed).toBe(19);
+  });
+
+  it("counts as learned only the words a checkpoint asked", async () => {
+    const user = await learner();
+    const attempt = await startLesson(user, "a1-u1-test");
+    await finishLesson(user, "a1-u1-test", {
+      attemptId: attempt.body.attemptId,
+      answers: answersFor(attempt.body.exercises),
+    });
+    const [[{ words }]] = await pool.query(
+      "SELECT COUNT(*) AS words FROM flashcard_progress WHERE user_id = ?",
+      [user.id],
+    );
+    expect(words).toBeGreaterThanOrEqual(12);
+    expect(words).toBeLessThanOrEqual(17);
   });
 });

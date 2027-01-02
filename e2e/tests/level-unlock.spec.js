@@ -84,3 +84,34 @@ test("passing the last A1 checkpoint opens A2, and its first lesson can be playe
     );
   });
 });
+
+test("lessons added to A1 later don't lock A2, and can be played", async ({
+  page,
+  user,
+  dbPool,
+}) => {
+  // Finished A1 when each unit had 2 lessons and its checkpoint.
+  const res = await page.request.get("/api/learn/path?language=es");
+  const { levels } = await res.json();
+  const ids = levels[0].units.flatMap((unit) => unit.nodes).map((node) => node.id);
+  const old = ids.filter((id) => /-(l[12]|test)$/.test(id));
+  await dbPool.query(
+    "INSERT INTO lesson_progress (user_id, language, lesson_id, best_score, stars) VALUES ?",
+    [old.map((id) => [user.id, "es", id, 100, 3])],
+  );
+
+  await page.goto("/learn");
+  await expect(page.getByRole("tab", { name: /^A2 0 of/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const a1 = page.getByRole("tab", { name: `A1 ${old.length} of ${ids.length} lessons done` });
+  await a1.click();
+  await page.locator('a[data-node-id="a1-u1-l3"]').click();
+  await playLesson(page, "a1-u1-l3");
+  await page.getByRole("link", { name: "Back to path" }).click();
+  await page
+    .getByRole("tab", { name: `A1 ${old.length + 1} of ${ids.length} lessons done` })
+    .click();
+  await expect(page.locator('a[data-node-id="a1-u1-l4"]')).toBeVisible();
+});

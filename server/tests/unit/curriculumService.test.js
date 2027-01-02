@@ -74,6 +74,29 @@ describe("computeStatuses (sequential unlocking)", () => {
     expect(done.get(a2[0])).toBe("current");
   });
 
+  // As if the lessons after the second one of each A1 unit were added later.
+  const newLessons = a1.filter((id) => /-l[3-6]$/.test(id));
+  const old = a1.filter((id) => !newLessons.includes(id));
+
+  it("keeps everything open for a learner who had passed A1 when lessons were added to it", () => {
+    for (const done of [old, [...old, ...a2.slice(0, 2)]]) {
+      const statuses = computeStatuses(new Set(done));
+      const next = a2[done.length - old.length];
+      expect(findCurrentNode(new Set(done)).id).toBe(next);
+      expect(statuses.get(next)).toBe("current");
+      expect(newLessons.every((id) => statuses.get(id) === "available")).toBe(true);
+      expect(statuses.get(a2.at(-1))).toBe("locked");
+    }
+  });
+
+  it("sends a learner with nothing left ahead to the lessons added behind", () => {
+    const done = new Set([...old, ...a2]);
+    expect(findCurrentNode(done).id).toBe(newLessons[0]);
+    const statuses = computeStatuses(done);
+    expect(statuses.get(newLessons[0])).toBe("current");
+    expect(statuses.get(newLessons[1])).toBe("available");
+  });
+
   it("marks everything completed when the whole path is done", () => {
     const statuses = computeStatuses(new Set(order));
     expect([...statuses.values()].every((s) => s === "completed")).toBe(true);
@@ -180,6 +203,21 @@ describe("findCurrentNode / nextNodeAfter", () => {
 });
 
 describe("curriculum content", () => {
+  it("has 216 words in A1 and 72 in A2, in lessons of 6", () => {
+    expect(getLevelCards("A1", "es")).toHaveLength(216);
+    expect(getLevelCards("A2", "es")).toHaveLength(72);
+    const lessons = order.map(getNode).filter((node) => node.type === "lesson");
+    expect(lessons.every((node) => node.items.length === 6)).toBe(true);
+  });
+
+  it("keeps the first lessons where they were: progress is stored by their position", () => {
+    const words = (id) => getNode(id).items.map((item) => item.en);
+    expect(words("a1-u1-l1")).toContain("hello");
+    expect(words("a1-u1-l2")).toContain("nice to meet you");
+    expect(words("a1-u4-l2")).toContain("delicious");
+    expect(words("a1-u6-l2")).toContain("where is…?");
+  });
+
   it.each(["A1", "A2"])("has no repeated word in %s for any language", (levelId) => {
     // A repeated word would make two options of a question correct.
     for (const language of LANGUAGE_CODES) {

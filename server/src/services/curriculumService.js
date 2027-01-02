@@ -69,22 +69,25 @@ export const getLevelCards = (levelId, language, preferred) =>
     .filter((node) => node.level === levelId && node.type === "lesson")
     .flatMap((node) => getNodeCards(node, language, preferred));
 
-// Sequential unlocking: everything up to and including the first incomplete
-// node is playable, the rest is locked.
+// Sequential unlocking, counted from the furthest node completed: the one
+// after it is "current" and the rest is locked. A node skipped on the way is
+// "available": that only happens when a lesson is added to a part the learner
+// had already passed, and it never locks what was open. Once nothing is left
+// ahead, the first available node is the current one.
+export const findCurrentNode = (completedIds) => {
+  const furthest = nodes.findLastIndex((node) => completedIds.has(node.id));
+  return nodes[furthest + 1] ?? nodes.find((node) => !completedIds.has(node.id)) ?? null;
+};
+
 export const computeStatuses = (completedIds) => {
-  const statuses = new Map();
-  let foundCurrent = false;
-  for (const node of nodes) {
-    if (completedIds.has(node.id)) {
-      statuses.set(node.id, "completed");
-    } else if (!foundCurrent) {
-      statuses.set(node.id, "current");
-      foundCurrent = true;
-    } else {
-      statuses.set(node.id, "locked");
-    }
-  }
-  return statuses;
+  const current = findCurrentNode(completedIds);
+  const furthest = nodes.findLastIndex((node) => completedIds.has(node.id));
+  const statusOf = (node, i) => {
+    if (completedIds.has(node.id)) return "completed";
+    if (node === current) return "current";
+    return i < furthest ? "available" : "locked";
+  };
+  return new Map(nodes.map((node, i) => [node.id, statusOf(node, i)]));
 };
 
 // A level is "coming_soon" with no lessons, "locked" while every node in it
@@ -134,9 +137,6 @@ export const buildPath = (progressById, language, preferred) => {
 };
 
 export const nextNodeAfter = (id) => nodes[nodeIndex.get(id) + 1] || null;
-
-export const findCurrentNode = (completedIds) =>
-  nodes.find((node) => !completedIds.has(node.id)) || null;
 
 const hasWord = (item, lang) => typeof item[lang] === "string" && item[lang].trim() !== "";
 

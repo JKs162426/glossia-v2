@@ -40,6 +40,7 @@ const NODE_LABELS = {
   locked: "learn.nodeLocked",
   completed: "learn.nodeCompleted",
   current: "learn.nodeStart",
+  available: "learn.nodeStart",
 };
 
 // `celebrate`: "completed" for the node just finished, "unlocked" for the one

@@ -71,7 +71,7 @@ test("a learner already in that language keeps their progress, and can move on",
   await expect(
     page.getByText("Japanese lessons are coming soon. Your progress is saved", { exact: false }),
   ).toBeVisible();
-  await expect(page.getByRole("tab", { name: "A1 1 of 18 lessons done" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "A1 1 of 42 lessons done" })).toBeVisible();
 
   await trigger(page).click();
   await expect(page.getByRole("option", { name: "Japanese Coming soon" })).toHaveAttribute(

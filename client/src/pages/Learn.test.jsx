@@ -128,6 +128,29 @@ describe("<Learn> unlock animation", () => {
   });
 });
 
+describe("<Learn> lessons added to a unit already passed", () => {
+  it("opens on the next lesson, and the added ones can be played without the Start bubble", () => {
+    levels = [
+      level("A1", "open", [
+        node("a1-u1-l1", "completed"),
+        node("a1-u1-l3", "available"),
+        node("a1-u1-test", "completed", "checkpoint"),
+      ]),
+      ...afterA1.slice(1),
+    ];
+    renderLearn(undefined);
+    expect(tab("A2")).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(tab("A1"));
+    expect(screen.getByRole("link", { name: "a1-u1-l3 — start" })).toHaveAttribute(
+      "href",
+      "/learn/a1-u1-l3",
+    );
+    expect(nodeEl("a1-u1-l3")).toHaveClass("available");
+    expect(screen.queryByText("Start")).not.toBeInTheDocument();
+  });
+});
+
 describe("<Learn> level tabs", () => {
   it("shows A1 | A2 | B1 | B2 with their progress, on the level with the next lesson", () => {
     renderLearn(undefined);
