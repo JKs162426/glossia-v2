@@ -311,6 +311,8 @@ server/
   db/migrations/       Versioned SQL schema and seed data
   tests/               unit/ and integration/ test suites
 .github/               CI workflow and Dependabot settings
+CLAUDE.md              Rules for working on this repo with Claude Code
+.claude/               The pull request reviewer agent and its review skill
 e2e/                   End-to-end tests (Playwright)
   tests/               One file per user flow, plus mobile and accessibility
   fixtures.js          Logged-in user, cleanup, console-error check
