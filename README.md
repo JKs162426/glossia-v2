@@ -9,7 +9,7 @@ badges for milestones and Iris, an AI tutor powered by Google Gemini.
 **Live:** <https://glossia-v2.onrender.com> — hosted on Render's free tier, so
 the first load can take up to a minute while the server wakes up.
 
-[![Glossia — learning path with A1 progress and completed lessons](docs/screenshot.jpg)](https://glossia-v2.onrender.com)
+[![Glossia — learning path with level tabs, A1 progress and completed lessons](docs/screenshot.jpg)](https://glossia-v2.onrender.com)
 
 Iris, the AI tutor, answering questions about a lesson's words:
 
@@ -17,18 +17,16 @@ Iris, the AI tutor, answering questions about a lesson's words:
 
 ## Features
 
-- **Learning path** — A1 (216 words) and A2 (72) units with lessons that unlock in order,
-  under level tabs (A1 | A2 | B1 | B2) that show each level's progress, a lock
-  on a level still locked and "Coming soon" on B1 and B2. A locked level
-  previews its lessons and their words.
-  Typed answers only need the right letters: case, accents, apostrophes,
-  ¿ ? ¡ ! and a missing article don't count against the learner, and the lesson
-  then shows how the word is written. A lesson has every word written once, two
-  of them from a dictation when the browser can speak (Russian, Chinese and
-  Japanese use listening and choices instead). In English and Spanish, common synonyms
-  and regional words count too ("carro" for "el coche"). Every word is shown with a capital first letter
-  (`client/src/lib/words.js`); it's stored and sent to the API as written in
-  the curriculum.
+- **Learning path** by level, under tabs (A1 | A2 | B1 | B2). A1 has 216 words
+  in 36 lessons and A2 has 72 in 12, in units that end with a checkpoint.
+  Lessons unlock in order. A locked level previews its lessons and their
+  words; B1 and B2 say "Coming soon".
+- **Writing in every lesson**: each word is typed once, two of them from a
+  dictation when the browser can speak. Case, accents, apostrophes, ¿ ? ¡ !
+  and a missing article don't count against the learner; the lesson then
+  shows how the word is written. In English and Spanish, common synonyms and
+  regional words are right too ("carro" for "el coche"). Russian, Chinese and
+  Japanese use listening and choices instead.
 - **Flashcards** by category, with spaced repetition (SM-2): each card comes
   back when it's due, and the dashboard says how many words to review today
 - **Learn from English or Spanish** ("I speak"): the interface, lesson
@@ -164,9 +162,9 @@ npm run lint
   - stars, XP, the streak and the 7-day chart;
   - the Google OAuth `state` check and the JWT (HS256 only, expired or edited
     tokens rejected, httpOnly cookie);
-  - typed-answer checking (articles, accents, apostrophes, case, `l'`) and synonyms, and exercise building
-    (16 per lesson with every word written once, 13 per checkpoint, 4 different
-    options);
+  - typed-answer checking (articles, accents, apostrophes, case, `l'`),
+    synonyms, and exercise building (16 per lesson with every word written
+    once, 13 per checkpoint, 4 different options);
   - bad requests: invalid JSON → 400 and bodies over 20 KB → 413, with no
     internal details in any error response;
   - animations: which nodes the path celebrates after a lesson (and that a
@@ -206,8 +204,8 @@ npm run lint
     injection, a made-up history and HTML in answers save nothing outside
     the conversation;
   - data integrity: two completions at once pay the first-time XP once; a
-    total that isn't the lesson's → 400; a
-    flashcard session with words outside its deck, or repeated → 400; if a
+    total that isn't the lesson's → 400; a flashcard session with words
+    outside its deck, or repeated → 400; if a
     write fails halfway nothing is saved (the test makes one fail on
     purpose); two sign-ups or favorites at once → 409, not 500; XP lands on
     the date of the user's time zone.
@@ -314,6 +312,7 @@ server/
 e2e/                   End-to-end tests (Playwright)
   tests/               One file per user flow, plus mobile and accessibility
   fixtures.js          Logged-in user, cleanup, console-error check
+docs/                  Learning path API, screenshots, social image
 ```
 
 ## How it fits together
@@ -489,58 +488,60 @@ e2e/                   End-to-end tests (Playwright)
 - The API refuses to start without `JWT_SECRET`, or in production without
   the SMTP settings.
 
+### Levels and unlocking
+
+Requests, answers and errors are in [docs/learn-api.md](docs/learn-api.md).
+
+- The path is one list of lessons and checkpoints, A1 first. Everything up to
+  the furthest one the learner has passed is open, plus the next one; the rest
+  is locked and answers 403 (`computeStatuses` in `curriculumService.js`).
+- A lesson added behind that point is `available`: open, but not the next
+  one. So growing a unit never locks anyone out of what they had open.
+- Each level has a `status`: `open`, `locked` (every lesson in it is locked)
+  or `coming_soon` (no lessons yet, like B1 and B2). The lessons of a locked
+  level carry their `words` for the preview.
+- A checkpoint asks 12 of its unit's words, picked at random. Only those
+  count as practised.
+
+On the Learn page (`client/src/pages/Learn.jsx`) the tabs follow the WAI-ARIA
+tabs pattern: arrow keys move between them, Home and End jump to the ends,
+and only the selected one is in the Tab order. The page opens on the level a
+checkpoint just unlocked, else on the one with the next lesson, else on the
+last open one (`defaultLevelId` in `client/src/lib/path.js`). In the preview
+of a locked level nothing is a link, and words carry the `lang` of the
+language being learned, for screen readers.
+
+### Languages with content
+
+All 9 languages have every A1 and A2 word today. A language is offered only
+while that's true: if one word of any level is missing, it becomes "Coming
+soon" everywhere.
+
+- `GET /api/learn/languages` lists each language with `available`, and
+  `GET /api/learn/path` has it for the one asked for.
+- Its lessons answer 409 `lesson_coming_soon`, and picking it to learn
+  (`PUT /api/users/language`) answers 409 `language_coming_soon`.
+- The language selector lists it but won't pick it.
+- A learner already in it stays there and keeps their progress; Learn shows a
+  note, and they can pick another language.
+
 ### Adding a lesson
 
-Add an entry to a unit's `lessons` in `curriculum.js`. Titles are
-`{ en, es }`, and the API returns the one in the learner's base language.
-English and Spanish are required on every title and every word; the other
-languages are optional (with pinyin and romaji for Chinese and Japanese). The
-server checks at startup (`checkContent` in `curriculumService.js`) that every
-title and word has English and Spanish and that no level repeats a word in the
-same language.
+1. Add an entry to a unit's `lessons` in `curriculum.js`, **after the existing
+   ones**, never between them: ids are positional (`a1-u1-l3`) and learners'
+   progress is stored under them.
+2. Write the title as `{ en, es }` and 6 words with `w(…)`, in all 9 languages,
+   with pinyin for Chinese and romaji for Japanese. The app shows every word
+   with a capital first letter (`client/src/lib/words.js`), so don't add it.
+3. Add other right answers to `synonyms.js`, under the word as `curriculum.js`
+   writes it. A synonym can't be another word of the same level.
+4. Update the number of words per level in `curriculumService.test.js`.
 
-Put a new lesson after the unit's existing ones, never between them: ids are
-positional (`a1-u1-l3`) and learners' progress is stored under them. Learners
-already past that point keep everything they had open, and the new lesson
-appears as `available`: open, but not the next one. Only learners who hadn't
-passed anything after it have to do it to go on. A checkpoint asks 12 of its
-unit's words, picked at random, and only those count as practised.
+To start a level, add its units to its entry in `LEVELS`.
 
-Other right answers for a typed word go in `synonyms.js`, under the word as
-`curriculum.js` writes it. The server also checks them at startup
-(`checkSynonyms`): each belongs to a word of a lesson and isn't another word
-of the same level. They're sent with the typing exercise (`synonyms`).
-
-A language is offered only while every word of every level has it.
-`GET /api/learn/languages` lists each one with `available`, and
-`GET /api/learn/path` says whether the one asked for is. A language missing
-words shows "Coming soon": its lessons answer 409, picking it to learn
-(`PUT /api/users/language`) answers 409 `language_coming_soon`, and its
-learners keep their progress (`lesson_progress` isn't touched). In the app,
-the language selector (sidebar and phone top bar) lists it as "Coming soon"
-and won't pick it; it asks `GET /api/learn/languages` the first time it
-opens, once per session. A learner already in that language stays there,
-sees a note on Learn with their progress, and can pick another one.
-
-Each level in `GET /api/learn/path` has a `status`: `open`, `locked` (every
-lesson in it is still locked) or `coming_soon` (no lessons yet, like B1 and
-B2). The lessons of a locked level also carry their `words` (term in the
-language being learned, meaning in the learner's base language), so learners
-can see what's ahead; the words come from `curriculum.js`, and the lessons
-still answer 403 until they unlock. To start a level, add its units to its
-entry in `LEVELS`.
-
-On the Learn page each level is a tab (`client/src/pages/Learn.jsx`), built
-on the WAI-ARIA tabs pattern: arrow keys move between tabs and wrap around,
-Home and End jump to the first and last, and only the selected tab is in the
-Tab order. The page opens on the level a checkpoint just unlocked, else on the
-level with the next lesson, else on the last open one (`defaultLevelId` in
-`client/src/lib/path.js`); a `coming_soon` level shows a "Coming soon" panel.
-A `locked` level shows a preview instead of the path: a note saying which
-level unlocks it (with a button that goes there), then each lesson with its
-words and each checkpoint, under a lock and none of them a link. Terms carry
-the `lang` of the language being learned, for screen readers. The preview
-adds no motion of its own.
+The server checks the content at startup and won't start if a title or word
+lacks English or Spanish, a level repeats a word in the same language
+(`checkContent`), or a synonym breaks the rule above (`checkSynonyms`).
 
 ### Adding a language
 
