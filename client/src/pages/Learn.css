@@ -381,6 +381,13 @@ a.path-node:active .node-shape {
   animation: float 3.2s ease-in-out 1s infinite;
 }
 
+/* Open but not next: a lesson added to a unit the learner already passed. */
+.path-node.available .node-shape {
+  background-color: var(--bg-card);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
 /* A ring that ripples out from the current node. */
 .path-node.current .node-shape::after {
   content: "";
@@ -451,6 +458,7 @@ a.path-node.current:focus-visible .node-bubble {
 }
 
 .path-node.current .node-title,
+.path-node.available .node-title,
 .path-node.completed .node-title {
   color: var(--text-primary);
 }

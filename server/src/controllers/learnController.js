@@ -17,7 +17,7 @@ import {
   addXp,
 } from "../models/progressModel.js";
 import { starsFor, xpFor } from "../services/scoringService.js";
-import { buildExercises, gradeAnswers } from "../services/exerciseService.js";
+import { buildExercises, gradeAnswers, wordsAsked } from "../services/exerciseService.js";
 import { createAttempt, lockAttempt, finishAttempt } from "../models/lessonAttemptModel.js";
 import { withTransaction } from "../config/db.js";
 import { getStreak } from "../models/statsModel.js";
@@ -137,7 +137,7 @@ export const completeLesson = async (req, res) => {
     await recordWordResults(
       userId,
       language,
-      getNodeCards(node, language).map((card) => ({ word: card.term, correct: true })),
+      wordsAsked(attempt.exercises).map((word) => ({ word, correct: true })),
       conn,
     );
     const { firstToday } = await addXp(userId, xp, req.today, conn);

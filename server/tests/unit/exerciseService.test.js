@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { buildExercises, checkTyped, gradeAnswers } from "../../src/services/exerciseService.js";
+import {
+  buildExercises,
+  checkTyped,
+  gradeAnswers,
+  wordsAsked,
+} from "../../src/services/exerciseService.js";
 import {
   getLevelCards,
   getNode,
@@ -159,7 +164,34 @@ describe("buildExercises", () => {
     }
   });
 
-  it("asks every word of a checkpoint once on its own", () => {
+  it("asks 12 different words in a checkpoint, however many the unit has", () => {
+    for (const language of ["es", "ru"]) {
+      const cards = makeCards(36);
+      const big = buildExercises({
+        type: "checkpoint",
+        cards,
+        distractors: cards,
+        language,
+        canSpeak: true,
+      });
+      const words = big.filter((e) => e.card).map((e) => e.card.term);
+      expect(words, language).toHaveLength(language === "es" ? 12 : 10);
+      expect(new Set(words).size, language).toBe(words.length);
+    }
+  });
+
+  it("knows the words an attempt asks: a lesson's 6, and only those picked in a checkpoint", () => {
+    expect(wordsAsked(lesson()).sort()).toEqual(lessonCards.map((c) => c.term).sort());
+    const cards = makeCards(36);
+    const words = wordsAsked(
+      buildExercises({ type: "checkpoint", cards, distractors: cards, language: "es" }),
+    );
+    expect(new Set(words).size).toBe(words.length);
+    expect(words.length).toBeGreaterThanOrEqual(12);
+    expect(words.length).toBeLessThanOrEqual(17); // 12, and up to 5 more in the match
+  });
+
+  it("asks every word of a 12-word checkpoint once on its own", () => {
     const asked = checkpoint("es", true).filter((e) => e.card);
     expect(new Set(asked.map((e) => e.card.term)).size).toBe(12);
     expect(asked).toHaveLength(12);
