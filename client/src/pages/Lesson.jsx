@@ -189,6 +189,12 @@ function Results({ lesson, result, saving, saveError, onRetrySave, accuracy }) {
   );
 }
 
+// The most the server accepts in one answer (lessonCompleteValidators); over
+// it the whole lesson is refused. Cutting never changes the grade: a text that
+// long is wrong, and so is a match with that many tries.
+const MAX_TEXT = 255;
+const MAX_TRIES = 40;
+
 function LessonRunner({ lesson }) {
   const navigate = useNavigate();
   const { t, errorText, languageName } = useI18n();
@@ -243,7 +249,8 @@ function LessonRunner({ lesson }) {
   }, [lesson.id, lesson.language, lesson.attemptId]);
 
   const keepAnswer = (answer) => {
-    if (answers.current[exercise.id] === undefined) answers.current[exercise.id] = answer;
+    if (answers.current[exercise.id] !== undefined) return;
+    answers.current[exercise.id] = answer.slice(0, Array.isArray(answer) ? MAX_TRIES : MAX_TEXT);
   };
 
   const registerAnswer = (correct) => {
@@ -299,11 +306,16 @@ function LessonRunner({ lesson }) {
     }
   };
 
-  // Keyboard: 1–4 pick an option, Enter checks / continues.
+  // Keyboard: 1–4 pick an option, Enter checks / continues. On a focused
+  // button Enter presses it, as anywhere else, except on the option already
+  // picked: there it checks.
   useEffect(() => {
     if (finished) return;
     const onKey = (e) => {
       if (e.key === "Enter") {
+        const button = e.target.closest?.("button");
+        const picked = exercise?.options && button?.matches(".option.selected");
+        if (button && !button.disabled && !picked) return;
         e.preventDefault();
         if (feedback) next();
         else check();
