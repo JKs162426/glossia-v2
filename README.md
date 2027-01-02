@@ -322,6 +322,7 @@ e2e/                   End-to-end tests (Playwright)
 | --- | --- |
 | Learning path content (A1/A2, every language) | `server/src/data/curriculum.js` |
 | Other right answers when a word is typed | `server/src/data/synonyms.js` |
+| Learning path API, with examples | [docs/learn-api.md](docs/learn-api.md) |
 | Path order, unlocking, lesson ids | `server/src/services/curriculumService.js` |
 | Stars and XP for a finished lesson | `server/src/services/scoringService.js` |
 | XP level on the dashboard (100 XP per level) | `client/src/lib/xpLevel.js` |
